@@ -2,6 +2,12 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs-linux-builder.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # T3 Code 0.1.13, the first to run Antigravity in its own Auto mode. Drop once
+    # https://github.com/NixOS/nixpkgs/pull/589125 reaches nixos-unstable.
+    nixpkgs-t3code = {
+      url = "github:iamanaws/nixpkgs/d382a8a0f1252d4bb707bec9b5781881aba75e4d";
+      flake = false;
+    };
     fogline = {
       url = "github:ETeissonniere/fogline";
       inputs.nixpkgs.follows = "nixpkgs";
