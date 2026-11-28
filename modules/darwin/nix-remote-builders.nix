@@ -16,7 +16,7 @@ in
     nix.settings.builders-use-substitutes = true;
     nix.buildMachines = [
       {
-        hostName = "straylight.local";
+        hostName = "straylight.lan.teiss.org";
         protocol = "ssh-ng";
         sshUser = "nix-ssh";
         sshKey = builderKey;
@@ -31,12 +31,15 @@ in
     ];
 
     programs.ssh.knownHosts.straylight = {
-      hostNames = [ "straylight.local" ];
+      hostNames = [
+        "straylight.lan.teiss.org"
+        "straylight.local"
+      ];
       publicKey = inputs.self.lib.keys.straylight-host;
     };
 
     programs.ssh.extraConfig = ''
-      Host straylight.local
+      Host straylight.lan.teiss.org
         ConnectTimeout 3
         ConnectionAttempts 1
         ServerAliveInterval 5

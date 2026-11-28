@@ -1,7 +1,7 @@
 # Straylight
 
 Ryzen 9 9900X / RTX 4080 SUPER host, reachable at `straylight.local` via DHCP
-and mDNS.
+and mDNS, and at `straylight.lan.teiss.org` through Chiba's CoreDNS.
 
 Straylight is the main lab compute server for experiments and
 isolated work and personal environments. It also serves as a remote Nix builder
@@ -17,5 +17,5 @@ Containers use native NixOS containers. Manage them through systemd, for example
 
 | Service | Purpose | Access and storage | Startup |
 | --- | --- | --- | --- |
-| `container@slopcannon` | Remote development in a native NixOS container. | Own LAN address and mDNS name: `ssh slopcannon.local`. T3 Code at `t3.teiss.org`. Home, SSH host keys, and credentials persist under `/data/slopcannon`. | Automatic |
+| `container@slopcannon` | Remote development in a native NixOS container. | Own LAN address and mDNS name: `ssh slopcannon.local`, or `ssh slopcannon.lan.teiss.org` over Tailscale. T3 Code at `t3.teiss.org`. Home, SSH host keys, and credentials persist under `/data/slopcannon`. | Automatic |
 | `container@slopkiddy` | Local AI: Open WebUI, llama.cpp, and ComfyUI behind Caddy, signed in through Pocket ID. | `openwebui.teiss.org` and `comfy.teiss.org`. State and manually downloaded models persist under `/data/slopkiddy`. | Automatic |
