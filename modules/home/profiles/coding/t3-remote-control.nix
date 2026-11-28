@@ -7,9 +7,8 @@
 }:
 let
   t3code =
-    assert lib.assertMsg (
-      pkgs.t3code.version == "0.1.8"
-    ) "nixpkgs updated t3code: drop the nixpkgs-t3code input if it is 0.1.13 or newer.";
+    assert lib.assertMsg (lib.versionOlder pkgs.t3code.version "0.1.13")
+      "nixpkgs has t3code 0.1.13 or newer: drop the nixpkgs-t3code input.";
     pkgs.callPackage "${inputs.nixpkgs-t3code}/pkgs/by-name/t3/t3code/package.nix" { };
 in
 {
