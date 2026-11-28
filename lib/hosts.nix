@@ -64,7 +64,7 @@ in
     ) inputs.self.nixosConfigurations;
 
   deploy.nodes = lib.mapAttrs (hostName: host: {
-    hostname = "${hostName}.local";
+    hostname = "${hostName}.lan.teiss.org";
     sshUser = host.config.me.username;
     profiles.system = {
       # System activation requires sudo; SSH still uses the primary user's account.
