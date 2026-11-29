@@ -21,6 +21,9 @@ in
 
   config = lib.mkIf cfg.enable {
     services.open-webui.package = lib.mkDefault (
+      assert lib.assertMsg (
+        pkgs.open-webui.version == "0.13.3"
+      ) "nixpkgs updated open-webui: verify or drop image-review.patch against the new version.";
       pkgs.open-webui.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [ ./image-review.patch ];
       })

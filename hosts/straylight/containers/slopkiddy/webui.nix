@@ -1,5 +1,6 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
+  llamaSwapUrl = "http://127.0.0.1:${toString config.services.llama-swap.port}";
   turboWorkflow = builtins.fromJSON (builtins.readFile ./workflows/qwen-image-2.1-turbo.json);
   editWorkflow = lib.recursiveUpdate turboWorkflow {
     "4".inputs = {
@@ -96,13 +97,13 @@ in
       "image_generation.size" = "1024x1024";
       "image_generation.steps" = 8;
       "image_generation.prompt.enable" = false;
-      "image_generation.comfyui.base_url" = "http://127.0.0.1:8082/upstream/images";
+      "image_generation.comfyui.base_url" = "${llamaSwapUrl}/upstream/images";
       "image_generation.comfyui.workflow" = builtins.toJSON turboWorkflow;
       "image_generation.comfyui.nodes" = workflowNodes;
       "images.edit.enable" = true;
       "images.edit.engine" = "comfyui";
       "images.edit.model" = "qwen-image-2.1-turbo.safetensors";
-      "images.edit.comfyui.base_url" = "http://127.0.0.1:8082/upstream/images";
+      "images.edit.comfyui.base_url" = "${llamaSwapUrl}/upstream/images";
       "images.edit.comfyui.workflow" = builtins.toJSON editWorkflow;
       "images.edit.comfyui.nodes" = workflowNodes ++ [
         {
@@ -118,7 +119,6 @@ in
     };
 
     environment = {
-      WEBUI_URL = "https://openwebui.teiss.org";
       WEBUI_AUTH = "True";
       WEBUI_SESSION_COOKIE_SECURE = "True";
       WEBUI_AUTH_COOKIE_SECURE = "True";
@@ -134,13 +134,10 @@ in
       OAUTH_ROLES_CLAIM = "groups";
       OAUTH_ALLOWED_ROLES = "*";
       OAUTH_ADMIN_ROLES = "homelab-admins";
-      DEFAULT_USER_ROLE = "user";
       # Pocket ID controls email identities; link existing chats to their SSO owner.
       OAUTH_MERGE_ACCOUNTS_BY_EMAIL = "True";
-      ENABLE_SIGNUP = "False";
-      ENABLE_LOGIN_FORM = "False";
       ENABLE_OLLAMA_API = "False";
-      OPENAI_API_BASE_URL = "http://127.0.0.1:8082/upstream/text/v1";
+      OPENAI_API_BASE_URL = "${llamaSwapUrl}/upstream/text/v1";
       OPENAI_API_KEY = "local";
       OPENAI_API_CONFIGS = builtins.toJSON { "0".provider = "llama.cpp"; };
       # Seed defaults on first startup; retain subsequent choices made in the UI.
@@ -149,7 +146,7 @@ in
 
       ENABLE_WEB_SEARCH = "True";
       WEB_SEARCH_ENGINE = "searxng";
-      SEARXNG_QUERY_URL = "http://127.0.0.1:8888/search?q=<query>&format=json";
+      SEARXNG_QUERY_URL = "http://127.0.0.1:${toString config.services.searx.settings.server.port}/search?q=<query>&format=json";
       WEB_SEARCH_RESULT_COUNT = "5";
       WEB_SEARCH_CONCURRENT_REQUESTS = "2";
       DEFAULT_INTERFACE_SETTINGS = builtins.toJSON { webSearch = "always"; };
@@ -174,12 +171,12 @@ in
 
   services.searx = {
     enable = true;
-    environmentFile = "/run/secrets/searx-environment";
     settings = {
       server = {
         bind_address = "127.0.0.1";
         port = 8888;
-        secret_key = "$SEARX_SECRET_KEY";
+        # Loopback-only JSON API with no browser sessions or cookies.
+        secret_key = "slopkiddy-loopback-only";
         limiter = false;
       };
       search.formats = [ "json" ];

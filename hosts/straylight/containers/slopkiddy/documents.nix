@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   services.docling-serve = {
     enable = true;
@@ -32,7 +37,7 @@
 
   services.open-webui.managedSettings = {
     "rag.content_extraction_engine" = "docling";
-    "rag.docling_server_url" = "http://127.0.0.1:5001";
+    "rag.docling_server_url" = "http://127.0.0.1:${toString config.services.docling-serve.port}";
     "rag.docling_params" = {
       do_ocr = true;
       ocr_preset = "tesserocr";

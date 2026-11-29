@@ -1,14 +1,14 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 {
   imports = [ inputs.self.nixosModules.profiles.reverse-proxy ];
 
   services.caddy = {
     environmentFile = "/run/secrets/slopkiddy-caddy-environment";
     virtualHosts."openwebui.teiss.org".extraConfig = ''
-      reverse_proxy 127.0.0.1:8080
+      reverse_proxy 127.0.0.1:${toString config.services.open-webui.port}
     '';
     virtualHosts."comfy.teiss.org".extraConfig = ''
-      reverse_proxy 127.0.0.1:4180
+      reverse_proxy ${config.services.oauth2-proxy.httpAddress}
     '';
   };
 
@@ -19,7 +19,7 @@
     keyFile = "/run/secrets/comfyui-oauth-environment";
     httpAddress = "127.0.0.1:4180";
     redirectURL = "https://comfy.teiss.org/oauth2/callback";
-    upstream = "http://127.0.0.1:8188/";
+    upstream = "http://127.0.0.1:${toString (builtins.head config.services.nginx.virtualHosts.comfyui.listen).port}/";
     scope = "openid profile email groups";
     email.domains = [ "*" ];
     reverseProxy = true;

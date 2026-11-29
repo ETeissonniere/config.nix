@@ -16,7 +16,6 @@
     lib.genAttrs
       [
         "webui-environment"
-        "searx-environment"
         "comfyui-oauth-environment"
         "slopkiddy-caddy-environment"
       ]

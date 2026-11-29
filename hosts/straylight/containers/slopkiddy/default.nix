@@ -46,7 +46,6 @@ in
     map (name: config.age.secrets.${name}.file)
       [
         "webui-environment"
-        "searx-environment"
         "comfyui-oauth-environment"
         "slopkiddy-caddy-environment"
       ];
