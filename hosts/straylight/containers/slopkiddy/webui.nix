@@ -112,6 +112,7 @@ in
           node_ids = [ "11" ];
         }
       ];
+      "rag.content_extraction_engine" = "";
       "subagents.enable" = true;
       # Match the local backend's two inference slots.
       "subagents.max_concurrent" = 2;

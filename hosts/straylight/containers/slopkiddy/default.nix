@@ -12,7 +12,6 @@ in
         "/var/lib/slopkiddy"
         "/var/lib/caddy"
         "/var/lib/open-webui"
-        "/var/lib/docling-serve"
       ];
     };
     # Match the container's private UID mapping, including root-owned secret files.
@@ -33,7 +32,6 @@ in
         ./auth.nix
         ./inference.nix
         ./webui.nix
-        ./documents.nix
       ];
       nixpkgs.config.allowUnfree = true;
       networking.hostName = "slopkiddy";
