@@ -136,12 +136,12 @@ in
         text = {
           unlisted = true;
           cmd = config.services.llama-cpp.command;
-          proxy = "http://127.0.0.1:8081";
+          proxy = "http://127.0.0.1:${toString config.services.llama-cpp.settings.port}";
         };
         images = {
           unlisted = true;
           cmd = config.services.comfyui.command;
-          proxy = "http://127.0.0.1:8189";
+          proxy = "http://127.0.0.1:${toString config.services.comfyui.port}";
           checkEndpoint = "/system_stats";
           # Open WebUI holds /upstream/images/ws through generation and history lookup.
           compat.ignoreWebsockets = false;
@@ -193,7 +193,7 @@ in
         }
       ];
       locations."/" = {
-        proxyPass = "http://127.0.0.1:8082/upstream/images/";
+        proxyPass = "http://127.0.0.1:${toString config.services.llama-swap.port}/upstream/images/";
         proxyWebsockets = true;
         extraConfig = ''
           # ComfyUI compares Host and Origin for browser requests.
