@@ -1,54 +1,6 @@
 { config, lib, ... }:
 let
   llamaSwapUrl = "http://127.0.0.1:${toString config.services.llama-swap.port}";
-  turboWorkflow = builtins.fromJSON (builtins.readFile ./workflows/qwen-image-2.1-turbo.json);
-  editWorkflow = lib.recursiveUpdate turboWorkflow {
-    "4".inputs = {
-      vae = [
-        "3"
-        0
-      ];
-      "images.image_1" = [
-        "12"
-        0
-      ];
-    };
-    "11" = {
-      class_type = "LoadImage";
-      inputs.image = "input.png";
-    };
-    "12" = {
-      class_type = "JoinImageWithAlpha";
-      inputs = {
-        image = [
-          "11"
-          0
-        ];
-        alpha = [
-          "11"
-          1
-        ];
-      };
-    };
-  };
-  workflowNodes = [
-    {
-      type = "model";
-      key = "unet_name";
-      node_ids = [ "1" ];
-    }
-    {
-      type = "prompt";
-      key = "prompt";
-      node_ids = [ "4" ];
-    }
-    {
-      type = "seed";
-      key = "noise_seed";
-      node_ids = [ "8" ];
-    }
-  ];
-
 in
 {
   users.groups.open-webui = { };
@@ -92,26 +44,17 @@ in
         builtinTools.knowledge = true;
       };
       "image_generation.enable" = true;
-      "image_generation.engine" = "comfyui";
-      "image_generation.model" = "qwen-image-2.1-turbo.safetensors";
+      "image_generation.engine" = "openai";
+      "image_generation.openai.api_base_url" = "${llamaSwapUrl}/upstream/images/v1";
+      "image_generation.openai.api_key" = "local";
+      "image_generation.model" = "sd-cpp-local";
       "image_generation.size" = "1024x1024";
-      "image_generation.steps" = 8;
       "image_generation.prompt.enable" = false;
-      "image_generation.comfyui.base_url" = "${llamaSwapUrl}/upstream/images";
-      "image_generation.comfyui.workflow" = builtins.toJSON turboWorkflow;
-      "image_generation.comfyui.nodes" = workflowNodes;
       "images.edit.enable" = true;
-      "images.edit.engine" = "comfyui";
-      "images.edit.model" = "qwen-image-2.1-turbo.safetensors";
-      "images.edit.comfyui.base_url" = "${llamaSwapUrl}/upstream/images";
-      "images.edit.comfyui.workflow" = builtins.toJSON editWorkflow;
-      "images.edit.comfyui.nodes" = workflowNodes ++ [
-        {
-          type = "image";
-          key = "image";
-          node_ids = [ "11" ];
-        }
-      ];
+      "images.edit.engine" = "openai";
+      "images.edit.openai.api_base_url" = "${llamaSwapUrl}/upstream/images/v1";
+      "images.edit.openai.api_key" = "local";
+      "images.edit.model" = "sd-cpp-local";
       "rag.content_extraction_engine" = "";
       "subagents.enable" = true;
       # Match the local backend's two inference slots.

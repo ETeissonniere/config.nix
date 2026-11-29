@@ -23,7 +23,7 @@ in
         WorkingDirectory = lib.mkForce dataDir;
         KillMode = "control-group";
         TimeoutStopSec = 60;
-        # Child runtimes such as PyTorch need executable memory for JIT compilation.
+        # Spawned CUDA children need writable/executable mappings for NVIDIA driver/PTX JIT.
         MemoryDenyWriteExecute = lib.mkForce false;
       };
     };

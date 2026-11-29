@@ -16,7 +16,6 @@
     lib.genAttrs
       [
         "webui-environment"
-        "comfyui-oauth-environment"
         "slopkiddy-caddy-environment"
       ]
       (name: {
