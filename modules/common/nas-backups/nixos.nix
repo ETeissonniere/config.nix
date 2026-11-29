@@ -37,22 +37,7 @@ let
     && !(lib.path.hasPrefix source staging || lib.path.hasPrefix staging source);
 in
 {
-  options.services.nas-backups = {
-    nasShare = lib.mkOption {
-      type = lib.types.nonEmptyStr;
-      description = "SMB share where the host's restic repository is stored.";
-      example = "//nas.local/backups";
-    };
-    nasCredentials = lib.mkOption {
-      type = lib.types.externalPath;
-      description = "Runtime path to a mount.cifs credentials file.";
-    };
-    jobs = lib.mkOption {
-      type = resticJobs.substSubModules (resticJobs.getSubModules ++ jobModules);
-      default = { };
-      description = "NAS backup jobs, each configured with services.restic.backups options.";
-    };
-  };
+  jobsType = resticJobs.substSubModules (resticJobs.getSubModules ++ jobModules);
 
   config = lib.mkIf (cfg.jobs != { }) {
     # mount.cifs resolves .local names through libc, which needs the Avahi NSS plugin.

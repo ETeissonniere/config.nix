@@ -3,6 +3,7 @@
   imports = [
     inputs.self.nixosModules.profiles.server
 
+    inputs.self.lib.commonModules.agent-backups
     inputs.self.nixosModules.container-host
     inputs.self.nixosModules.ephemeral-root
     inputs.self.nixosModules.nix-builder
@@ -12,6 +13,7 @@
 
     inputs.disko.nixosModules.disko
 
+    ./backup.nix
     ./containers
     ./disko.nix
     ./persistence.nix
