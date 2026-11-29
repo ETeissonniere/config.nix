@@ -34,6 +34,29 @@
           }
           + '') <<< '{"preferences":{"menuBarEnabled":false}}' ''
         );
+
+        home.activation.chromeGeminiMenuBar =
+          let
+            localState = "${config.home.homeDirectory}/Library/Application Support/Google/Chrome/Local State";
+          in
+          lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            # Chrome caches Local State and may overwrite changes when it quits.
+            if /usr/bin/pgrep -qx -u "$UID" 'Google Chrome'; then
+              echo "Quit Google Chrome and reapply the configuration to hide its Gemini menu bar icon."
+            else
+              (
+                ${lib.hm.generators.mkImpureConfigMerger {
+                  inherit pkgs;
+                  format = "json";
+                  empty = "{}";
+                  path = localState;
+                  staticSettings = "/dev/stdin";
+                  jqOperation = "$dynamic * $static";
+                  mode = "600";
+                }}
+              ) <<< '{"glic":{"launcher_enabled":false}}'
+            fi
+          '';
       }
     )
     {
@@ -46,6 +69,9 @@
     enable = true;
     browser = "chrome";
   };
+
+  system.defaults.CustomUserPreferences."com.google.GeminiMacOS.shareddata".statusBar_showInMenuBar =
+    false;
 
   homebrew.casks = [
     "bambu-studio"
