@@ -48,8 +48,10 @@
       for dir in "$HOME/.gemini" "$HOME"/.t3/userdata/providers/antigravity/*; do
         [ -d "$dir" ] || continue
         file="$dir/config/config.json"
-        json=$(cat "$file" 2>/dev/null | ${lib.getExe pkgs.jq} -s '(.[0] // {})
-          | .userSettings.globalPermissionGrants.allow |= ((. // []) + ["read_file(/nix/store)", "read_file(/run/current-system/sw)"] | unique)')
+        current="$file"
+        [ -f "$current" ] || current=/dev/null
+        json=$(${lib.getExe pkgs.jq} -s '(.[0] // {})
+          | .userSettings.globalPermissionGrants.allow |= ((. // []) + ["read_file(/nix/store)", "read_file(/run/current-system/sw)"] | unique)' "$current")
         run mkdir -p "$dir/config"
         run --silence tee "$file" <<< "$json"
         run chmod 600 "$file"
