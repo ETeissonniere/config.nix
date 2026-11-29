@@ -6,7 +6,7 @@
 }:
 {
   imports = [
-    ./t3-remote-control.nix
+    ./t3.nix
   ];
 
   config = {
