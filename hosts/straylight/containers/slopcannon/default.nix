@@ -71,43 +71,11 @@ in
       users.mutableUsers = false;
       users.allowNoPasswordLogin = true;
 
-      home-manager.users.${username} =
-        {
-          config,
-          lib,
-          pkgs,
-          ...
-        }:
-        {
-          imports = [ inputs.self.homeModules.profiles.coding ];
-          services.t3-remote-control.enable = true;
-
-          # Finished threads' worktrees, each with a large cargo target/, filled the shared /data disk.
-          # Merged rather than linked because T3 rewrites settings.json and reloads it on change.
-          # worktreeKeepWhen keeps its default, so worktrees with uncommitted changes stay.
-          home.activation.t3StorageCleanup = lib.hm.dag.entryAfter [ "writeBoundary" ] (
-            lib.hm.generators.mkImpureConfigMerger {
-              inherit pkgs;
-              format = "json";
-              empty = "{}";
-              path = "${config.home.homeDirectory}/.t3/userdata/settings.json";
-              staticSettings = pkgs.writeText "t3-storage-cleanup.json" (
-                builtins.toJSON {
-                  storageCleanup = {
-                    worktreeSettledAfterDays = 3;
-                    worktreeAfterDays = 7;
-                    worktreeOnMerge = true;
-                    worktreeOnDelete = true;
-                  };
-                }
-              );
-              jqOperation = "$dynamic * $static";
-              mode = "600";
-            }
-          );
-
-          home.stateVersion = "26.05";
-        };
+      home-manager.users.${username} = {
+        imports = [ inputs.self.homeModules.profiles.coding ];
+        services.t3-remote-control.enable = true;
+        home.stateVersion = "26.05";
+      };
       system.stateVersion = "26.05";
     };
   };

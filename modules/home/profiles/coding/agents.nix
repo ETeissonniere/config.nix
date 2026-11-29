@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ./t3-remote-control.nix
@@ -35,6 +40,31 @@
         toolPermission = lib.mkDefault "proceed-in-sandbox";
       };
     };
+
+    home.activation.t3StorageCleanup = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+      "("
+      + lib.hm.generators.mkImpureConfigMerger {
+        inherit pkgs;
+        format = "json";
+        empty = "{}";
+        path = "${config.home.homeDirectory}/.t3/userdata/settings.json";
+        staticSettings = "/dev/stdin";
+        jqOperation = "$dynamic * $static";
+        mode = "600";
+      }
+      + ") <<< ${
+        lib.escapeShellArg (
+          builtins.toJSON {
+            storageCleanup = {
+              worktreeSettledAfterDays = 3;
+              worktreeAfterDays = 7;
+              worktreeOnMerge = true;
+              worktreeOnDelete = true;
+            };
+          }
+        )
+      }"
+    );
 
     home.file =
       let
