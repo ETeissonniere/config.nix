@@ -140,14 +140,9 @@ in
         };
         images = {
           unlisted = true;
-          cmd = config.services.comfyui.command;
-          proxy = "http://127.0.0.1:${toString config.services.comfyui.port}";
-          checkEndpoint = "/system_stats";
-          # Open WebUI holds /upstream/images/ws through generation and history lookup.
-          compat.ignoreWebsockets = false;
-          # UI assets share this limit with API requests and long-lived WebSockets.
-          # Match llama-swap's ComfyUI limit to avoid HTTP 429s during page load.
-          concurrencyLimit = 999;
+          cmd = config.services.stable-diffusion-cpp.command;
+          proxy = "http://127.0.0.1:${toString config.services.stable-diffusion-cpp.settings.listen-port}";
+          checkEndpoint = "/v1/models";
         };
       };
       groups.gpu = {
@@ -160,50 +155,19 @@ in
       };
     };
   };
-  # llama-swap owns the process lifecycle instead of the standalone systemd service.
-  services.comfyui = {
-    listen = [ "127.0.0.1" ];
-    port = 8189;
-    dataDir = "/var/lib/slopkiddy/comfyui";
-    extraModelPaths.slopkiddy = {
-      base_path = "/models/images";
-      diffusion_models = "diffusion_models";
-      text_encoders = "text_encoders";
-      vae = "vae";
-      checkpoints = "checkpoints";
-      loras = "loras";
-    };
-    # Share one profile behind OAuth; consider an OIDC-native replacement for personal accounts.
-    extraArgs = [
-      "--lowvram"
-      "--reserve-vram"
-      "2"
-      "--cache-none"
-      "--disable-all-custom-nodes"
-      "--disable-partner-nodes"
-    ];
-  };
-  services.nginx = {
-    enable = true;
-    virtualHosts.comfyui = {
-      listen = [
-        {
-          addr = "127.0.0.1";
-          port = 8188;
-        }
-      ];
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:${toString config.services.llama-swap.port}/upstream/images/";
-        proxyWebsockets = true;
-        extraConfig = ''
-          # ComfyUI compares Host and Origin for browser requests.
-          proxy_set_header Host comfy.teiss.org;
-          client_max_body_size 100m;
-          proxy_read_timeout 3600s;
-          proxy_send_timeout 3600s;
-        '';
-      };
-    };
+  services.stable-diffusion-cpp.settings = {
+    listen-ip = "127.0.0.1";
+    listen-port = 8189;
+    diffusion-model = "/models/images/diffusion_models/qwen-image-2.1-turbo.safetensors";
+    vae = "/models/images/vae/qwen_image_2.1_vae_bf16.safetensors";
+    llm = "/models/images/text_encoders/qwen-image-2.1-turbo-text.safetensors";
+    sigmas = "qwen-image-2.1-turbo";
+    steps = 8;
+    cfg-scale = "1.0";
+    sampling-method = "euler";
+    width = 1024;
+    height = 1024;
+    offload-to-cpu = true;
   };
   users.groups.slopkiddy = { };
   users.users.slopkiddy = {

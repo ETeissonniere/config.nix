@@ -1,10 +1,7 @@
 { lib, ... }:
 let
   staticAddress = "192.168.86.51";
-  slopkiddyAliases = [
-    "openwebui"
-    "comfy"
-  ];
+  slopkiddyAliases = [ "openwebui" ];
   slopcannonAliases = [ "t3" ];
   nasAliases = [
     "grimmory"

@@ -26,7 +26,7 @@ in
     config = {
       imports = [
         ./services/open-webui
-        ./services/comfyui
+        ./services/stable-diffusion-cpp
         ./services/llama-cpp
         ./services/llama-swap
         ./auth.nix
@@ -35,7 +35,6 @@ in
       ];
       nixpkgs.config.allowUnfree = true;
       networking.hostName = "slopkiddy";
-      programs.nix-ld.enable = true;
       system.stateVersion = "26.05";
     };
   };
@@ -44,7 +43,6 @@ in
     map (name: config.age.secrets.${name}.file)
       [
         "webui-environment"
-        "comfyui-oauth-environment"
         "slopkiddy-caddy-environment"
       ];
 
@@ -58,7 +56,5 @@ in
     "d ${storage}/models/images/diffusion_models 0755 root root -"
     "d ${storage}/models/images/text_encoders 0755 root root -"
     "d ${storage}/models/images/vae 0755 root root -"
-    "d ${storage}/models/images/checkpoints 0755 root root -"
-    "d ${storage}/models/images/loras 0755 root root -"
   ];
 }
