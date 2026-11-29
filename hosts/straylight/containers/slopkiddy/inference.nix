@@ -57,22 +57,20 @@ let
     };
 in
 {
-  # Inkling 2 Mini needs ggml-org/llama.cpp#32694 and #32704, both on master, and its
-  # DSpark drafter needs the unmerged #32218. Drop once nixpkgs ships all three.
+  # Inkling 2 Mini needs ggml-org/llama.cpp#32694, #32704, and #32218 (DSpark drafter),
+  # all merged on master. Drop once nixpkgs ships them.
   services.llama-cpp.package =
     assert lib.assertMsg (pkgs.llama-cpp.version == "1.0.0")
       "nixpkgs updated llama-cpp: drop the Inkling 2 Mini override if it has ggml-org/llama.cpp#32694, #32704 and #32218.";
     (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
-      version = "1.0.0-unstable-2026-11-21";
-      # The master commit that #32218's DSpark commit builds on.
+      version = "1.0.0-unstable-2026-11-24";
+      # Master commit merging #32218 (b12720).
       src = pkgs.fetchFromGitHub {
         owner = "ggml-org";
         repo = "llama.cpp";
-        rev = "e50c254a22c590c9d2a60db86690d48d42497e2b";
-        hash = "sha256-E4ue/cXbN3UjDIyx68T3dznrtVAwKwi6d/MuCOfUiow=";
+        rev = "33aeb17f85869279e3821f746bc645357139bc2c";
+        hash = "sha256-cgoP9D9uIn0gBtRGI8yDRHClC8T1f2j+K88KmaO5ypU=";
       };
-      # Vendored from the #32218 branch, which may be rewritten before merging.
-      patches = (old.patches or [ ]) ++ [ ./llama-cpp-inkling2-dspark.patch ];
       # Master moved the bundled chat UI to ui/, which the nixpkgs recipe cannot build.
       # Open WebUI is the front end here, so skip the UI and its download fallback.
       npmDeps = null;
@@ -81,8 +79,8 @@ in
       cmakeFlags = old.cmakeFlags ++ [
         (lib.cmakeBool "LLAMA_USE_PREBUILT_UI" false)
         # The recipe hardcodes v1.0.0's build info; later definitions win.
-        (lib.cmakeFeature "LLAMA_BUILD_NUMBER" "12621")
-        (lib.cmakeFeature "LLAMA_BUILD_COMMIT" "e50c254")
+        (lib.cmakeFeature "LLAMA_BUILD_NUMBER" "12720")
+        (lib.cmakeFeature "LLAMA_BUILD_COMMIT" "33aeb17")
       ];
       # Master includes nvml.h and dlopens the driver's libnvidia-ml at runtime.
       buildInputs = old.buildInputs ++ [ pkgs.cudaPackages.cuda_nvml_dev ];
