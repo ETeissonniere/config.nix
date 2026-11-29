@@ -52,6 +52,7 @@
     "chatgpt"
     "claude"
     "google-chrome"
+    "google-gemini"
     "t3-code"
   ];
 
