@@ -50,7 +50,9 @@
         file="$dir/config/config.json"
         json=$(cat "$file" 2>/dev/null | ${lib.getExe pkgs.jq} -s '(.[0] // {})
           | .userSettings.globalPermissionGrants.allow |= ((. // []) + ["read_file(/nix/store)", "read_file(/run/current-system/sw)"] | unique)')
-        run install -D -m 600 /dev/stdin "$file" <<< "$json"
+        run mkdir -p "$dir/config"
+        run --silence tee "$file" <<< "$json"
+        run chmod 600 "$file"
       done
     '';
 
