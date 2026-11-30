@@ -9,6 +9,7 @@
 {
   imports = [
     inputs.self.nixosModules.ssh-server
+    ./status-banner.nix
   ];
 
   environment.systemPackages = [ pkgs.ghostty.terminfo ];
