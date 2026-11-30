@@ -6,9 +6,50 @@
   ...
 }:
 let
+  hostConfig = config;
   systemctl = "${config.systemd.package}/bin/systemctl";
+  machinectl = "${config.systemd.package}/bin/machinectl";
+  flock = "${pkgs.util-linux}/bin/flock";
   profileDirectory = name: "/nix/var/nix/profiles/per-container/${name}";
+  # Serialises seeding a missing profile with switching a deployed guest, so
+  # neither acts on a profile the other is halfway through changing.
+  lockFile = "/run/container-profiles.lock";
   separatelyDeployed = lib.filterAttrs (_: container: container.separateDeploy) config.containers;
+
+  # Runs on the host as deploy-rs's activation, and again for the previous
+  # generation when deploy-rs rolls back. Failing here makes deploy-rs roll back.
+  activateGuest =
+    name: container:
+    let
+      system = container.config.system.build.toplevel;
+      driver = hostConfig.hardware.nvidia.package.version;
+    in
+    ''
+      exec 9>${lockFile}
+      ${flock} 9
+      # Otherwise the reload would re-apply the host's built-in guest and pass.
+      if ! grep -qxF SYSTEM_PATH=/nix/var/nix/profiles/system /etc/nixos-containers/${name}.conf; then
+        echo "The host does not run ${name} from ${profileDirectory name}; deploy the host first." >&2
+        exit 1
+      fi
+    ''
+    # The guest's CUDA userspace must match the host's loaded kernel module.
+    + lib.optionalString container.nvidia.enable ''
+      running_driver=$(cat /sys/module/nvidia/version 2>/dev/null || echo none)
+      if [ "$running_driver" != ${driver} ]; then
+        echo "${name} needs NVIDIA driver ${driver} but the host runs $running_driver; deploy and reboot the host first." >&2
+        exit 1
+      fi
+    ''
+    + ''
+      ${systemctl} reload-or-restart container@${name}
+      leader=$(${machinectl} show --property=Leader --value ${name})
+      running_system=$(readlink /proc/"$leader"/root/run/current-system)
+      if [ "$running_system" != ${system} ]; then
+        echo "${name} runs $running_system instead of ${system}." >&2
+        exit 1
+      fi
+    '';
 in
 {
   options.containers = lib.mkOption {
@@ -30,7 +71,7 @@ in
               default =
                 inputs.deploy-rs.lib.${pkgs.stdenv.hostPlatform.system}.activate.custom
                   config.config.system.build.toplevel
-                  "${systemctl} reload-or-restart container@${name}";
+                  (activateGuest name config);
             };
           };
 
@@ -46,7 +87,11 @@ in
     # Runs before units are started or reloaded, so a fresh install, a reboot
     # and the switch from an inline guest all find a system to run. An existing
     # profile is never touched: host deploys must not downgrade deployed guests.
-    system.activationScripts.container-profiles.text = lib.concatStrings (
+    system.activationScripts.container-profiles.text = ''
+      (
+        ${flock} 9
+    ''
+    + lib.concatStrings (
       lib.mapAttrsToList (name: container: ''
         if [ ! -e ${profileDirectory name}/system ]; then
           mkdir -p ${profileDirectory name}
@@ -55,6 +100,9 @@ in
           ln -sfn system-1-link ${profileDirectory name}/system
         fi
       '') separatelyDeployed
-    );
+    )
+    + ''
+      ) 9>${lockFile}
+    '';
   };
 }

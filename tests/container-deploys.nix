@@ -71,6 +71,8 @@ pkgs.testers.runNixOSTest {
           separateDeploy = lib.mkForce false;
           config.systemd.suppressedSystemUnits = lib.mkForce [ ];
         };
+        # The same guest, run inline as a host still on the old form would.
+        inline.configuration.containers.probe.separateDeploy = lib.mkForce false;
         shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath = "/srv";
       };
 
@@ -121,16 +123,25 @@ pkgs.testers.runNixOSTest {
       guest_profile = "/nix/var/nix/profiles/per-container/probe/system"
 
 
-      def activate(closure, profile, magic_rollback=True):
-          """Runs the commands deploy-rs runs on the target."""
-          command = (
+      def activation(closure, profile):
+          """The activation deploy-rs runs on the target."""
+          return (
               # The system PATH a login shell has, where activate-rs finds nix-env.
               f"PATH=/run/current-system/sw/bin:$PATH {closure}/activate-rs activate '{closure}' --profile-path '{profile}'"
               " --temp-path '/tmp' --confirm-timeout 15 --auto-rollback"
-              + (" --magic-rollback" if magic_rollback else "")
           )
-          if not magic_rollback:
-              return machine.execute(command)[0] == 0
+
+
+      def failing_activation(closure):
+          """Activates a guest without waiting for confirmation, which must fail; returns its log."""
+          status, output = machine.execute(f"{activation(closure, guest_profile)} 2>&1")
+          assert status != 0, output
+          return output
+
+
+      def activate(closure, profile):
+          """Activates with magic rollback, as deploy-rs does by default."""
+          command = activation(closure, profile) + " --magic-rollback"
           machine.succeed("rm -f /tmp/activate.status")
           # Like deploy-rs, keep activating in the background while waiting and confirming.
           background = f"{command} >/tmp/activate.log 2>&1; echo $? > /tmp/activate.status"
@@ -200,9 +211,30 @@ pkgs.testers.runNixOSTest {
           assert guest_v3 in dead, "check is vacuous: undeployed paths should be collectable"
 
       with subtest("a guest that fails to switch is rolled back automatically"):
-          assert not activate(guest_broken, guest_profile, magic_rollback=False)
+          failing_activation(guest_broken)
           assert deployed_guest() == guest_v2
           assert guest_version() == "guest-v2"
+
+      with subtest("a guest deploy fails while the host runs the guest inline"):
+          switch(f"{base}/specialisation/inline")
+          assert guest_version() == "guest-v1"
+          assert "deploy the host first" in failing_activation(guest_v3)
+          assert deployed_guest() == guest_v2
+          assert guest_version() == "guest-v1"
+          switch(base)
+          assert guest_version() == "guest-v2"
+
+      with subtest("a reload that leaves the guest on another system is rolled back"):
+          machine.succeed(
+              "mkdir -p /run/systemd/system/container@probe.service.d",
+              "printf '[Service]\nExecReload=\nExecReload=/run/current-system/sw/bin/true\n'"
+              " > /run/systemd/system/container@probe.service.d/no-reload.conf",
+              "systemctl daemon-reload",
+          )
+          assert "instead of" in failing_activation(guest_v3)
+          assert deployed_guest() == guest_v2
+          assert guest_version() == "guest-v2"
+          machine.succeed("rm -r /run/systemd/system/container@probe.service.d", "systemctl daemon-reload")
 
       with subtest("an unconfirmed guest deploy is rolled back"):
           activate(guest_v3, guest_profile)
@@ -244,10 +276,22 @@ pkgs.testers.runNixOSTest {
           assert guest_version() == "guest-v1"
           # Keep the directory: the running container binds it.
           machine.succeed("rm /nix/var/nix/profiles/per-container/probe/system*")
+          # Deploying the guest first is refused, but deploy-rs has no older generation
+          # to roll back to, so the refused one stays and the host would adopt it.
+          assert "deploy the host first" in failing_activation(guest_v3)
+          assert deployed_guest() == guest_v3
+          assert guest_version() == "guest-v1"
+          machine.succeed("rm /nix/var/nix/profiles/per-container/probe/system*")
           invocation = container_invocation()
           switch(base)
           assert container_invocation() == invocation, "container restarted"
           assert deployed_guest() == guest_v1
           assert guest_version() == "guest-v1"
+
+      with subtest("deploying a stopped guest starts it on the deployed system"):
+          machine.succeed("systemctl stop container@probe")
+          deploy(guest_v2, guest_profile)
+          assert deployed_guest() == guest_v2
+          assert guest_version() == "guest-v2"
     '';
 }
