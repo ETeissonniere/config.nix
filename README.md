@@ -82,7 +82,10 @@ in the running container; `just deploy <host>` changes only the host and the
 shells, and seeds a guest profile only when it is missing. Deploy one target
 per host at a time. When a guest needs a host change (a new bind, secret or GPU
 driver), deploy the host first, and roll both back together. Each host's
-README says which address to deploy it from.
+README says which address to deploy it from. After a deploy that was rolled
+back for lack of confirmation, remove `/tmp/deploy-rs-canary-*` on the host
+before retrying the same build: deploy-rs leaves it behind, and finding it makes
+the retry confirm too early and roll back again.
 
 - Straylight installs with `just install straylight <user@address>`. Disko
   reads the disk password from `/tmp/straylight-disk-password` on the target
