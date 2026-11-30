@@ -70,10 +70,10 @@ let
 
   deployNode = hostName: profile: {
     hostname = "${hostName}.lan.teiss.org";
-    sshUser = "deploy";
+    sshUser = hostSystems.${hostName}.config.me.username;
     # Activation waits for in-place guest switches, which may take up to five minutes.
     activationTimeout = 600;
-    # Activation requires root, which the deploy user reaches only through activate-rs.
+    # System activation requires sudo; SSH still uses the primary user's account.
     profiles.system = profile // {
       user = "root";
     };

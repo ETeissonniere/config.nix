@@ -1,7 +1,4 @@
 { pkgs, inputs }:
-let
-  inherit (import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs) snakeOilPrivateKey snakeOilPublicKey;
-in
 pkgs.testers.runNixOSTest {
   name = "container-deploys";
 
@@ -23,12 +20,9 @@ pkgs.testers.runNixOSTest {
       imports = [
         ../modules/common/me.nix
         ../modules/nixos/container-host
-        ../modules/nixos/deploy-user
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
       _module.args.inputs = inputs;
-      me.sshKeys = [ snakeOilPublicKey ];
-      services.openssh.enable = true;
       # The VM boots its kernel directly; host deploys must not install a bootloader.
       boot.loader.grub.enable = false;
       containerHost.network.enable = false;
@@ -125,36 +119,31 @@ pkgs.testers.runNixOSTest {
       guest_broken = "${host.deployables.guest-broken}"
       host_v2 = "${host.deployables.host-v2}"
       guest_profile = "/nix/var/nix/profiles/per-container/probe/system"
-      # -n: ssh must not read the test driver's command channel on stdin.
-      ssh = "ssh -n -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null deploy@localhost"
-
-
-      def as_deploy(command):
-          return f"{ssh} {shlex.quote(command)}"
 
 
       def activate(closure, profile, magic_rollback=True):
-          """Runs the commands deploy-rs runs on the target, as the deploy user."""
+          """Runs the commands deploy-rs runs on the target."""
           command = (
-              f"sudo -u root {closure}/activate-rs activate '{closure}' --profile-path '{profile}'"
+              # The system PATH a login shell has, where activate-rs finds nix-env.
+              f"PATH=/run/current-system/sw/bin:$PATH {closure}/activate-rs activate '{closure}' --profile-path '{profile}'"
               " --temp-path '/tmp' --confirm-timeout 15 --auto-rollback"
               + (" --magic-rollback" if magic_rollback else "")
           )
           if not magic_rollback:
-              return machine.execute(as_deploy(command))[0] == 0
+              return machine.execute(command)[0] == 0
           machine.succeed("rm -f /tmp/activate.status")
           # Like deploy-rs, keep activating in the background while waiting and confirming.
-          background = f"{as_deploy(command)} >/tmp/activate.log 2>&1; echo $? > /tmp/activate.status"
+          background = f"{command} >/tmp/activate.log 2>&1; echo $? > /tmp/activate.status"
           machine.succeed(f"systemd-run --collect --unit=deploy-activate sh -c {shlex.quote(background)}")
           status, _ = machine.execute(
-              as_deploy(f"sudo -u root {closure}/activate-rs wait '{closure}' --temp-path '/tmp' --activation-timeout 60")
+              f"{closure}/activate-rs wait '{closure}' --temp-path '/tmp' --activation-timeout 60"
           )
           assert status == 0, machine.succeed("cat /tmp/activate.log")
 
 
       def confirm(closure):
           lock_hash = closure.removeprefix("/nix/store/").split("-")[0]
-          machine.succeed(as_deploy(f"sudo -u root rm /tmp/deploy-rs-canary-{lock_hash}"))
+          machine.succeed(f"rm /tmp/deploy-rs-canary-{lock_hash}")
           machine.wait_until_succeeds("test -s /tmp/activate.status")
           assert machine.succeed("cat /tmp/activate.status").strip() == "0", machine.succeed("cat /tmp/activate.log")
 
@@ -190,8 +179,6 @@ pkgs.testers.runNixOSTest {
 
 
       machine.start()
-      machine.succeed("install -D -m 600 ${snakeOilPrivateKey} /root/.ssh/id_ed25519")
-      machine.wait_for_unit("sshd.service")
       wait_for_guest()
 
       with subtest("first boot seeds the missing guest profile with the host's built-in guest"):
@@ -262,17 +249,5 @@ pkgs.testers.runNixOSTest {
           assert container_invocation() == invocation, "container restarted"
           assert deployed_guest() == guest_v1
           assert guest_version() == "guest-v1"
-
-      with subtest("the deploy user cannot run other commands as root"):
-          lock_hash = guest_v1.removeprefix("/nix/store/").split("-")[0]
-          for command in [
-              "true",
-              "systemctl reload container@probe",
-              f"rm /tmp/deploy-rs-canary-{lock_hash} /etc/hostname",
-              f"rm -rf /tmp/deploy-rs-canary-{lock_hash}",
-              "${pkgs.coreutils}/bin/id",
-          ]:
-              machine.fail(as_deploy(f"sudo -n -u root {command}"))
-          machine.succeed("test -e /etc/hostname")
     '';
 }
