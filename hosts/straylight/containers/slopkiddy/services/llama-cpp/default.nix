@@ -15,7 +15,7 @@ in
   };
 
   config.services.llama-cpp = {
-    package = lib.mkDefault (pkgs.llama-cpp.override { cudaSupport = true; });
+    package = lib.mkDefault pkgs.llama-cpp;
     command = lib.escapeShellArgs (
       [ (lib.getExe' cfg.package "llama-server") ]
       ++ (lib.cli.toCommandLine (name: {

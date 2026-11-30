@@ -57,34 +57,6 @@ let
     };
 in
 {
-  # Inkling 2 Mini needs ggml-org/llama.cpp#32694, #32704, and #32218 (DSpark drafter),
-  # all merged on master. Drop once nixpkgs ships them.
-  services.llama-cpp.package =
-    assert lib.assertMsg (pkgs.llama-cpp.version == "1.0.0")
-      "nixpkgs updated llama-cpp: drop the Inkling 2 Mini override if it has ggml-org/llama.cpp#32694, #32704 and #32218.";
-    (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
-      version = "1.0.0-unstable-2026-11-24";
-      # Master commit merging #32218 (b12720).
-      src = pkgs.fetchFromGitHub {
-        owner = "ggml-org";
-        repo = "llama.cpp";
-        rev = "33aeb17f85869279e3821f746bc645357139bc2c";
-        hash = "sha256-cgoP9D9uIn0gBtRGI8yDRHClC8T1f2j+K88KmaO5ypU=";
-      };
-      # Master moved the bundled chat UI to ui/, which the nixpkgs recipe cannot build.
-      # Open WebUI is the front end here, so skip the UI and its download fallback.
-      npmDeps = null;
-      nativeBuildInputs = lib.remove pkgs.npmHooks.npmConfigHook old.nativeBuildInputs;
-      preConfigure = "";
-      cmakeFlags = old.cmakeFlags ++ [
-        (lib.cmakeBool "LLAMA_USE_PREBUILT_UI" false)
-        # The recipe hardcodes v1.0.0's build info; later definitions win.
-        (lib.cmakeFeature "LLAMA_BUILD_NUMBER" "12720")
-        (lib.cmakeFeature "LLAMA_BUILD_COMMIT" "33aeb17")
-      ];
-      # Master includes nvml.h and dlopens the driver's libnvidia-ml at runtime.
-      buildInputs = old.buildInputs ++ [ pkgs.cudaPackages.cuda_nvml_dev ];
-    });
   services.llama-cpp.settings = {
     host = "127.0.0.1";
     port = 8081;

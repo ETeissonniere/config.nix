@@ -1,0 +1,35 @@
+name: Update flake inputs
+
+on:
+  schedule:
+    - cron: '53 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-flake
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update inputs and Caddy hash
+        run: nix shell --inputs-from . nixpkgs#just --command just update
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          add-paths: |
+            flake.lock
+            packages/caddy-cloudflare/default.nix
+          branch: automation/update-flake
+          commit-message: Update all flake inputs and the Caddy plugin hash
+          title: Update all flake inputs and the Caddy plugin hash
+          body: Update nixpkgs and nixos-hardware together so chiba's kernel remains compatible.

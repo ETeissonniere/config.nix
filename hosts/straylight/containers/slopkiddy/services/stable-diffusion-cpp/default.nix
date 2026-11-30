@@ -11,7 +11,7 @@ in
   options.services.stable-diffusion-cpp = {
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.stable-diffusion-cpp.override { cudaSupport = true; };
+      default = pkgs.stable-diffusion-cpp;
       description = "The stable-diffusion.cpp package to use.";
     };
     settings = lib.mkOption {

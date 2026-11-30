@@ -31,14 +31,12 @@ build target=host:
 switch:
     nh darwin switch "{{ flake }}" --hostname "{{ host }}"
 
-# Update pinned dependencies without applying
+# Update all flake inputs together and refresh the Caddy plugin hash
 update:
     {{ nix }} flake update --flake "{{ flake }}"
 
-    # Caddy uses the cloudflare plugin, which we refer to
-    # by its hash for determinism. We need to update it
-    # after a nix flake update too.
-    {{ nix }} run --inputs-from "{{ flake }}" nixpkgs#nix-update -- --flake --version=skip --src-only --override-filename packages/caddy-cloudflare/default.nix caddy-cloudflare
+    # The plugin hash depends on the nixpkgs Caddy version.
+    {{ nix }} run "{{ flake }}#update-caddy-cloudflare"
 
 # Format Nix files and recipes
 format:

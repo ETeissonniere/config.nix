@@ -1,0 +1,62 @@
+name: Update packages
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-packages
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.matrix.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - id: matrix
+        run: |
+          # The flake workflow refreshes the Caddy plugin hash with nixpkgs.
+          packages=$(nix eval --json .#apps.x86_64-linux --apply builtins.attrNames \
+            | jq -c 'map(select(startswith("update-") and . != "update-caddy-cloudflare") | ltrimstr("update-"))')
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: discover
+    if: needs.discover.outputs.packages != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.discover.outputs.packages) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update package
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          nix run ".#update-$PACKAGE"
+          nix fmt -- --tree-root "$PWD" "packages/$PACKAGE"
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          add-paths: packages/${{ matrix.package }}/
+          branch: automation/update-${{ matrix.package }}
+          commit-message: Update ${{ matrix.package }}
+          title: Update ${{ matrix.package }}
+          body: Nightly update of the pinned source and dependency hashes.
