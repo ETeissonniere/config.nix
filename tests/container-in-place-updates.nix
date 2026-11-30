@@ -1,4 +1,4 @@
-{ pkgs }:
+{ pkgs, ... }:
 pkgs.testers.runNixOSTest {
   name = "container-in-place-updates";
 

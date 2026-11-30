@@ -1,4 +1,4 @@
-{ pkgs }:
+{ pkgs, ... }:
 pkgs.testers.runNixOSTest {
   name = "linux-builder-idle-shutdown";
 

@@ -15,9 +15,13 @@ let
 
   tests = lib.genAttrs systems (
     system:
-    lib.mapAttrs (_: path: import path { pkgs = inputs.nixpkgs.legacyPackages.${system}; }) (
-      discoverModules ../tests
-    )
+    lib.mapAttrs (
+      _: path:
+      import path {
+        pkgs = inputs.nixpkgs.legacyPackages.${system};
+        inherit inputs;
+      }
+    ) (discoverModules ../tests)
   );
 
 in
