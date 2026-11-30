@@ -5,6 +5,8 @@
 }:
 {
   age.secrets = {
+    nas-backup-creds.rekeyFile = ../../secrets/shared/nas-backup-creds.age;
+    restic-password.rekeyFile = ../../secrets/shared/restic-password.age;
     # Straylight's Cloudflare token, decrypted again so slopcannon gets none of slopkiddy's secrets.
     slopcannon-caddy-environment = {
       rekeyFile = ../../secrets/straylight/slopkiddy-caddy-environment.age;
