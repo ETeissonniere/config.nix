@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  options,
   ...
 }:
 let
@@ -33,12 +34,18 @@ in
         config = {
           specialArgs = { inherit inputs; };
           autoStart = lib.mkDefault true;
-          # Guests boot from their declared system every time; state lives in persistence.
+          # Guests boot from a clean root every time; state lives in persistence.
           ephemeral = lib.mkDefault true;
           privateUsers = lib.mkDefault "pick";
           privateNetwork = lib.mkDefault true;
           hostBridge = lib.mkIf network.enable (lib.mkDefault "br-lan");
           config = {
+            imports = [ ../../common/me.nix ];
+            # Guests trust the same primary user as their host.
+            me = lib.mkIf (options ? me) {
+              username = lib.mkDefault config.me.username;
+              sshKeys = lib.mkDefault config.me.sshKeys;
+            };
             system.stateVersion = lib.mkDefault config.system.stateVersion;
             # Containers share the host store, so only the host schedules garbage collection.
             nix.gc.automatic = lib.mkForce false;

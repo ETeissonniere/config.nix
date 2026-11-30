@@ -59,7 +59,7 @@ becomes `wintermute`); override it before the recipe: `just host=wintermute chec
 | `just check [host]` | Evaluate a host; defaults to this machine |
 | `just build [host]` | Build a host without applying; defaults to this machine |
 | `just switch` | Build and apply this Mac's configuration with `nh` |
-| `just deploy <host>` | Deploy a NixOS host with deploy-rs |
+| `just deploy <target>` | Deploy a NixOS host or one of its containers with deploy-rs |
 | `just update` | Update pinned dependencies without applying |
 | `just secret <name>` | Edit `secrets/<name>.age`; follow with `just secrets-rekey` |
 
@@ -72,6 +72,15 @@ Automatic Nix garbage collection runs weekly with 30-day retention. Keep
 Each host declares its secrets in `hosts/<host>/secrets.nix` and decrypts them
 with the age key at `/persist/agenix/<host>.key`; its public recipient lives in
 `secrets/recipients/<host>.pub`. See `hosts/<host>/README.md` for the host itself.
+
+A container guest in `hosts/<host>/containers/<guest>/` is its own system
+(`configuration.nix`, with home-manager users under `users/`) next to the shell
+its host provides (`default.nix`: network, binds, limits, GPU, persistence,
+secrets). `just deploy <guest>` installs the guest system as
+`/nix/var/nix/profiles/per-container/<guest>/system` on the host and applies it
+in the running container; `just deploy <host>` changes only the host and the
+shells, and seeds a guest profile only when it is missing. Deploys connect as
+the `deploy` user, whose sudo is limited to deploy-rs activation.
 
 - Straylight installs with `just install straylight <user@address>`. Disko
   reads the disk password from `/tmp/straylight-disk-password` on the target

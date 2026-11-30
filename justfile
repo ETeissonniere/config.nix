@@ -21,10 +21,10 @@ test:
 
 # Build the deployment closure without activating (NixOS), or the Darwin system
 build target=host:
-    if [ -f "{{ justfile_directory() }}/hosts/{{ target }}/configuration.nix" ]; then \
-        {{ nix }} build "{{ flake }}#deploy.nodes.{{ target }}.profiles.system.path" --no-link; \
-    else \
+    if [ -f "{{ justfile_directory() }}/hosts/{{ target }}/darwin-configuration.nix" ]; then \
         nh darwin build "{{ flake }}" --hostname "{{ target }}"; \
+    else \
+        {{ nix }} build "{{ flake }}#deploy.nodes.{{ target }}.profiles.system.path" --no-link; \
     fi
 
 # Build and activate with nh
