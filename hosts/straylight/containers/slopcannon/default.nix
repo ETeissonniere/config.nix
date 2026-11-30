@@ -93,7 +93,9 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/builtin"
         "${t3Root}/providers/antigravity/*/antigravity-acp/cache"
         "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
-        # General caches, downloaded toolchains/LSPs, and reproducible build trees.
+        # Projects live on GitHub and the local Gitea mirror.
+        "${home}/Developer"
+        # General caches and downloaded toolchains/LSPs.
         "${home}/.cache"
         "${home}/.cargo/advisory-db"
         "${home}/.cargo/git"
@@ -104,11 +106,6 @@ in
         "${home}/.local/state/nix"
         "${home}/.npm"
         "${home}/.zed_server"
-        "${home}/Developer/**/.direnv"
-        "${home}/Developer/**/.venv"
-        "${home}/Developer/**/__pycache__"
-        "${home}/Developer/**/node_modules"
-        "${home}/Developer/**/target"
       ];
     };
     secrets = [ config.age.secrets.slopcannon-caddy-environment ];
