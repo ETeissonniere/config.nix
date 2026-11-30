@@ -11,18 +11,22 @@
       name: container:
       let
         settings = config.environment.etc."nixos-containers/${name}.conf".text;
-        # The settings file with the guest system path removed. Its string context
+        # The settings file without the guest system assignment. Its string context
         # must go too, or the trigger file would still change with every guest.
+        # Other uses of the guest path, such as a bind source, stay and restart.
         shellSettings = builtins.unsafeDiscardStringContext (
-          lib.replaceStrings [ "${container.path}" ] [ "" ] settings
+          lib.replaceStrings [ "SYSTEM_PATH=${container.path}\n" ] [ "" ] settings
         );
       in
-      lib.nameValuePair "container@${name}" {
-        reloadTriggers = [ container.path ];
-        # Forced to drop upstream's guest-path triggers; this replaces every other
-        # restartTriggers definition, so secrets are listed here.
-        restartTriggers = lib.mkForce ([ shellSettings ] ++ map (secret: secret.file) container.secrets);
-      }
+      # Upstream never restarts manually started containers on activation; keep that.
+      lib.nameValuePair "container@${name}" (
+        lib.mkIf container.autoStart {
+          reloadTriggers = [ container.path ];
+          # Forced to drop upstream's guest-path triggers; this replaces every other
+          # restartTriggers definition, so secrets are listed here.
+          restartTriggers = lib.mkForce ([ shellSettings ] ++ map (secret: secret.file) container.secrets);
+        }
+      )
     ) config.containers;
   };
 }

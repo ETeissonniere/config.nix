@@ -8,6 +8,8 @@ let
 in
 {
   containers.slopcannon = {
+    # Also bounds in-place switches, and home-manager activation can outlast the default minute.
+    timeoutStartSec = "5min";
     limits = {
       MemoryMax = "48G";
       CPUQuota = "800%";
