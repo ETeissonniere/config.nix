@@ -10,13 +10,5 @@
       directories = [ "/var/lib/fogline" ];
     };
     secrets = [ config.age.secrets.fogline-environment ];
-    config = { inputs, ... }: {
-      imports = [ inputs.fogline.nixosModules.default ];
-      services.fogline = {
-        enable = true;
-        openFirewall = true;
-        environmentFile = "/run/secrets/calendar.env";
-      };
-    };
   };
 }
