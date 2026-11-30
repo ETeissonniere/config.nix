@@ -52,11 +52,16 @@ jobs:
         run: |
           nix run ".#update-$PACKAGE"
           nix fmt -- --tree-root "$PWD" "packages/$PACKAGE"
-      - uses: peter-evans/create-pull-request@v8
+          # Checks only evaluate, so prove the update builds. CUDA builds exceed hosted runners.
+          case "$PACKAGE" in
+            llama-cpp | stable-diffusion-cpp) ;;
+            *) nix build ".#$PACKAGE" --no-link ;;
+          esac
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
           add-paths: packages/${{ matrix.package }}/
           branch: automation/update-${{ matrix.package }}
           commit-message: Update ${{ matrix.package }}
           title: Update ${{ matrix.package }}
-          body: Nightly update of the pinned source and dependency hashes.
+          body: Nightly update of the pinned source and dependency hashes. CI does not build the CUDA packages; build them before deploying.

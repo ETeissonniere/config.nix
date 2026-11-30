@@ -11,32 +11,28 @@ let
   cudaSupport = stdenv.hostPlatform.isx86_64 && stdenv.hostPlatform.isLinux;
 in
 (llama-cpp.override { inherit cudaSupport; }).overrideAttrs (
-  finalAttrs: old:
-  let
-    tagged = lib.hasPrefix "b" finalAttrs.version;
-  in
-  {
-    # Inkling 2 Mini requires #32694, #32704 and the DSpark drafter from #32218.
-    # Retain the existing CUDA derivation until the updater advances to a tag.
-    version = "1.0.0-unstable-2026-11-24";
+  finalAttrs: old: {
+    # Inkling 2 Mini requires #32694, #32704 and the DSpark drafter from #32218,
+    # all present from b12720.
+    version = "b12720";
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
-      rev = if tagged then finalAttrs.version else "33aeb17f85869279e3821f746bc645357139bc2c";
+      rev = finalAttrs.version;
       hash = "sha256-cgoP9D9uIn0gBtRGI8yDRHClC8T1f2j+K88KmaO5ypU=";
     };
 
-    # Slopkiddy uses Open WebUI. Skip building and downloading the bundled UI.
+    # Upstream moved the bundled chat UI to ui/, which the nixpkgs recipe cannot build.
+    # Slopkiddy uses Open WebUI, so skip the UI and its download fallback.
     npmDeps = null;
     nativeBuildInputs = lib.remove npmHooks.npmConfigHook old.nativeBuildInputs;
     preConfigure = "";
     cmakeFlags = old.cmakeFlags ++ [
       (lib.cmakeBool "LLAMA_USE_PREBUILT_UI" false)
       # The upstream recipe hardcodes v1.0.0 metadata. Later flags win.
-      (lib.cmakeFeature "LLAMA_BUILD_NUMBER" (
-        if tagged then lib.removePrefix "b" finalAttrs.version else "12720"
-      ))
-      (lib.cmakeFeature "LLAMA_BUILD_COMMIT" (builtins.substring 0 7 finalAttrs.src.rev))
+      (lib.cmakeFeature "LLAMA_BUILD_NUMBER" (lib.removePrefix "b" finalAttrs.version))
+      # Release tags carry no commit hash here; the tag identifies the build.
+      (lib.cmakeFeature "LLAMA_BUILD_COMMIT" finalAttrs.version)
     ];
     # llama.cpp includes nvml.h and loads the driver's libnvidia-ml at runtime.
     buildInputs = old.buildInputs ++ lib.optional cudaSupport cudaPackages.cuda_nvml_dev;
