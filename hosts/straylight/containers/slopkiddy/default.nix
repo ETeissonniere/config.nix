@@ -13,6 +13,21 @@ in
         "/var/lib/open-webui"
       ];
     };
+    backup = {
+      enable = true;
+      # Stop briefly at night so Open WebUI's SQLite database (webui.db) is copied cleanly.
+      stopWhileCopying = true;
+      exclude = [
+        # Reproducible ACME certificates and llama-swap runtime state.
+        "/var/lib/caddy"
+        "/var/lib/slopkiddy"
+        # Downloaded embedding models and runtime caches recreated on startup.
+        "/var/lib/open-webui/.cache"
+        "/var/lib/open-webui/data/cache"
+        "/var/lib/open-webui/hf_home"
+        "/var/lib/open-webui/transformers_home"
+      ];
+    };
     secrets = [
       config.age.secrets.webui-environment
       config.age.secrets.slopkiddy-caddy-environment
