@@ -99,13 +99,13 @@ pkgs.testers.runNixOSTest {
 
     with subtest("interactive SSH prints healthy status before backups run"):
         out = ssh_login()
-        assert "machine · up " in out, out
-        assert "units:      ok" in out, out
-        assert "containers: demo (running)" in out, out
-        assert "/persist " in out, out
-        assert "/data " not in out, out
-        assert "ok never run" in out, out
-        assert "idle never run" in out, out
+        assert "machine" in out and "up " in out and "load " in out, out
+        assert "all healthy" in out, out
+        assert "demo" in out and "running" in out, out
+        assert "/persist" in out, out
+        assert "/data" not in out, out
+        assert re.search(r"ok\s+never run", out), out
+        assert re.search(r"idle\s+never run", out), out
 
     with subtest("banner reflects mounted /data, backup results, and failed units"):
         machine.succeed("mkdir -p /data && mount -t tmpfs none /data")
@@ -113,11 +113,11 @@ pkgs.testers.runNixOSTest {
         machine.fail("systemctl start restic-backups-broken.service")
 
         out = ssh_login()
-        assert "failed:     restic-backups-broken.service" in out, out
-        assert "containers: demo (running)" in out, out
-        assert "/persist " in out and "/data " in out, out
-        assert "ok ok (<1m ago)" in out, out
-        assert "broken failed (exit-code, <1m ago)" in out, out
-        assert "idle never run" in out, out
+        assert "1 failed unit" in out and "restic-backups-broken.service" in out, out
+        assert "demo" in out and "running" in out, out
+        assert "/persist" in out and "/data" in out, out
+        assert re.search(r"ok\s+ok · <1m ago", out), out
+        assert re.search(r"broken\s+failed \(exit-code\) · <1m ago", out), out
+        assert re.search(r"idle\s+never run", out), out
   '';
 }

@@ -16,6 +16,34 @@ else
   c_cyan=""
 fi
 
+repeat_char() {
+  local char="$1" count="$2" out="" i
+  for ((i = 0; i < count; i++)); do
+    out+="$char"
+  done
+  printf '%s' "$out"
+}
+
+term_width() {
+  local cols="${COLUMNS:-}"
+  if [ -z "$cols" ] && [ -t 1 ]; then
+    local size
+    if size=$(stty size 2>/dev/null); then
+      cols=${size##* }
+    fi
+  fi
+  if ! [[ "$cols" =~ ^[0-9]+$ ]]; then
+    cols=72
+  fi
+  local width=$((cols - 4))
+  if ((width < 56)); then
+    width=56
+  elif ((width > 74)); then
+    width=74
+  fi
+  printf '%d' "$width"
+}
+
 format_uptime() {
   local raw secs days hours mins out=""
   read -r raw _ < /proc/uptime
@@ -60,27 +88,47 @@ format_age() {
   fi
 }
 
-join_by() {
-  local sep="$1"
-  shift
-  local first=1 item
-  for item in "$@"; do
-    if ((first)); then
-      printf '%s' "$item"
-      first=0
-    else
-      printf '%s%s' "$sep" "$item"
-    fi
-  done
+render_bar() {
+  local pct="$1" color="$2" bar_width=14 filled empty
+  if ! [[ "$pct" =~ ^[0-9]+$ ]]; then
+    pct=0
+  fi
+  if ((pct > 100)); then
+    pct=100
+  fi
+  filled=$(((pct * bar_width + 50) / 100))
+  if ((pct > 0 && filled == 0)); then
+    filled=1
+  fi
+  empty=$((bar_width - filled))
+  printf '%s%s%s%s%s%s' \
+    "$color" "$(repeat_char '━' "$filled")" "$c_reset" \
+    "$c_dim" "$(repeat_char '─' "$empty")" "$c_reset"
 }
 
+print_row() {
+  local label="$1" content="$2"
+  if [ -n "$label" ]; then
+    printf '  %s%-12s%s%s\n' "$c_dim" "$label" "$c_reset" "$content"
+  else
+    printf '  %-12s%s\n' "" "$content"
+  fi
+}
+
+width=$(term_width)
 read -r hostname < /proc/sys/kernel/hostname
 read -r load1 _ < /proc/loadavg
+meta="up $(format_uptime) · load ${load1}"
+pad=$((width - ${#hostname} - ${#meta}))
+if ((pad < 2)); then
+  pad=2
+fi
 
-printf '\n%s%s%s %s·%s up %s %s·%s load %s\n' \
-  "$c_bold" "$hostname" "$c_reset" \
-  "$c_dim" "$c_reset" "$(format_uptime)" \
-  "$c_dim" "$c_reset" "$load1"
+printf '\n  %s%s%s%s%s%s%s%s\n' \
+  "$c_bold" "$c_red" "$hostname" "$c_reset" \
+  "$(repeat_char ' ' "$pad")" \
+  "$c_dim" "$meta" "$c_reset"
+printf '  %s%s%s\n' "$c_dim" "$(repeat_char '─' "$width")" "$c_reset"
 
 failed_units=()
 while read -r unit _; do
@@ -90,37 +138,67 @@ while read -r unit _; do
 done < <(systemctl --failed --no-legend --plain --no-pager 2>/dev/null || true)
 
 if ((${#failed_units[@]} > 0)); then
-  printf '  %sfailed:%s     %s%s%s\n' \
-    "$c_red" "$c_reset" "$c_red" "$(join_by ', ' "${failed_units[@]}")" "$c_reset"
+  count=${#failed_units[@]}
+  noun="unit"
+  if ((count != 1)); then
+    noun="units"
+  fi
+  print_row "Units" "${c_red}✕ ${count} failed ${noun}${c_reset}"
+  last_idx=$((count - 1))
+  for i in "${!failed_units[@]}"; do
+    branch="├─"
+    if ((i == last_idx)); then
+      branch="└─"
+    fi
+    print_row "" "${c_dim}${branch}${c_reset} ${c_red}${failed_units[$i]}${c_reset}"
+  done
 else
-  printf '  %sunits:%s      %sok%s\n' "$c_dim" "$c_reset" "$c_green" "$c_reset"
+  print_row "Units" "${c_green}✓${c_reset} ${c_dim}all healthy${c_reset}"
 fi
 
-containers=()
+container_names=()
+container_states=()
 while read -r unit _ active sub _; do
   if [ -z "$unit" ]; then
     continue
   fi
   name=${unit#container@}
   name=${name%.service}
-  case "$active:$sub" in
-    active:running)
-      containers+=("${name} (${c_green}running${c_reset})")
-      ;;
-    failed:*)
-      containers+=("${name} (${c_red}failed${c_reset})")
-      ;;
-    activating:* | reloading:* | deactivating:*)
-      containers+=("${name} (${c_yellow}${active}${c_reset})")
-      ;;
-    *)
-      containers+=("${name} (${c_dim}${sub:-$active}${c_reset})")
-      ;;
-  esac
+  container_names+=("$name")
+  container_states+=("${active}:${sub}")
 done < <(systemctl list-units --all --type=service --no-legend --plain --no-pager 'container@*.service' 2>/dev/null || true)
 
-if ((${#containers[@]} > 0)); then
-  printf '  %scontainers:%s %s\n' "$c_dim" "$c_reset" "$(join_by ', ' "${containers[@]}")"
+if ((${#container_names[@]} > 0)); then
+  for i in "${!container_names[@]}"; do
+    name=${container_names[$i]}
+    state=${container_states[$i]}
+    active=${state%%:*}
+    sub=${state#*:}
+    case "$state" in
+      active:running)
+        glyph="${c_green}●${c_reset}"
+        label_state="${c_green}running${c_reset}"
+        ;;
+      failed:*)
+        glyph="${c_red}✕${c_reset}"
+        label_state="${c_red}failed${c_reset}"
+        ;;
+      activating:* | reloading:* | deactivating:*)
+        glyph="${c_yellow}◐${c_reset}"
+        label_state="${c_yellow}${active}${c_reset}"
+        ;;
+      *)
+        glyph="${c_dim}○${c_reset}"
+        label_state="${c_dim}${sub:-$active}${c_reset}"
+        ;;
+    esac
+    row_label=""
+    if ((i == 0)); then
+      row_label="Containers"
+    fi
+    formatted=$(printf '%s %-18s %s' "$glyph" "$name" "$label_state")
+    print_row "$row_label" "$formatted"
+  done
 fi
 
 mounted_disks=()
@@ -131,7 +209,7 @@ for mp in /persist /data; do
 done
 
 if ((${#mounted_disks[@]} > 0)); then
-  disks=()
+  disk_idx=0
   while read -r target used size pcent; do
     if [ -z "$target" ]; then
       continue
@@ -144,12 +222,16 @@ if ((${#mounted_disks[@]} > 0)); then
     else
       pcolor=$c_green
     fi
-    disks+=("${target} ${used}/${size} (${pcolor}${pcent}${c_reset})")
+    bar=$(render_bar "$pct" "$pcolor")
+    row_label=""
+    if ((disk_idx == 0)); then
+      row_label="Disks"
+    fi
+    formatted=$(printf '%-10s %s  %s%4s%s  %s%s / %s%s' \
+      "$target" "$bar" "$pcolor" "$pcent" "$c_reset" "$c_dim" "$used" "$size" "$c_reset")
+    print_row "$row_label" "$formatted"
+    disk_idx=$((disk_idx + 1))
   done < <(df -h --output=target,used,size,pcent -- "${mounted_disks[@]}" 2>/dev/null | tail -n +2 || true)
-
-  if ((${#disks[@]} > 0)); then
-    printf '  %sdisks:%s      %s\n' "$c_dim" "$c_reset" "$(join_by ', ' "${disks[@]}")"
-  fi
 fi
 
 backup_services=()
@@ -160,7 +242,7 @@ while read -r unit _; do
 done < <(systemctl list-unit-files --type=service --no-legend --no-pager 'restic-backups-*.service' 2>/dev/null || true)
 
 if ((${#backup_services[@]} > 0)); then
-  backups=()
+  backup_idx=0
   id=""
   active_state=""
   result=""
@@ -172,30 +254,41 @@ if ((${#backup_services[@]} > 0)); then
     if [ -z "$id" ]; then
       return 0
     fi
-    local name status age last_trigger
+    local name glyph detail age last_trigger row_label formatted
     name=${id#restic-backups-}
     name=${name%.service}
 
     if [[ "$active_state" == "activating" || "$active_state" == "active" ]]; then
       age=$(format_age "${start_ts:-$state_ts}")
-      status="${c_cyan}running${c_reset} (${age})"
+      glyph="${c_cyan}◐${c_reset}"
+      detail="${c_cyan}running${c_reset} ${c_dim}· ${age}${c_reset}"
     elif [[ "$active_state" == "failed" || (-n "$result" && "$result" != "success") ]]; then
       age=$(format_age "${exit_ts:-$state_ts}")
-      status="${c_red}failed${c_reset} (${result:-failed}, ${age})"
+      glyph="${c_red}✕${c_reset}"
+      detail="${c_red}failed${c_reset} ${c_dim}(${result:-failed}) · ${age}${c_reset}"
     elif [[ -n "$exit_ts" ]]; then
       age=$(format_age "$exit_ts")
-      status="${c_green}ok${c_reset} (${age})"
+      glyph="${c_green}✓${c_reset}"
+      detail="${c_green}ok${c_reset} ${c_dim}· ${age}${c_reset}"
     else
       last_trigger=$(systemctl show --no-pager --property=LastTriggerUSec --value -- "${id%.service}.timer" 2>/dev/null || true)
+      glyph="${c_dim}○${c_reset}"
       if [[ -n "$last_trigger" && "$last_trigger" != "n/a" ]]; then
         age=$(format_age "$last_trigger")
-        status="${c_dim}idle${c_reset} (last trigger ${age})"
+        detail="${c_dim}idle · last trigger ${age}${c_reset}"
       else
-        status="${c_dim}never run${c_reset}"
+        detail="${c_dim}never run${c_reset}"
       fi
     fi
 
-    backups+=("${name} ${status}")
+    row_label=""
+    if ((backup_idx == 0)); then
+      row_label="Backups"
+    fi
+    formatted=$(printf '%s %-18s %s' "$glyph" "$name" "$detail")
+    print_row "$row_label" "$formatted"
+    backup_idx=$((backup_idx + 1))
+
     id=""
     active_state=""
     result=""
@@ -223,10 +316,6 @@ if ((${#backup_services[@]} > 0)); then
       -- "${backup_services[@]}" 2>/dev/null || true
     printf '\n'
   )
-
-  if ((${#backups[@]} > 0)); then
-    printf '  %sbackups:%s    %s\n' "$c_dim" "$c_reset" "$(join_by ', ' "${backups[@]}")"
-  fi
 fi
 
 printf '\n'
