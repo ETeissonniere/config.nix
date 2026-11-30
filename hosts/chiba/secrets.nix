@@ -4,8 +4,8 @@
 }:
 {
   age.secrets = {
-    nas-backup-creds.rekeyFile = ../../secrets/chiba/nas-backup-creds.age;
-    restic-password.rekeyFile = ../../secrets/chiba/restic-password.age;
+    nas-backup-creds.rekeyFile = ../../secrets/shared/nas-backup-creds.age;
+    restic-password.rekeyFile = ../../secrets/shared/restic-password.age;
     fogline-environment = {
       rekeyFile = ../../secrets/chiba/fogline-environment.age;
       path = "${config.age.secretsMountPoint}/services/fogline/calendar.env";

@@ -6,7 +6,7 @@
   };
 
   services.agent-backups = {
-    # Enable after creating secrets/straylight/{nas-backup-creds,restic-password}.age and rekeying.
+    # Enable after running `just secrets-rekey` on a Mac to generate straylight's rekeyed secrets.
     enable = false;
     hostLabel = "slopcannon";
     homeDir = "/data/slopcannon/home/${config.me.username}";
