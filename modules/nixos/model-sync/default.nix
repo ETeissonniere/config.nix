@@ -21,7 +21,8 @@ in
   options.services.model-sync = {
     enable = lib.mkEnableOption "syncing a directory of large model files from pinned URLs";
     directory = lib.mkOption {
-      type = lib.types.strMatching "/.+";
+      # Canonical and absolute: pruning must not walk a different directory than the one declared.
+      type = lib.types.strMatching "(/[^/.][^/]*)+";
       description = "Directory whose contents the sync manages.";
     };
     files = lib.mkOption {
@@ -73,8 +74,9 @@ in
 
     systemd.tmpfiles.rules = [
       "d ${cfg.directory} 0755 model-sync model-sync -"
-      # Adopt files placed by hand so the sync can verify, replace and prune them.
-      "Z ${cfg.directory} - model-sync model-sync -"
+      # Adopt files placed by hand so the sync can verify, replace and prune them, and make
+      # hand-placed private files readable to the guest and the owner; "~" keeps 0644 files 0644.
+      "Z ${cfg.directory} ~0755 model-sync model-sync -"
     ];
 
     environment.systemPackages = [ package ];

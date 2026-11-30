@@ -46,7 +46,10 @@ pkgs.testers.runNixOSTest {
 
         class Hub(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
-                body = pathlib.Path("/srv/hub", self.path.lstrip("/")).read_bytes()
+                file = pathlib.Path("/srv/hub", self.path.lstrip("/"))
+                if not file.exists():
+                    return self.send_error(404)
+                body = file.read_bytes()
                 mode = pathlib.Path("/srv/mode").read_text().strip()
                 if mode == "corrupt":
                     body = body.upper()
@@ -73,6 +76,8 @@ pkgs.testers.runNixOSTest {
     kept = f"{root}/text/kept/kept.gguf"
     old = f"{root}/text/old/old.gguf"
     link = f"{root}/images/escape"
+    vae_part = f"{root}/images/vae/.vae.safetensors.${builtins.substring 0 16 (sha256 vae)}.part"
+    elsewhere = f"{root}/elsewhere"
     incomplete = "75"
 
 
@@ -82,8 +87,13 @@ pkgs.testers.runNixOSTest {
         return machine.succeed("systemctl show -P ExecMainStatus model-sync").strip()
 
 
+    def last_sync_log():
+        return machine.succeed("journalctl -o cat _SYSTEMD_INVOCATION_ID=$(systemctl show -P InvocationID model-sync)")
+
+
     def sync(expected_status):
-        machine.succeed("systemctl start model-sync")
+        # Also resets the start rate limit, which this many back-to-back runs would hit.
+        machine.succeed("systemctl reset-failed model-sync && systemctl start model-sync")
         status = wait_for_sync()
         assert status == expected_status, f"sync exited with {status}"
 
@@ -109,7 +119,11 @@ pkgs.testers.runNixOSTest {
     write(old, "no longer declared")
     write(vae, "stale vae")
     machine.succeed(f"ln -s /etc {link} && chown -R owner {root}/text {root}/images")
+    machine.succeed(f"chmod 600 {kept} && chmod 700 {root}/text/kept")
     machine.succeed("systemd-tmpfiles --create")
+
+    with subtest("adopted private files become readable to other users"):
+        machine.succeed(f"test $(stat -c %a {kept}) = 644 && test $(stat -c %a {root}/text/kept) = 755")
 
     with subtest("a dry run reports the plan without changing anything"):
         plan = machine.succeed("su -l owner -c 'model-sync --dry-run'")
@@ -160,6 +174,36 @@ pkgs.testers.runNixOSTest {
         machine.fail(f"test -e {root}/text/old || test -e {link}")
         machine.succeed("test -d /etc/ssl")
 
+    with subtest("symlinks below the root never redirect writes"):
+        machine.succeed(f"install -d -o model-sync {elsewhere} && mv {root}/text/model /root/model && ln -s {elsewhere} {root}/text/model")
+        machine.succeed(f"rm {vae} && ln -s {kept} {vae_part}")
+        sync(incomplete)
+        machine.fail(f"test -e {elsewhere}/model.gguf || test -e {vae}")
+        machine.succeed(f"test \"$(cat {kept})\" = 'kept by hand' && test -L {vae_part}")
+        machine.succeed(f"rm {root}/text/model {vae_part} && mv /root/model {root}/text/model")
+        sync("0")
+        machine.succeed(f"test \"$(cat {vae})\" = '${vae}'")
+
+    with subtest("an incomplete sync never replaces a served file"):
+        write(model, "stale model")
+        write(vae, "stale vae")
+        machine.succeed("mv /srv/hub/vae.safetensors /srv/vae")
+        sync(incomplete)
+        machine.succeed(f"test \"$(cat {model})\" = 'stale model' && test \"$(cat {vae})\" = 'stale vae'")
+        machine.succeed("mv /srv/vae /srv/hub/vae.safetensors")
+        sync("0")
+        # The replacement verified by the incomplete run is published without downloading it again.
+        assert f"downloading {model}" not in last_sync_log()
+        machine.succeed(f"test \"$(cat {model})\" = '${model}' && test \"$(cat {vae})\" = '${vae}'")
+        machine.fail(f"find {root} -name '*.part' | grep .")
+
+    with subtest("pruning with nothing declared deletes nothing"):
+        script = machine.succeed("awk '/^exec/ { print $2 }' $(readlink -f $(command -v model-sync))").strip()
+        machine.succeed(f"echo '{{\"directory\": \"{root}\", \"files\": {{}}, \"prune\": true}}' > /tmp/empty.json")
+        status, output = machine.execute(f"runuser -u model-sync -- {script} /tmp/empty.json")
+        assert status == int(incomplete) and "not pruning: nothing is declared" in output, output
+        machine.succeed(f"test -f {model} && test -f {kept}")
+
     with subtest("a missing file without a source blocks pruning, and files the sync cannot delete stay"):
         machine.succeed(f"mv {kept} /root/kept")
         write(old, "no longer declared")
@@ -173,9 +217,14 @@ pkgs.testers.runNixOSTest {
         sync("0")
         machine.fail(f"test -e {old}")
 
+    with subtest("a sync started while another runs changes nothing"):
+        machine.succeed(f"flock {root} sh -c 'systemctl start model-sync; while systemctl is-active --quiet model-sync; do sleep 0.1; done'")
+        assert wait_for_sync() == incomplete
+        assert "another sync is running" in last_sync_log()
+
     with subtest("an up-to-date directory needs no download"):
         machine.succeed("systemctl stop stub-hub")
         sync("0")
-        machine.succeed("journalctl -o cat _SYSTEMD_INVOCATION_ID=$(systemctl show -P InvocationID model-sync) | grep -x 'nothing to download, replace or delete'")
+        assert "nothing to download, replace or delete" in last_sync_log().splitlines()
   '';
 }
