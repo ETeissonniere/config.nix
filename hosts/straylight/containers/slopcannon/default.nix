@@ -30,10 +30,7 @@ in
         "/var/log"
       ];
     };
-    # Match the container's private UID mapping, including root-owned secret files.
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.slopcannon-caddy-environment.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.slopcannon-caddy-environment ];
     config = {
       imports = [
         inputs.self.lib.commonModules.profiles.base
@@ -77,7 +74,4 @@ in
       };
     };
   };
-  systemd.services."container@slopcannon".restartTriggers = [
-    config.age.secrets.slopcannon-caddy-environment.file
-  ];
 }

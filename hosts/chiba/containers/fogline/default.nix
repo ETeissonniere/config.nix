@@ -9,9 +9,7 @@
       directory = "/persist/fogline";
       directories = [ "/var/lib/fogline" ];
     };
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.fogline-environment.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.fogline-environment ];
     config = { inputs, ... }: {
       imports = [ inputs.fogline.nixosModules.default ];
       services.fogline = {
@@ -21,7 +19,4 @@
       };
     };
   };
-  systemd.services."container@fogline".restartTriggers = [
-    config.age.secrets.fogline-environment.file
-  ];
 }

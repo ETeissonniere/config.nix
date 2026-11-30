@@ -14,9 +14,7 @@ in
         "/var/lib/pocket-id"
       ];
     };
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.pocket-id-encryption-key.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.pocket-id-encryption-key ];
     config = { pkgs, ... }: {
       networking.firewall.interfaces.pocket-backend.allowedTCPPorts = [ port ];
       services.avahi.settings.server.allow-interfaces = [ "eth0" ];
@@ -45,9 +43,4 @@ in
       environment.systemPackages = [ pkgs.pocket-id ];
     };
   };
-
-  # Reload systemd credentials when the encrypted secret changes.
-  systemd.services."container@pocket-id".restartTriggers = [
-    config.age.secrets.pocket-id-encryption-key.file
-  ];
 }

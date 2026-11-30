@@ -12,6 +12,8 @@ in
     ./limits.nix
     ./persistence.nix
     ./nvidia.nix
+    ./secrets.nix
+    ./updates.nix
   ];
 
   options.containerHost.network = {

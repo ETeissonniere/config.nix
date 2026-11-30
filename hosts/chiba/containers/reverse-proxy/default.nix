@@ -12,9 +12,7 @@ in
       directory = "/persist/reverse-proxy";
       directories = [ "/var/lib/caddy" ];
     };
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.caddy-environment.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.caddy-environment ];
     config = { inputs, ... }: {
       imports = [ inputs.self.nixosModules.profiles.reverse-proxy ];
       services.avahi.settings.server.allow-interfaces = [ "eth0" ];
@@ -26,7 +24,4 @@ in
       };
     };
   };
-  systemd.services."container@reverse-proxy".restartTriggers = [
-    config.age.secrets.caddy-environment.file
-  ];
 }
