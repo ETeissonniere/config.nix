@@ -10,7 +10,8 @@ in
   };
   services.open-webui = {
     enable = true;
-    host = "127.0.0.1";
+    # The container firewall admits only the host's proxy to this port.
+    host = "0.0.0.0";
     port = 8080;
     environmentFile = "/run/secrets/webui-environment";
     managedSettings = {

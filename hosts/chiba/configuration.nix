@@ -1,10 +1,16 @@
-{ inputs, lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  ...
+}:
 {
   imports = [
     inputs.self.nixosModules.profiles.server
     inputs.self.nixosModules.container-host
     inputs.self.nixosModules.ephemeral-root
     inputs.self.nixosModules.nas-backups
+    inputs.self.nixosModules.profiles.reverse-proxy
     inputs.nixos-hardware.nixosModules.raspberry-pi-5
     ./backup.nix
     ./containers
@@ -18,6 +24,7 @@
   # Chiba has no TPM; the Pi kernel does not provide the default TPM CRB driver.
   boot.initrd.systemd.tpm2.enable = false;
   containerHost.network.mainNetworkInterface = "eth0";
+  services.caddy.environmentFile = config.age.secrets.caddy-environment.path;
   networking = {
     usePredictableInterfaceNames = false;
     # Keep host resolution independent of the DNS service it runs.

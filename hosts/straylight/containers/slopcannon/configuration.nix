@@ -6,7 +6,6 @@ in
   imports = [
     inputs.self.lib.commonModules.profiles.base
     inputs.self.nixosModules.ssh-server
-    inputs.self.nixosModules.profiles.reverse-proxy
     # The Codex sandbox needs a workaround to run in the systemd-nspawn container.
     ./codex-fixes.nix
     ./microvm-network-tests.nix
@@ -20,13 +19,6 @@ in
   };
   # Agents do not need sudo; change the environment through a Nix deploy.
   security.sudo.enable = false;
-  services.caddy = {
-    environmentFile = "/run/secrets/slopcannon-caddy-environment";
-    virtualHosts."t3.teiss.org".extraConfig = ''
-      # T3's default port; the T3 user service listens only on loopback.
-      reverse_proxy 127.0.0.1:3773
-    '';
-  };
   # Let LAN clients reach development servers without per-project port rules.
   networking.firewall.trustedInterfaces = [ "eth0" ];
   # Prevent inadvertent access to the client laptop's SSH agent from the container.

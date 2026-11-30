@@ -1,8 +1,15 @@
-{ lib, ... }:
+{ inputs, lib, ... }:
 let
   staticAddress = "192.168.86.51";
-  slopkiddyAliases = [ "openwebui" ];
-  slopcannonAliases = [ "t3" ];
+  # Hostnames each container host's Caddy serves, answered with that host's LAN address.
+  # Guests appear in nixosConfigurations too, but only hosts can run containers.
+  hostSystems = lib.filterAttrs (
+    name: _: builtins.pathExists (inputs.self + "/hosts/${name}/configuration.nix")
+  ) inputs.self.nixosConfigurations;
+  proxiedHostnames = lib.concatMapAttrs (
+    hostName: system:
+    lib.genAttrs (lib.attrNames system.config.services.caddy.virtualHosts) (_: "${hostName}.local")
+  ) hostSystems;
   nasAliases = [
     "grimmory"
     "shelfmark"
@@ -52,20 +59,13 @@ in
       teiss.org {
         # Leave 127.0.0.53 available for systemd-resolved's mDNS-capable stub.
         bind ${staticAddress} 127.0.0.1
-        rewrite stop {
-          name regex ^(${lib.concatStringsSep "|" slopkiddyAliases})[.]teiss[.]org[.]$ slopkiddy.local.
-          answer auto
-        }
-        rewrite stop {
-          name regex ^(${lib.concatStringsSep "|" slopcannonAliases})[.]teiss[.]org[.]$ slopcannon.local.
-          answer auto
-        }
+        ${lib.concatMapAttrsStringSep "\n" (hostname: target: ''
+          rewrite stop {
+            name exact ${hostname} ${target}
+            answer auto
+          }'') proxiedHostnames}
         rewrite stop {
           name regex ^(${lib.concatStringsSep "|" nasAliases})[.]teiss[.]org[.]$ gollum.local.
-          answer auto
-        }
-        rewrite stop {
-          name exact auth.teiss.org reverse-proxy.local
           answer auto
         }
         rewrite stop {

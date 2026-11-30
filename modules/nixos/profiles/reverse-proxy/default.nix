@@ -1,10 +1,5 @@
 { inputs, pkgs, ... }:
 {
-  networking.firewall.allowedTCPPorts = [
-    80
-    443
-  ];
-
   services.caddy = {
     enable = true;
     package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.caddy-cloudflare;
@@ -17,4 +12,13 @@
       }
     '';
   };
+  # Keep certificates and the ACME account across reboots of the hosts' ephemeral roots.
+  preservation.preserveAt."/persist".directories = [
+    {
+      directory = "/var/lib/caddy";
+      user = "caddy";
+      group = "caddy";
+      mode = "0700";
+    }
+  ];
 }

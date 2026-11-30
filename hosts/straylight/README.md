@@ -27,7 +27,11 @@ a guest deploy that restarts the service the deploy runs in, such as T3 Code.
 `--hostname straylight.local` when Chiba is down.
 
 
+The host's Caddy terminates TLS for every guest hostname (`network.hostnames` in each
+guest's `default.nix`), and Chiba's CoreDNS points those names at `straylight.local`.
+Service guests sit on private links to the host and reach the LAN through its NAT.
+
 | Service | Purpose | Access and storage | Startup |
 | --- | --- | --- | --- |
-| `container@slopcannon` | Remote development in a native NixOS container. | Own LAN address and mDNS name: `ssh slopcannon.local`, or `ssh slopcannon.lan.teiss.org` over Tailscale. T3 Code at `t3.teiss.org`. Home, SSH host keys, and credentials persist under `/data/slopcannon`. | Automatic |
-| `container@slopkiddy` | Local AI: Open WebUI, llama.cpp, and stable-diffusion.cpp behind Caddy, signed in through Pocket ID. | `openwebui.teiss.org`. State and manually downloaded models persist under `/data/slopkiddy`. | Automatic |
+| `container@slopcannon` | Remote development in a native NixOS container. | Own LAN address and mDNS name: `ssh slopcannon.local`, or `ssh slopcannon.lan.teiss.org` over Tailscale. T3 Code at `t3.teiss.org`, through Straylight's Caddy. Home, SSH host keys, and credentials persist under `/data/slopcannon`. | Automatic |
+| `container@slopkiddy` | Local AI: Open WebUI, llama.cpp, and stable-diffusion.cpp, signed in through Pocket ID. | Only through Straylight's Caddy, at `openwebui.teiss.org`; no LAN address of its own. State and manually downloaded models persist under `/data/slopkiddy`. | Automatic |

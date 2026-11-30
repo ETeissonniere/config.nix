@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 {
   imports = [
     inputs.self.nixosModules.profiles.server
@@ -7,6 +7,7 @@
     inputs.self.nixosModules.ephemeral-root
     inputs.self.nixosModules.nix-builder
     inputs.self.nixosModules.nvidia
+    inputs.self.nixosModules.profiles.reverse-proxy
     inputs.self.nixosModules.secure-boot
     inputs.self.nixosModules.wake-on-lan
 
@@ -19,6 +20,7 @@
   ];
 
   containerHost.network.mainNetworkInterface = "enp12s0";
+  services.caddy.environmentFile = config.age.secrets.slopkiddy-caddy-environment.path;
 
   hardware.cpu.amd.updateMicrocode = true;
   boot.initrd.availableKernelModules = [
