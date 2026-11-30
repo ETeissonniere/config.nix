@@ -12,7 +12,14 @@ let
     pkgs.callPackage "${inputs.nixpkgs-t3code}/pkgs/by-name/t3/t3code/package.nix" { };
 in
 {
-  options.services.t3-remote-control.enable = lib.mkEnableOption "a loopback-only T3 Code server, for a reverse proxy to publish, through a Linux user service";
+  options.services.t3-remote-control = {
+    enable = lib.mkEnableOption "a T3 Code server, for a reverse proxy to publish, through a Linux user service";
+    listenAddress = lib.mkOption {
+      type = lib.types.str;
+      default = "127.0.0.1";
+      description = "Address the server listens on; only the reverse proxy should be able to reach it.";
+    };
+  };
 
   config = lib.mkMerge [
     {
@@ -59,7 +66,7 @@ in
           # What `t3 service install` runs, minus the launcher that downloads and swaps in new t3 versions.
           # T3 Connect is left off so T3's relay cannot grant access to this machine. T3 only serves
           # plain HTTP, so other devices reach it through a TLS reverse proxy instead of --lan.
-          ExecStart = "${t3code}/bin/t3 serve --host 127.0.0.1";
+          ExecStart = "${t3code}/bin/t3 serve --host ${config.services.t3-remote-control.listenAddress}";
           WorkingDirectory = "%h";
           Environment = [
             "PATH=%h/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin"
