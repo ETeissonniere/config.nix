@@ -18,7 +18,6 @@ pkgs.testers.runNixOSTest {
     in
     {
       imports = [
-        ../modules/common/me.nix
         ../modules/nixos/container-host
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
