@@ -8,7 +8,6 @@ in
       MemoryMax = "384M";
       TasksMax = 128;
     };
-    ephemeral = true;
     persistence = {
       directory = "/persist/pocket-id";
       directories = [
@@ -45,8 +44,6 @@ in
         };
       };
       environment.systemPackages = [ pkgs.pocket-id ];
-
-      system.stateVersion = "26.05";
     };
   };
 

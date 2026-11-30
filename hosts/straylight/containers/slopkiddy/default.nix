@@ -4,7 +4,6 @@ let
 in
 {
   containers.slopkiddy = {
-    ephemeral = true;
     nvidia.enable = true;
     persistence = {
       directory = "/data/slopkiddy";
@@ -35,7 +34,6 @@ in
       ];
       nixpkgs.config.allowUnfree = true;
       networking.hostName = "slopkiddy";
-      system.stateVersion = "26.05";
     };
   };
 

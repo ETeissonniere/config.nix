@@ -69,7 +69,6 @@ in
       MemoryMax = "256M";
       TasksMax = 128;
     };
-    ephemeral = true;
     # Keeps Caddy's ACME account and certificate so restarts don't reissue.
     persistence = {
       directory = "/persist/coredns";
@@ -236,7 +235,6 @@ in
           ];
         };
       };
-      system.stateVersion = "26.05";
     };
   };
   systemd.services."container@coredns".restartTriggers = [

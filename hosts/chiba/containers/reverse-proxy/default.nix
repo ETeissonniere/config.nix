@@ -8,7 +8,6 @@ in
       MemoryMax = "256M";
       TasksMax = 128;
     };
-    ephemeral = true;
     persistence = {
       directory = "/persist/reverse-proxy";
       directories = [ "/var/lib/caddy" ];
@@ -25,7 +24,6 @@ in
           reverse_proxy ${pocketId.HOST}:${toString pocketId.PORT}
         '';
       };
-      system.stateVersion = "26.05";
     };
   };
   systemd.services."container@reverse-proxy".restartTriggers = [
