@@ -16,7 +16,16 @@ Containers use native NixOS containers. Manage them through systemd, for example
 `sudo systemctl restart container@slopcannon`.
 Deploy a guest alone with `just deploy slopcannon`; roll it back with
 `sudo nix-env -p /nix/var/nix/profiles/per-container/slopcannon/system --rollback`
-followed by `sudo systemctl reload container@slopcannon`.
+followed by `sudo systemctl reload container@slopcannon`. Check what a guest
+runs with `sudo nixos-container run slopcannon -- readlink /run/current-system`.
+
+Do not deploy from inside `slopcannon` when the change restarts it (a change
+to its shell in `default.nix`, or a GPU driver bump): the deploy loses its own
+connection, and that does not prove the rollback finished. The same holds for
+a guest deploy that restarts the service the deploy runs in, such as T3 Code.
+`straylight.lan.teiss.org` resolves through Chiba's CoreDNS; add
+`--hostname straylight.local` when Chiba is down.
+
 
 | Service | Purpose | Access and storage | Startup |
 | --- | --- | --- | --- |

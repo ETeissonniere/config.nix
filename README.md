@@ -79,7 +79,10 @@ its host provides (`default.nix`: network, binds, limits, GPU, persistence,
 secrets). `just deploy <guest>` installs the guest system as
 `/nix/var/nix/profiles/per-container/<guest>/system` on the host and applies it
 in the running container; `just deploy <host>` changes only the host and the
-shells, and seeds a guest profile only when it is missing.
+shells, and seeds a guest profile only when it is missing. Deploy one target
+per host at a time. When a guest needs a host change (a new bind, secret or GPU
+driver), deploy the host first, and roll both back together. Each host's
+README says which address to deploy it from.
 
 - Straylight installs with `just install straylight <user@address>`. Disko
   reads the disk password from `/tmp/straylight-disk-password` on the target
