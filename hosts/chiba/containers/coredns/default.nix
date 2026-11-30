@@ -74,9 +74,7 @@ in
       directory = "/persist/coredns";
       directories = [ "/var/lib/caddy" ];
     };
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.caddy-environment.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.caddy-environment ];
     config = { pkgs, ... }: {
       networking = {
         interfaces.eth0 = {
@@ -237,7 +235,4 @@ in
       };
     };
   };
-  systemd.services."container@coredns".restartTriggers = [
-    config.age.secrets.caddy-environment.file
-  ];
 }

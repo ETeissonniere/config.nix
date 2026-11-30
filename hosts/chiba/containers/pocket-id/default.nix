@@ -14,9 +14,7 @@ in
         "/var/lib/pocket-id"
       ];
     };
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.pocket-id-encryption-key.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.pocket-id-encryption-key ];
     config = { inputs, pkgs, ... }: {
       imports = [ inputs.self.nixosModules.encrypted-dns ];
       networking.firewall.interfaces.pocket-backend.allowedTCPPorts = [ port ];
@@ -46,9 +44,4 @@ in
       environment.systemPackages = [ pkgs.pocket-id ];
     };
   };
-
-  # Reload systemd credentials when the encrypted secret changes.
-  systemd.services."container@pocket-id".restartTriggers = [
-    config.age.secrets.pocket-id-encryption-key.file
-  ];
 }

@@ -1,8 +1,4 @@
 {
-  # Switch the running container in place, so only tailscaled restarts briefly
-  # instead of the whole container dropping remote deploys.
-  systemd.services."container@tailscale".reloadIfChanged = true;
-
   containers.tailscale = {
     limits = {
       MemoryMax = "256M";
