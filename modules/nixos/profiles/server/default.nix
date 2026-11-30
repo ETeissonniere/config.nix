@@ -8,6 +8,7 @@
 }:
 {
   imports = [
+    inputs.self.nixosModules.deploy-user
     inputs.self.nixosModules.ssh-server
   ];
 
