@@ -14,6 +14,11 @@ in
         "/var/lib/pocket-id"
       ];
     };
+    backup = {
+      enable = true;
+      # Stop briefly at night so SQLite (pocket-id.db) is copied cleanly.
+      stopWhileCopying = true;
+    };
     secrets = [ config.age.secrets.pocket-id-encryption-key ];
     config = { pkgs, ... }: {
       networking.firewall.interfaces.pocket-backend.allowedTCPPorts = [ port ];

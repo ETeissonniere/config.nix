@@ -16,15 +16,48 @@ let
   '';
   resticJobs = options.services.restic.backups.type;
   jobModules = [
-    (lib.mkAliasOptionModule [ "encryptionKeyFile" ] [ "passwordFile" ])
-    {
-      options.stopService = lib.mkOption {
-        type = lib.types.nullOr lib.types.nonEmptyStr;
-        default = null;
-        description = "Service to stop while copying the job's paths, then restart before uploading.";
-      };
-    }
+    (
+      { name, ... }:
+      {
+        options.stopService = lib.mkOption {
+          type = lib.types.nullOr lib.types.nonEmptyStr;
+          default = null;
+          description = "Service to stop while copying the job's paths, then restart before uploading.";
+        };
+        config = {
+          repository = lib.mkDefault "${mountPoint}/${config.networking.hostName}/restic";
+          passwordFile = lib.mkDefault cfg.encryptionKeyFile;
+          initialize = lib.mkDefault true;
+          timerConfig = lib.mkDefault {
+            OnCalendar = "*-*-* 03:00:00";
+            RandomizedDelaySec = "15min";
+            Persistent = true;
+          };
+          extraBackupArgs = [
+            "--retry-lock 30m"
+            "--tag ${name}"
+          ];
+          pruneOpts = lib.mkDefault [
+            "--retry-lock 30m"
+            "--group-by host,tags"
+            "--tag ${name}"
+            "--keep-daily 14"
+            "--keep-weekly 8"
+            "--keep-monthly 12"
+          ];
+          checkOpts = lib.mkDefault [
+            "--retry-lock 30m"
+            "--read-data-subset=5%"
+          ];
+        };
+      }
+    )
   ];
+  jobUsesNas =
+    job:
+    job.repository != null
+    && (job.repository == mountPoint || lib.hasPrefix "${mountPoint}/" job.repository);
+  nasJobs = lib.filterAttrs (_: jobUsesNas) cfg.jobs;
   stagedJobs = lib.filterAttrs (_: job: job.stopService != null) cfg.jobs;
   validSource =
     path:
@@ -47,6 +80,10 @@ in
       type = lib.types.externalPath;
       description = "Runtime path to a mount.cifs credentials file.";
     };
+    encryptionKeyFile = lib.mkOption {
+      type = lib.types.externalPath;
+      description = "Runtime path to the restic repository encryption key file.";
+    };
     jobs = lib.mkOption {
       type = resticJobs.substSubModules (resticJobs.getSubModules ++ jobModules);
       default = { };
@@ -56,11 +93,13 @@ in
 
   config = lib.mkIf (cfg.jobs != { }) {
     # mount.cifs resolves .local names through libc, which needs the Avahi NSS plugin.
-    services.avahi = lib.mkIf (builtins.match "//[^/]+\\.local/.*" cfg.nasShare != null) {
-      enable = true;
-      nssmdns4 = true;
-    };
-    fileSystems.${mountPoint} = {
+    services.avahi =
+      lib.mkIf (nasJobs != { } && builtins.match "//[^/]+\\.local/.*" cfg.nasShare != null)
+        {
+          enable = true;
+          nssmdns4 = true;
+        };
+    fileSystems.${mountPoint} = lib.mkIf (nasJobs != { }) {
       device = cfg.nasShare;
       fsType = "cifs";
       options = [
@@ -88,22 +127,12 @@ in
         imports = jobModules;
         # Restic sees the stable copy, while the host declares the actual source paths.
         options = lib.optionalAttrs (job.stopService != null) {
-          paths = lib.mkOption { apply = _: [ "${backupRoot}/${name}" ]; };
-        };
-        config = {
-          repository = lib.mkDefault "${mountPoint}/${config.networking.hostName}/restic";
-          initialize = lib.mkDefault true;
-          timerConfig = lib.mkDefault {
-            OnCalendar = "*-*-* 03:00:00";
-            RandomizedDelaySec = "15min";
-            Persistent = true;
+          paths = lib.mkOption {
+            apply = paths: if paths == null then null else map (p: "${backupRoot}/${name}${p}") paths;
           };
-          pruneOpts = lib.mkDefault [
-            "--keep-daily 14"
-            "--keep-weekly 8"
-            "--keep-monthly 12"
-          ];
-          checkOpts = lib.mkDefault [ "--read-data" ];
+          exclude = lib.mkOption {
+            apply = map (p: if lib.hasPrefix "/" p then "${backupRoot}/${name}${p}" else p);
+          };
         };
       }) cfg.jobs)
     ];
@@ -121,6 +150,7 @@ in
     systemd.services = lib.mapAttrs' (
       name: job:
       let
+        usesNas = jobUsesNas job;
         stage = lib.escapeShellArg "${backupRoot}/${name}";
         marker = ''"$RUNTIME_DIRECTORY/restart-service"'';
         systemctl = "${pkgs.systemd}/bin/systemctl";
@@ -130,12 +160,16 @@ in
         '';
       in
       lib.nameValuePair "restic-backups-${name}" {
-        unitConfig.RequiresMountsFor = [ mountPoint ];
+        unitConfig.RequiresMountsFor = lib.mkIf usesNas [ mountPoint ];
         serviceConfig = {
           UMask = "0077";
-          ExecStartPre = lib.mkBefore [
-            "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
-          ];
+          # Live backups can hit exit 3 when a file vanishes between scan and read.
+          SuccessExitStatus = lib.mkIf (job.stopService == null) 3;
+          ExecStartPre = lib.mkIf usesNas (
+            lib.mkBefore [
+              "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
+            ]
+          );
         };
         preStart = lib.mkIf (job.stopService != null) (
           lib.mkBefore ''
@@ -148,12 +182,7 @@ in
               resume() { ${restart} }
               trap 'resume || exit 1' EXIT
               ${systemctl} stop -- ${service}
-              set -- ${lib.escapeShellArgs job.paths}
-              if [ "$#" -eq 1 ] && [ -d "$1" ] && [ ! -L "$1" ]; then
-                cp -a -- "$1/." ${stage}/
-              else
-                cp -a --parents -- "$@" ${stage}/
-              fi
+              cp -a --parents -- ${lib.escapeShellArgs job.paths} ${stage}/
             )
           ''
         );
