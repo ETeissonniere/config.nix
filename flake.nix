@@ -7,6 +7,12 @@
       url = "github:iamanaws/nixpkgs/d382a8a0f1252d4bb707bec9b5781881aba75e4d";
       flake = false;
     };
+    # Antigravity CLI 1.5.21, which fixes `agy acp` and idle-session stalls and speeds up Auto
+    # mode's reviews of commands leaving the sandbox. Drop once nixos-unstable has 1.5.21.
+    nixpkgs-antigravity = {
+      url = "github:NixOS/nixpkgs/9e8b9ec557145737972d16b079bafcf9cf0efbdf";
+      flake = false;
+    };
     fogline = {
       url = "github:ETeissonniere/fogline";
       inputs.nixpkgs.follows = "nixpkgs";
