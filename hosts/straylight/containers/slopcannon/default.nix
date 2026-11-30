@@ -13,7 +13,6 @@ in
       CPUQuota = "800%";
       TasksMax = 4096;
     };
-    ephemeral = true;
     nvidia.enable = true;
     allowedDevices = [
       {
@@ -76,7 +75,6 @@ in
         services.t3-remote-control.enable = true;
         home.stateVersion = "26.05";
       };
-      system.stateVersion = "26.05";
     };
   };
   systemd.services."container@slopcannon".restartTriggers = [

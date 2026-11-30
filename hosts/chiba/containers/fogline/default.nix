@@ -1,7 +1,6 @@
 { config, ... }:
 {
   containers.fogline = {
-    ephemeral = true;
     limits = {
       MemoryMax = "256M";
       TasksMax = 128;
@@ -20,7 +19,6 @@
         openFirewall = true;
         environmentFile = "/run/secrets/calendar.env";
       };
-      system.stateVersion = "26.05";
     };
   };
   systemd.services."container@fogline".restartTriggers = [

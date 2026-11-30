@@ -24,7 +24,6 @@ in
       MemoryMax = "256M";
       TasksMax = 128;
     };
-    ephemeral = true;
     config = {
       networking = {
         interfaces.eth0 = {
@@ -112,7 +111,6 @@ in
           ];
         };
       };
-      system.stateVersion = "26.05";
     };
   };
 }

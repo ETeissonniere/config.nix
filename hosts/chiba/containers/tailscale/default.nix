@@ -8,7 +8,6 @@
       MemoryMax = "256M";
       TasksMax = 128;
     };
-    ephemeral = true;
     enableTun = true;
     persistence = {
       directory = "/persist/tailscale";
@@ -24,7 +23,6 @@
           "--accept-dns=true"
         ];
       };
-      system.stateVersion = "26.05";
     };
   };
 }

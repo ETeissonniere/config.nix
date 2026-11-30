@@ -30,10 +30,13 @@ in
         config = {
           specialArgs = { inherit inputs; };
           autoStart = lib.mkDefault true;
+          # Guests boot from their declared system every time; state lives in persistence.
+          ephemeral = lib.mkDefault true;
           privateUsers = lib.mkDefault "pick";
           privateNetwork = lib.mkDefault true;
           hostBridge = lib.mkIf network.enable (lib.mkDefault "br-lan");
           config = {
+            system.stateVersion = lib.mkDefault config.system.stateVersion;
             # Containers share the host store, so only the host schedules garbage collection.
             nix.gc.automatic = lib.mkForce false;
             services.journald.settings.Journal.SystemMaxUse =
