@@ -1,15 +1,14 @@
-{ config, lib, ... }:
+{ config, ... }:
 {
-  services.nas-backups = lib.mkIf config.services.agent-backups.enable {
+  services.nas-backups = {
     nasShare = "//nas.teiss.org/personal_folder";
     nasCredentials = config.age.secrets.nas-backup-creds.path;
   };
 
   services.agent-backups = {
-    # Enable after running `just secrets-rekey` on a Mac to generate straylight's rekeyed secrets.
-    enable = false;
+    enable = true;
     hostLabel = "slopcannon";
     homeDir = "/data/slopcannon/home/${config.me.username}";
-    encryptionKeyFile = lib.mkIf config.services.agent-backups.enable config.age.secrets.restic-password.path;
+    encryptionKeyFile = config.age.secrets.restic-password.path;
   };
 }
