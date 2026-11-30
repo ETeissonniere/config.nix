@@ -14,6 +14,9 @@ data. Secure Boot uses our own keys, with TPM-backed disk decryption :smile:!
 
 Containers use native NixOS containers. Manage them through systemd, for example
 `sudo systemctl restart container@slopcannon`.
+Deploy a guest alone with `just deploy slopcannon`; roll it back with
+`sudo nix-env -p /nix/var/nix/profiles/per-container/slopcannon/system --rollback`
+followed by `sudo systemctl reload container@slopcannon`.
 
 | Service | Purpose | Access and storage | Startup |
 | --- | --- | --- | --- |
