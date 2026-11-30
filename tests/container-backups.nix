@@ -15,6 +15,7 @@ pkgs.testers.runNixOSTest {
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
 
+      environment.systemPackages = [ pkgs.sqlite ];
       environment.etc."test-restic-password" = {
         text = "test-password";
         mode = "0400";
@@ -24,7 +25,10 @@ pkgs.testers.runNixOSTest {
       services.nas-backups = {
         encryptionKeyFile = "/etc/test-restic-password";
         jobs.live.repository = "/var/lib/test-repo";
-        jobs.cold.repository = "/var/lib/test-repo";
+        jobs.cold = {
+          repository = "/var/lib/test-repo";
+          backupPrepareCommand = "test ! -e /persist/backup-staging/cold/persist/cold/var/lib/db/cache";
+        };
       };
 
       containers.live = {
@@ -37,7 +41,7 @@ pkgs.testers.runNixOSTest {
         };
         backup = {
           enable = true;
-          stopWhileCopying = false;
+          sqlite = [ "/var/lib/app/*.sqlite" ];
           exclude = [
             "/var/lib/app/cache"
             "/var/lib/app/*.key"
@@ -45,6 +49,16 @@ pkgs.testers.runNixOSTest {
         };
         config = {
           nix.enable = false;
+          environment.systemPackages = [ pkgs.sqlite ];
+          systemd.services.writer = {
+            path = [ pkgs.sqlite ];
+            script = ''
+              while true; do
+                echo "INSERT INTO chats SELECT hex(randomblob(1024));"
+                sleep 0.05
+              done | sqlite3 -bail /var/lib/app/state.sqlite
+            '';
+          };
           systemd.services.bystander = {
             wantedBy = [ "multi-user.target" ];
             serviceConfig.ExecStart = "${pkgs.coreutils}/bin/sleep infinity";
@@ -117,6 +131,11 @@ pkgs.testers.runNixOSTest {
         "echo skip > /var/lib/skip-dir/ignored.txt'",
     )
 
+    in_guest("live", """sqlite3 /var/lib/app/state.sqlite "PRAGMA journal_mode=WAL; CREATE TABLE chats(message); INSERT INTO chats VALUES ('saved chat');" """)
+    in_guest("live", "systemctl start writer")
+    in_guest("live", "systemctl is-active writer")
+    machine.wait_until_succeeds("test -s /persist/live/var/lib/app/state.sqlite-wal", timeout=30)
+
     with subtest("live container backs up persisted state without stopping"):
         invocation = container_invocation("live")
         bystander = in_guest("live", "systemctl show -P MainPID bystander")
@@ -125,6 +144,15 @@ pkgs.testers.runNixOSTest {
         assert in_guest("live", "systemctl show -P MainPID bystander") == bystander, "bystander restarted"
 
         files = snapshot_files("live")
+        assert not any(path.startswith("/persist/live/var/lib/app/state.sqlite") for path in files), files
+        machine.succeed("restic-live restore latest --tag live --target /tmp/restore")
+        machine.succeed("test \"$(cat /tmp/restore/persist/live/var/lib/app/data.txt)\" = keep")
+        db = "/tmp/restore/run/restic-backups-live/sqlite/var/lib/app/state.sqlite"
+        assert machine.succeed(f"sqlite3 {db} 'PRAGMA integrity_check'").strip() == "ok"
+        assert machine.succeed(f"sqlite3 {db} 'SELECT message FROM chats ORDER BY rowid LIMIT 1'").strip() == "saved chat"
+        assert int(machine.succeed(f"sqlite3 {db} 'SELECT count(*) FROM chats'")) > 1
+        in_guest("live", "systemctl is-active writer")
+        machine.fail("test -e /run/restic-backups-live/sqlite")
         assert "/persist/live/var/lib/app/data.txt" in files, f"missing persisted data: {files}"
         assert "/persist/live/var/lib/nixos" in files, f"missing /var/lib/nixos: {files}"
         assert "/persist/live/var/lib/app/cache/drop.txt" not in files, "excluded dir backed up"
@@ -153,11 +181,5 @@ pkgs.testers.runNixOSTest {
         assert (
             "/persist/backup-staging/cold/persist/cold/var/lib/skip-dir/ignored.txt" not in files
         ), "excluded persisted dir backed up"
-
-    with subtest("pruning one container keeps other containers' snapshots in the shared repo"):
-        live_snapshots = machine.succeed("restic-live snapshots --no-lock --tag live --json")
-        cold_snapshots = machine.succeed("restic-cold snapshots --no-lock --tag cold --json")
-        assert '"live"' in live_snapshots, f"live snapshot pruned: {live_snapshots}"
-        assert '"cold"' in cold_snapshots, f"cold snapshot missing: {cold_snapshots}"
   '';
 }

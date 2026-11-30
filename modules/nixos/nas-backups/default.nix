@@ -9,11 +9,6 @@ let
   cfg = config.services.nas-backups;
   mountPoint = "/mnt/nas-backups";
   backupRoot = "/persist/backup-staging";
-  # Serialize local copies so overlapping jobs cannot resume a service during another copy.
-  lock = ''
-    exec 9<${backupRoot}
-    ${pkgs.util-linux}/bin/flock 9
-  '';
   resticJobs = options.services.restic.backups.type;
   jobModules = [
     (
@@ -53,6 +48,7 @@ let
       }
     )
   ];
+  # Local repositories need no CIFS mount or mount verification.
   jobUsesNas =
     job:
     job.repository != null
@@ -159,46 +155,59 @@ in
           ${systemctl} start -- ${service} && rm -- ${marker}
         '';
       in
-      lib.nameValuePair "restic-backups-${name}" {
-        unitConfig.RequiresMountsFor = lib.mkIf usesNas [ mountPoint ];
-        serviceConfig = {
-          UMask = "0077";
-          # Live backups can hit exit 3 when a file vanishes between scan and read.
-          SuccessExitStatus = lib.mkIf (job.stopService == null) 3;
-          ExecStartPre = lib.mkIf usesNas (
-            lib.mkBefore [
-              "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
-            ]
+      lib.nameValuePair "restic-backups-${name}" (_: {
+        # Hold the lock from staging and initialization through pruning and checks.
+        options.serviceConfig = lib.mkOption {
+          apply =
+            settings:
+            settings
+            // {
+              ExecStartPre = [ ];
+              ExecStart = [
+                "${pkgs.util-linux}/bin/flock /run/nas-backups.lock ${pkgs.writeShellScript "run-backup-${name}" ''
+                  set -e
+                  ${lib.concatLines ((settings.ExecStartPre or [ ]) ++ settings.ExecStart)}
+                ''}"
+              ];
+            };
+        };
+        config = {
+          unitConfig.RequiresMountsFor = lib.mkIf usesNas [ mountPoint ];
+          serviceConfig = {
+            UMask = "0077";
+            ExecStartPre = lib.mkIf usesNas (
+              lib.mkBefore [
+                "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
+              ]
+            );
+          };
+          preStart = lib.mkIf (job.stopService != null) (
+            lib.mkBefore ''
+              (
+                ${systemctl} is-active --quiet -- ${service}
+                rm -rf -- ${stage}
+                mkdir -m 0700 -- ${stage}
+                touch -- ${marker}
+                resume() { ${restart} }
+                trap 'resume || exit 1' EXIT
+                ${systemctl} stop -- ${service}
+                ${lib.getExe pkgs.rsync} -aHAXR --numeric-ids \
+                  ${lib.escapeShellArgs (map (pattern: "--exclude=${pattern}") job.exclude)} \
+                  -- ${lib.escapeShellArgs job.paths} ${stage}/
+              )
+            ''
+          );
+          # ExecStopPost also runs if stopping the service or copying its files failed.
+          postStop = lib.mkIf (job.stopService != null) (
+            lib.mkBefore ''
+              if [ -e ${marker} ]; then
+                ${restart}
+              fi
+              rm -rf -- ${stage}
+            ''
           );
         };
-        preStart = lib.mkIf (job.stopService != null) (
-          lib.mkBefore ''
-            (
-              ${lock}
-              ${systemctl} is-active --quiet -- ${service}
-              rm -rf -- ${stage}
-              mkdir -m 0700 -- ${stage}
-              touch -- ${marker}
-              resume() { ${restart} }
-              trap 'resume || exit 1' EXIT
-              ${systemctl} stop -- ${service}
-              cp -a --parents -- ${lib.escapeShellArgs job.paths} ${stage}/
-            )
-          ''
-        );
-        # ExecStopPost also runs if stopping the service or copying its files failed.
-        postStop = lib.mkIf (job.stopService != null) (
-          lib.mkBefore ''
-            if [ -e ${marker} ]; then
-              (
-                ${lock}
-                ${restart}
-              )
-            fi
-            rm -rf -- ${stage}
-          ''
-        );
-      }
+      })
     ) cfg.jobs;
   };
 }

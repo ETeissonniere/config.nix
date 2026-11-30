@@ -37,11 +37,19 @@ in
     backup = {
       enable = true;
       # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
+      sqlite = [
+        "${home}/.codex/*.sqlite"
+        "${home}/.gemini/antigravity-cli/conversation_summaries.db"
+        "${t3Root}/state*.sqlite"
+        "${t3Root}/providers/antigravity/*/antigravity-acp/conversation_summaries.db"
+      ];
       stopWhileCopying = false;
       exclude = [
         # Reproducible ACME certificates.
         "/var/lib/caddy"
         # Credentials and session keys.
+        "${home}/.ssh"
+        "${home}/.aws"
         "${home}/.claude/.credentials.json"
         "${home}/.claude/sessions/*.key"
         "${home}/.codex/auth.json"
@@ -53,6 +61,12 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/antigravity-oauth-token"
         "${t3Root}/secrets"
         # Agent runtime state, caches, worktrees, and downloaded binaries.
+        "${home}/.codex/logs_*.sqlite*"
+        "${home}/.local/share/claude"
+        "${home}/.t3/tools"
+        "${home}/.t3/runtime"
+        "${home}/.t3/scratch"
+        "${home}/.kani"
         "${home}/.claude/backups"
         "${home}/.claude/bridge-spawn"
         "${home}/.claude/cache"
@@ -81,6 +95,7 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
         # General caches, downloaded toolchains/LSPs, and reproducible build trees.
         "${home}/.cache"
+        "${home}/.cargo/advisory-db"
         "${home}/.cargo/git"
         "${home}/.cargo/registry"
         "${home}/.local/share/Trash"

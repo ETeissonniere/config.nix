@@ -18,6 +18,7 @@ in
       enable = true;
       # Stop briefly at night so SQLite (pocket-id.db) is copied cleanly.
       stopWhileCopying = true;
+      exclude = [ "/var/lib/nixos" ];
     };
     secrets = [ config.age.secrets.pocket-id-encryption-key ];
     config = { pkgs, ... }: {

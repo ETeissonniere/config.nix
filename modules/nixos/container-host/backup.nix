@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   transientDirs = [
     "/tmp"
@@ -14,17 +19,13 @@ let
       persisted = lib.unique container.persistence.directories;
       dropped = lib.filter (dir: isTransient dir || lib.elem dir container.backup.exclude) persisted;
       included = lib.filter (dir: !(lib.elem dir dropped)) persisted;
-      # Patterns matching only a top-level dropped directory are redundant unless a parent is included.
-      excludes = lib.filter (
-        pattern: !(lib.elem pattern dropped && !(lib.any (dir: lib.hasPrefix "${dir}/" pattern) included))
-      ) container.backup.exclude;
     in
     {
       paths = map (dir: "${container.persistence.directory}${dir}") included;
       exclude = map (
         pattern:
         if lib.hasPrefix "/" pattern then "${container.persistence.directory}${pattern}" else pattern
-      ) excludes;
+      ) container.backup.exclude;
     };
 in
 {
@@ -42,6 +43,11 @@ in
               Guest paths or restic exclude patterns to omit from backups.
               Paths starting with `/` are anchored to the container's persistence directory.
             '';
+          };
+          sqlite = lib.mkOption {
+            type = lib.types.listOf lib.types.nonEmptyStr;
+            default = [ ];
+            description = "Absolute guest SQLite paths (with optional * wildcards) to snapshot online.";
           };
           stopWhileCopying = lib.mkOption {
             type = lib.types.bool;
@@ -64,6 +70,10 @@ in
           message = "containers.${name}.backup requires persistence.directory to be set.";
         }
         {
+          assertion = !container.backup.stopWhileCopying || container.backup.sqlite == [ ];
+          message = "containers.${name}.backup.sqlite is only for live backups.";
+        }
+        {
           assertion = container.persistence.directory == null || (resolveBackup container).paths != [ ];
           message = "containers.${name}.backup has no persisted directories left to back up.";
         }
@@ -74,9 +84,45 @@ in
       name: container:
       let
         resolved = resolveBackup container;
+        root = container.persistence.directory;
+        stage = "/run/restic-backups-${name}/sqlite";
+        databases = container.backup.sqlite;
+        shellGlob =
+          pattern: lib.concatStringsSep "*" (map lib.escapeShellArg (lib.splitString "*" pattern));
       in
       {
-        inherit (resolved) paths exclude;
+        paths = resolved.paths ++ lib.optional (databases != [ ]) stage;
+        exclude =
+          resolved.exclude
+          ++ lib.concatMap (
+            db:
+            map (suffix: "${root}${db}${suffix}") [
+              ""
+              "-wal"
+              "-shm"
+              "-journal"
+            ]
+          ) databases;
+        backupPrepareCommand = lib.mkIf (databases != [ ]) ''
+          # SQLite reads its own WAL coherently while the application keeps writing.
+          set -e
+          umask 077
+          mkdir -p -- ${lib.escapeShellArg stage}
+          for db in ${lib.concatMapStringsSep " " (db: shellGlob "${root}${db}") databases}; do
+            [ -f "$db" ] && [ ! -L "$db" ] || continue
+            for pattern in ${lib.escapeShellArgs resolved.exclude}; do
+              case "$db/" in $pattern/*) continue 2 ;; esac
+            done
+            dst=${lib.escapeShellArg stage}"''${db#${lib.escapeShellArg root}}"
+            mkdir -p -- "$(dirname -- "$dst")"
+            (
+              cd -- "$(dirname -- "$dst")"
+              ${lib.getExe pkgs.sqlite} -bail -readonly "$db" ".timeout 30000" ".backup .snapshot"
+              mv -- .snapshot "$dst"
+            )
+          done
+        '';
+        backupCleanupCommand = lib.mkIf (databases != [ ]) "rm -rf -- ${lib.escapeShellArg stage}";
         stopService = lib.mkIf container.backup.stopWhileCopying "container@${name}.service";
       }
     ) (lib.filterAttrs (_: container: container.persistence.directory != null) backedUpContainers);
