@@ -217,6 +217,20 @@ pkgs.testers.runNixOSTest {
         sync("0")
         machine.fail(f"test -e {old}")
 
+    with subtest("an unreadable file stops the sync without failing the unit"):
+        # touch invalidates the cached hash so the sync has to read the file.
+        machine.succeed(f"chown root {model} && chmod 600 {model} && touch {model}")
+        sync(incomplete)
+        assert "sync stopped" in last_sync_log()
+        machine.succeed("systemd-tmpfiles --create")
+        machine.succeed("test \"$(stat -c '%U %a' /etc)\" = 'root 755'")
+
+    with subtest("pruning leaves other file systems alone"):
+        machine.succeed(f"cp {kept} /root/kept && mount -t tmpfs none {root}/text/kept && cp /root/kept {kept}")
+        machine.succeed(f"touch {root}/text/kept/stray && chown -R model-sync {root}/text/kept")
+        sync("0")
+        machine.succeed(f"test -f {root}/text/kept/stray && umount {root}/text/kept")
+
     with subtest("a sync started while another runs changes nothing"):
         machine.succeed(f"flock {root} sh -c 'systemctl start model-sync; while systemctl is-active --quiet model-sync; do sleep 0.1; done'")
         assert wait_for_sync() == incomplete

@@ -101,14 +101,19 @@ def unsafe_reason(root, relative, sha256):
 def undeclared_entries(root, declared):
     """Topmost files, symlinks and directories under root that hold nothing declared."""
     declared_directories = {parent for path in declared for parent in Path(path).parents}
+    device = root.lstat().st_dev
     found = []
     for directory, subdirectories, files in os.walk(root):
         relative = Path(directory).relative_to(root)
         for name in sorted(subdirectories):
             if relative / name not in declared_directories:
                 found.append(relative / name)
-        # os.walk lists symlinks to directories as subdirectories without entering them.
-        subdirectories[:] = [name for name in subdirectories if relative / name in declared_directories]
+        # os.walk lists symlinks to directories as subdirectories without entering them. Other
+        # file systems mounted on declared directories are left alone.
+        subdirectories[:] = [
+            name for name in subdirectories
+            if relative / name in declared_directories and os.lstat(Path(directory, name)).st_dev == device
+        ]
         found += [relative / name for name in sorted(files) if str(relative / name) not in declared]
     return found
 
