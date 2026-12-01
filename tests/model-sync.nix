@@ -1,4 +1,4 @@
-{ pkgs }:
+{ pkgs, ... }:
 let
   hub = "http://localhost:8000";
   model = "model weights";
