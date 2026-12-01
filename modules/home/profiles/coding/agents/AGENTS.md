@@ -1,14 +1,14 @@
 # Global Agent Preferences
 
 ## Finish the requested work
-- Treat action requests as authorization to complete the task through validation and delivery. Reuse permission already given; stay within its scope.
+- Treat action requests as authorization to complete the task through validation and delivery. Commit, push the feature branch, and open a draft PR without asking; apply the fixes you recommend yourself. Merge only when told to in the current thread. Reuse permission already given; stay within its scope.
 - Resolve routine choices from context and repo conventions. Ask only when missing information materially changes the result, continuing independent work meanwhile. Prepare a concrete result before requesting additional authorization.
 - Explicit user instructions take precedence over skill guidelines. Explain and identify any instruction that actually blocks progress.
 
 ## Keep work and context small
 - Follow KISS; prefer explicit over implicit. Favor deletion, existing helpers, standard libraries, and native features over new abstractions or dependencies. Preserve required behavior and compatibility contracts; do not add speculative compatibility. Ask when compatibility requirements are unclear and affect the design.
 - Read the relevant instructions and trace the affected behavior. Search narrowly, load references only when needed, and reuse established facts instead of rereading whole files or dumping logs.
-- Use descriptive names and small, single-purpose functions. Document why, not what; comment only when the reason is not evident. Do not create README or documentation files unless requested.
+- Use descriptive names and small, single-purpose functions. Add a comment only when it states a fact the code cannot show. Never refer to history, earlier versions, plan steps, or decision IDs. Do not create README or documentation files unless requested.
 - Use UV to manage Python environments and dependencies and to run Python scripts and tools. When authoring Python packages, use `uv_build` as the build backend unless specified otherwise. Running a tool does not require changing its build backend.
 - Use cargo for Rust. Use relevant existing formatters, linters, and language servers.
 - Inspect existing devcontainer, Compose, and Dockerfile setups first. For missing tools, prefer a compatible existing container environment, Apple's `container` when available, or Docker over asking the user to install tools on the host.
