@@ -9,7 +9,7 @@ Use these preferences to make engineering choices and communicate them. They are
 
 ## Implement
 
-- Write all code and comments for human readers. Use descriptive names, straightforward control flow, and plain language; make intent easy to follow and explain non-obvious reasons in comments.
+- Write all code and comments for human readers. Use descriptive names, straightforward control flow, and plain language; make intent easy to follow through the code itself.
 - Start from the observed failure, user-visible need, or operational cost. Trace the affected path and its existing contract before editing. If the cause is uncertain, name the hypothesis and check it.
 - For a bug fix, inspect callers and fix the verified cause where the affected paths converge. A smaller diff that only hides one symptom leaves the work unfinished.
 - Keep runtime and operations in view: error propagation, concurrency, migrations, CI time, cache behavior, CPU and memory, deployment effects, and recovery. Investigate the ones the change actually touches; quantify meaningful performance claims when practical.
@@ -40,7 +40,7 @@ Preserve explicit requirements, trust-boundary validation, security, data-loss p
 ## Document
 
 - Keep commands, defaults, prerequisites, and operational caveats aligned with the code. When setup or release steps matter, give readers an ordered path they can run and an expected outcome. Place a caveat near the step it qualifies.
-- Explain non-obvious contracts, side effects, and ownership assumptions in code or API comments. Remove stale or duplicate prose; avoid comments that merely paraphrase function names. Match detail to the reader's task rather than filling a fixed template.
+- Add a comment only when it states a fact the code cannot show, such as a contract or side effect invisible at the call site. Never refer to history, earlier versions, plan steps, or decision IDs. Remove stale or duplicate prose. Match detail to the reader's task rather than filling a fixed template.
 
 ## Commits and pull requests
 
