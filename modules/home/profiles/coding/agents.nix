@@ -74,21 +74,11 @@ in
             inherit source;
           });
       in
-      {
-        ".agents/skills" = {
-          source = ./agents/skills;
-          recursive = true;
-        };
-      }
-      // linkTo ./agents/AGENTS.md [
+      linkTo ./agents/AGENTS.md [
         ".agents/AGENTS.md"
         ".codex/AGENTS.md"
         ".claude/CLAUDE.md"
         ".gemini/GEMINI.md"
-      ]
-      // linkTo (config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.agents/skills") [
-        ".claude/skills"
-        ".gemini/antigravity-cli/skills"
       ];
   };
 }
