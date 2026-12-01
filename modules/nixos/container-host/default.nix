@@ -12,7 +12,7 @@ let
   hostAddress = "10.250.0.1";
   # Derived from the name alone, so adding or removing a guest never moves another.
   # The fourth octet skips 0, 1 and 255, so no guest takes the host's address.
-  defaultPrivateAddress =
+  privateAddress =
     name:
     let
       hash = builtins.hashString "sha256" name;
@@ -20,9 +20,9 @@ let
     in
     "10.250.${toString (byte 0)}.${toString (2 + lib.mod (byte 2) 253)}";
   proxiedHosts = lib.concatMapAttrs (
-    _: container:
+    name: container:
     lib.mapAttrs (_: port: {
-      extraConfig = "reverse_proxy ${container.network.address}:${toString port}";
+      extraConfig = "reverse_proxy ${privateAddress name}:${toString port}";
     }) container.network.hostnames
   ) config.containers;
 in
@@ -56,6 +56,7 @@ in
           network = config.network;
           lan = network.role == "lan";
           ports = builtins.attrValues network.hostnames;
+          address = privateAddress name;
         in
         {
           options.network = {
@@ -75,15 +76,7 @@ in
             hostnames = lib.mkOption {
               type = lib.types.attrsOf lib.types.port;
               default = { };
-              example = {
-                "app.example.org" = 8080;
-              };
               description = "Public hostnames the host's Caddy serves, each mapped to the guest port behind it.";
-            };
-            address = lib.mkOption {
-              type = lib.types.str;
-              default = defaultPrivateAddress name;
-              description = "The guest's address on its private link to the host.";
             };
           };
 
@@ -96,12 +89,12 @@ in
             privateNetwork = lib.mkDefault true;
             hostBridge = lib.mkIf (hostNetwork.enable && lan) "br-lan";
             hostAddress = lib.mkIf (hostNetwork.enable && !lan) hostAddress;
-            localAddress = lib.mkIf (hostNetwork.enable && !lan) network.address;
+            localAddress = lib.mkIf (hostNetwork.enable && !lan) address;
             # A LAN guest reaches the host's proxy over a second link.
             extraVeths = lib.mkIf (hostNetwork.enable && lan && ports != [ ]) {
               "ve-${name}" = {
                 inherit hostAddress;
-                localAddress = network.address;
+                localAddress = address;
               };
             };
             config = lib.mkMerge [
@@ -160,10 +153,16 @@ in
   config = lib.mkIf hostNetwork.enable {
     assertions = [
       {
+        assertion = lib.allUnique (map privateAddress (lib.attrNames config.containers));
+        message = "Two container names hash to the same private link address; rename one.";
+      }
+      {
         assertion = lib.allUnique (
-          lib.mapAttrsToList (_: container: container.network.address) config.containers
+          lib.concatMap (container: lib.attrNames container.network.hostnames) (
+            lib.attrValues config.containers
+          )
         );
-        message = "Two containers share a private link address; set network.address on one of them.";
+        message = "Two containers declare the same network.hostnames entry.";
       }
     ];
 
@@ -174,8 +173,10 @@ in
       bridges.br-lan.interfaces = [ hostNetwork.mainNetworkInterface ];
       interfaces.br-lan.useDHCP = true;
       # Private links reach the LAN and the internet through the host, never each
-      # other, and nothing reaches them unasked. Bridged LAN traffic is not routed,
-      # so the forward filter leaves LAN-role containers alone.
+      # other, and nothing reaches them unasked. This isolates private links from
+      # each other, not from the LAN: a service guest can open connections to LAN
+      # guests like any LAN client can. Bridged LAN traffic is not routed, so the
+      # forward filter leaves LAN-role containers alone.
       nftables.enable = true;
       firewall.filterForward = true;
       nat = {

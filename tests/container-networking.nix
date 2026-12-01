@@ -107,10 +107,11 @@ pkgs.testers.runNixOSTest {
   testScript =
     { nodes, ... }:
     let
-      addresses = builtins.mapAttrs (_: container: container.network.address) nodes.host.containers;
+      inherit (nodes.host) containers;
     in
     ''
-      app, other, dev = "${addresses.app}", "${addresses.other}", "${addresses.dev}"
+      app, other = "${containers.app.localAddress}", "${containers.other.localAddress}"
+      dev = "${containers.dev.extraVeths.ve-dev.localAddress}"
 
       def in_guest(name, command):
           return host.succeed(f"nixos-container run {name} -- {command}").strip()
@@ -159,6 +160,8 @@ pkgs.testers.runNixOSTest {
           lan.fail(f"curl -sf --max-time 5 http://{dev_lan}:3000/")
           lan.succeed(f"ip route add {dev}/32 via {dev_lan}")
           lan.fail(f"curl -sf --max-time 5 http://{dev}:3000/")
+          # Private links are isolated from each other, not from the LAN.
+          assert in_guest("app", f"curl -sf --max-time 5 http://{dev_lan}:4000/") == "devserver"
 
       with subtest("service guests resolve names after a cold boot with DHCP"):
           host.shutdown()
