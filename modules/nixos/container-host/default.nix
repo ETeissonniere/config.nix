@@ -57,6 +57,9 @@ in
           lan = network.role == "lan";
           ports = builtins.attrValues network.hostnames;
           address = privateAddress name;
+          # One socket and forwarder per proxied port, both named after it.
+          perPort =
+            unit: lib.genAttrs' ports (port: lib.nameValuePair "proxied-${toString port}" (unit port));
         in
         {
           options.network = {
@@ -70,7 +73,8 @@ in
                 `service`: reachable only through the host's reverse proxy, over a
                 private link to the host that also gives it NAT access to the LAN
                 and internet. `lan`: bridged onto the LAN with its own DHCP lease
-                and mDNS name; it gets a private link only to serve `hostnames`.
+                and mDNS name; it gets a private link only to serve `hostnames`,
+                which it must serve on loopback.
               '';
             };
             hostnames = lib.mkOption {
@@ -99,7 +103,27 @@ in
             };
             config = lib.mkMerge [
               {
-                imports = [ ../../common/me.nix ];
+                imports = [
+                  ../../common/me.nix
+                  # A LAN guest may trust its LAN interface, and then no firewall rule keeps
+                  # a proxied port off the LAN while the firewall restarts. So the service
+                  # stays on loopback, and a forwarder bound to the private link device
+                  # alone carries the host's proxy to it. The container's init adds that
+                  # link's address before systemd starts.
+                  (
+                    guest:
+                    lib.mkIf (hostNetwork.enable && lan) {
+                      systemd.sockets = perPort (port: {
+                        wantedBy = [ "sockets.target" ];
+                        listenStreams = [ "${address}:${toString port}" ];
+                        socketConfig.BindToDevice = "ve-${name}";
+                      });
+                      systemd.services = perPort (port: {
+                        serviceConfig.ExecStart = "${guest.config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString port}";
+                      });
+                    }
+                  )
+                ];
                 # Guests trust the same primary user as their host.
                 me = lib.mkIf (options ? me) {
                   username = lib.mkDefault hostConfig.me.username;
@@ -129,9 +153,8 @@ in
               })
               {
                 # Services may trust the proxy's forwarded headers, so only the host may
-                # reach these ports. This also holds while a newer guest still runs in an
-                # older, LAN-bridged shell, and against packets routed at the private
-                # address from the LAN. Loopback stays open to local tools.
+                # reach these ports, even while a newer service guest still runs in an
+                # older, LAN-bridged shell. Loopback stays open to local tools.
                 # Conditions stay inside the guest: shells may read a port from its config.
                 networking.firewall = {
                   allowedTCPPorts = ports;

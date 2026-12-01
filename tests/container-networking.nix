@@ -1,12 +1,13 @@
 { pkgs, inputs, ... }:
 let
   # A static page on a port, standing in for a guest's service.
-  serve = name: port: body: {
+  serveOn = bind: name: port: body: {
     "serve-${name}" = {
       wantedBy = [ "multi-user.target" ];
-      serviceConfig.ExecStart = "${pkgs.python3}/bin/python3 -m http.server ${toString port} --directory ${pkgs.writeTextDir "index.html" body}";
+      serviceConfig.ExecStart = "${pkgs.python3}/bin/python3 -m http.server ${toString port} --bind ${bind} --directory ${pkgs.writeTextDir "index.html" body}";
     };
   };
+  serve = serveOn "0.0.0.0";
   guest =
     {
       role ? "service",
@@ -95,7 +96,8 @@ pkgs.testers.runNixOSTest {
         (guest {
           role = "lan";
           hostnames."dev.test" = 3000;
-          services = serve "proxied" 3000 "dev" // serve "devserver" 4000 "devserver";
+          # Like T3 on slopcannon, the proxied service listens on loopback only.
+          services = serveOn "127.0.0.1" "proxied" 3000 "dev" // serve "devserver" 4000 "devserver";
         })
         {
           # As on slopcannon: LAN clients reach development servers on any port.
@@ -163,11 +165,21 @@ pkgs.testers.runNixOSTest {
           # Private links are isolated from each other, not from the LAN.
           assert in_guest("app", f"curl -sf --max-time 5 http://{dev_lan}:4000/") == "devserver"
 
-      with subtest("service guests resolve names after a cold boot with DHCP"):
+      with subtest("a LAN guest's proxied port stays off the LAN without its firewall"):
+          in_guest("dev", "systemctl stop firewall")
+          lan.fail(f"curl -sf --max-time 5 http://{dev_lan}:3000/")
+          lan.fail(f"curl -sf --max-time 5 http://{dev}:3000/")
+          assert lan.succeed(f"curl -sf --max-time 5 http://{dev_lan}:4000/").strip() == "devserver"
+          assert lan.succeed(https("dev.test", host_address)).strip() == "dev"
+          in_guest("dev", "systemctl start firewall")
+
+      with subtest("after a cold boot with DHCP, service guests resolve names and the proxy reaches every guest"):
           host.shutdown()
           host.start()
           wait_for_guests()
           assert in_guest("app", "curl -sf --max-time 5 http://outside.test/") == "outside"
+          for name in ["app.test", "other.test", "dev.test"]:
+              host.wait_until_succeeds(https(name, "127.0.0.1"))
 
       with subtest("chiba's DNS answers every proxied hostname with its host's LAN name"):
           corefile = ${builtins.toJSON corefile}
