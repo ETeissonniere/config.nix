@@ -26,11 +26,7 @@ let
       -addext subjectAltName=DNS:cloudflare-dns.com,DNS:dns.teiss.org
   '';
 in
-pkgs.testers.runNixOSTest {
-  name = "dns-over-tls";
-  globalTimeout = 300;
-  defaults.virtualisation.memorySize = 512;
-
+{
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
     imports = [ coredns ];

@@ -1,12 +1,8 @@
-{ pkgs, ... }:
+{ ... }:
 let
   inherit (import ../lib/crypto.nix) ssh;
 in
-pkgs.testers.runNixOSTest {
-  name = "ssh-post-quantum-kex";
-  globalTimeout = 300;
-  defaults.virtualisation.memorySize = 512;
-
+{
   nodes.server = {
     imports = [
       ../modules/common/me.nix
