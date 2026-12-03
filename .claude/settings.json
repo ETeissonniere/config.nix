@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(ssh *)",
+      "Bash(nixos-rebuild *)",
+      "Bash(darwin-rebuild *)",
+      "Bash(home-manager switch*)",
+      "Bash(nh darwin switch*)",
+      "Bash(nh os switch*)",
+      "Bash(deploy *)",
+      "Bash(gh pr merge*)",
+      "Edit(/secrets/**)"
+    ]
+  }
+}
