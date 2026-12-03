@@ -14,6 +14,7 @@ in
 pkgs.testers.runNixOSTest {
   name = "nts-bootstrap";
   globalTimeout = 300;
+  defaults.virtualisation.memorySize = 512;
 
   # Chiba's real time setup, booting with no DNS and a clock far in the past.
   nodes.chiba = {

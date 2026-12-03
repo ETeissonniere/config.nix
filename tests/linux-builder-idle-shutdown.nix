@@ -2,6 +2,7 @@
 pkgs.testers.runNixOSTest {
   name = "linux-builder-idle-shutdown";
   globalTimeout = 300;
+  defaults.virtualisation.memorySize = 512;
 
   nodes.machine = { ... }: {
     imports = [ (import ../modules/darwin/linux-builder/guest.nix { idleTimeout = 1; }) ];

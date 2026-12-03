@@ -28,6 +28,7 @@ in
 pkgs.testers.runNixOSTest {
   name = "nts-server";
   globalTimeout = 600;
+  defaults.virtualisation.memorySize = 512;
 
   # Chiba's real CoreDNS container config, without Caddy, which needs Let's Encrypt.
   nodes.chiba = {
