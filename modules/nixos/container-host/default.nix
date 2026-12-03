@@ -125,6 +125,13 @@ in
                 services.journald.settings.Journal.SystemMaxUse =
                   lib.mkDefault hostConfig.services.journald.settings.Journal.SystemMaxUse;
               }
+              # A host running systemd-resolved hands guests a resolv.conf naming its own loopback stub.
+              (lib.mkIf (hostNetwork.enable && !lan && hostConfig.services.resolved.enable) (
+                lib.mkMerge [
+                  (import ../encrypted-dns)
+                  { networking.useHostResolvConf = false; }
+                ]
+              ))
               (lib.mkIf (hostNetwork.enable && lan) {
                 networking = {
                   useHostResolvConf = false;

@@ -1,10 +1,5 @@
+{ pkgs, ... }:
 {
-  inputs,
-  pkgs,
-  ...
-}:
-{
-  imports = [ inputs.self.nixosModules.encrypted-dns ];
   services.pocket-id = {
     enable = true;
     credentials.ENCRYPTION_KEY = "/run/secrets/encryption-key";
