@@ -9,6 +9,7 @@ NixOS, nix-darwin, and Home Manager flake repository.
 - `packages/` — custom Nix packages, auto-discovered by `lib/tools.nix`.
 - `lib/` — flake wiring (`mkFlake.nix`, `hosts.nix`, `tools.nix`) and shared helpers.
 - `tests/` — NixOS VM tests, auto-discovered by `lib/tools.nix`.
+- `unit-tests/` — eval-time `nix-unit` tests, auto-discovered by `lib/tools.nix`.
 - `secrets/` — agenix ciphertexts, recipients, and rekeyed host secrets.
 - `scripts/` — provisioning and post-install helpers.
 
@@ -17,10 +18,11 @@ NixOS, nix-darwin, and Home Manager flake repository.
 - `just format` — format Nix files (`nixfmt` via `treefmt.toml`) and `justfile` (`just --fmt`).
 - `just check [host]` — evaluate one host configuration (defaults to the local hostname).
 - `just check-all` — evaluate all Darwin and NixOS configurations and run `nix flake check --no-build --all-systems`.
+- `just unit-test` — run fast eval-time unit tests with `nix-unit`.
 - `just test` — build and run discovered VM tests for the current platform.
 - `just build [host]` — build a host's system closure locally without activating.
 
-CI (`.github/workflows/check.yml`) runs `just format` (checking for a clean diff), `just check-all`, and `just test`.
+CI (`.github/workflows/check.yml`) runs `just format` (checking for a clean diff), `just unit-test`, `just check-all`, and `just test`.
 
 ## Conventions
 
@@ -35,4 +37,4 @@ CI (`.github/workflows/check.yml`) runs `just format` (checking for a clean diff
 - **Never merge pull requests.**
 - **Never edit or rekey secrets** (`secrets/`, `just secret`, `just secrets-rekey`).
 - **Never disable or bypass Git commit signing** (no `--no-gpg-sign` or config overrides). If signing fails, stop and report.
-- **Validate before opening a PR:** run `just format` and `just check-all` (and `just test` when applicable), and state plainly in the PR description and summary what was validated locally and that nothing was deployed or activated.
+- **Validate before opening a PR:** run `just format`, `just unit-test`, and `just check-all` (and `just test` when applicable), and state plainly in the PR description and summary what was validated locally and that nothing was deployed or activated.

@@ -39,6 +39,8 @@ in
     lib.mapAttrs (_: host: host.system) inputs.self.darwinConfigurations
     // lib.mapAttrs (_: node: node.profiles.system.path) inputs.self.deploy.nodes;
 
+  unitTests = lib.mapAttrs (_: path: import path { inherit inputs; }) (discoverModules ../unit-tests);
+
   checks = lib.genAttrs systems (
     system:
     tests.${system}
