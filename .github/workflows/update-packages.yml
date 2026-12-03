@@ -26,7 +26,7 @@ jobs:
       - id: matrix
         run: |
           packages=$(nix eval --json .#apps.x86_64-linux --apply builtins.attrNames \
-            | jq -c 'map(select(startswith("update-") and . != "update-caddy-cloudflare") | ltrimstr("update-"))')
+            | jq -c 'map(select(startswith("update-")) | ltrimstr("update-"))')
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
   update:
@@ -48,14 +48,7 @@ jobs:
       - name: Update package
         env:
           PACKAGE: ${{ matrix.package }}
-        run: |
-          nix run ".#update-$PACKAGE"
-          nix fmt -- --tree-root "$PWD" "packages/$PACKAGE"
-          # Checks only evaluate, so prove the update builds. CUDA builds exceed hosted runners.
-          case "$PACKAGE" in
-            llama-cpp | stable-diffusion-cpp) ;;
-            *) nix build ".#$PACKAGE" --no-link ;;
-          esac
+        run: nix shell --inputs-from . nixpkgs#just --command just update-package "$PACKAGE"
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
@@ -63,4 +56,4 @@ jobs:
           branch: automation/update-${{ matrix.package }}
           commit-message: Update ${{ matrix.package }}
           title: Update ${{ matrix.package }}
-          body: Nightly update of the pinned source and dependency hashes. CI does not build the CUDA packages; build them before deploying.
+          body: Nightly update of the pinned source and dependency hashes. Packages that opt out of CI builds were not built here; build them before deploying.

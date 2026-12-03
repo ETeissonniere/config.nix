@@ -38,6 +38,14 @@ update:
     # The plugin hash depends on the nixpkgs Caddy version.
     {{ nix }} run "{{ flake }}#update-caddy-cloudflare"
 
+# Update one owned package and build it, unless it opts out of CI builds
+update-package name:
+    {{ nix }} run "{{ flake }}#update-{{ name }}"
+    {{ nix }} fmt -- --tree-root "{{ justfile_directory() }}" "{{ justfile_directory() }}/packages/{{ name }}"
+    if [ "$({{ nix }} eval --json "{{ flake }}#{{ name }}.meta.hydraPlatforms" 2>/dev/null)" != "[]" ]; then \
+        {{ nix }} build "{{ flake }}#{{ name }}" --no-link; \
+    fi
+
 # Format Nix files and recipes
 format:
     just --fmt

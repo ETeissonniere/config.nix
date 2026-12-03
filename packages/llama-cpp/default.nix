@@ -34,6 +34,8 @@ in
     ];
     # llama.cpp includes nvml.h and loads the driver's libnvidia-ml at runtime.
     buildInputs = old.buildInputs ++ lib.optional cudaSupport cudaPackages.cuda_nvml_dev;
+    # CUDA builds exceed hosted CI runners.
+    meta = old.meta // lib.optionalAttrs cudaSupport { hydraPlatforms = [ ]; };
 
     passthru = (old.passthru or { }) // {
       updateScript = nix-update-script {
