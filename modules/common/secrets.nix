@@ -8,15 +8,16 @@
   ...
 }:
 let
+  crypto = import ../../lib/crypto.nix;
   isDarwin = options ? environment.darwinConfig;
   readRecipient =
     name:
     let
       recipient = lib.removeSuffix "\n" (builtins.readFile (../../secrets/recipients + "/${name}.pub"));
     in
-    assert lib.assertMsg (
-      lib.hasPrefix "age1pq1" recipient || lib.hasPrefix "age1tagpq1" recipient
-    ) "The ${name} age recipient must be post-quantum.";
+    assert lib.assertMsg (lib.any (
+      prefix: lib.hasPrefix prefix recipient
+    ) crypto.age.recipientPrefixes) "The ${name} age recipient must be post-quantum.";
     recipient;
 in
 {

@@ -1,6 +1,7 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
+  tlsGroups = lib.concatStringsSep ":" (import ../lib/crypto.nix).tls.opensslGroups;
   coredns = import ../hosts/chiba/containers/coredns/configuration.nix;
   # The guest reads proxied hostnames from every host; the test needs none.
   inputs.self = {
@@ -58,6 +59,7 @@ pkgs.testers.runNixOSTest {
     imports = [ ../modules/nixos/encrypted-dns ];
     networking.interfaces.eth1.ipv4.routes = hostRoutes [ resolverAddress ];
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
+    environment.systemPackages = [ pkgs.curlHTTP3 ];
   };
 
   nodes.cloudflare = {
@@ -85,7 +87,7 @@ pkgs.testers.runNixOSTest {
           ssl_certificate ${certificate}/cert.pem;
           ssl_certificate_key ${certificate}/key.pem;
           ssl_protocols TLSv1.3;
-          ssl_ecdh_curve X25519MLKEM768;
+          ssl_ecdh_curve ${tlsGroups};
           proxy_pass 127.0.0.1:5300;
         }
       '';
@@ -117,7 +119,7 @@ pkgs.testers.runNixOSTest {
 
     with subtest("the fake upstream only accepts post-quantum TLS"):
         tls = "openssl s_client -connect 1.1.1.1:853 -servername cloudflare-dns.com -verify_return_error </dev/null"
-        resolver.succeed(f"{tls} -groups X25519MLKEM768")
+        resolver.succeed(f"{tls} -groups ${tlsGroups}")
         resolver.fail(f"{tls} -groups X25519:P-256")
 
     for name in ["public.example", "public.teiss.org"]:
@@ -130,7 +132,22 @@ pkgs.testers.runNixOSTest {
         for name, expected in [("public.example", "203.0.113.7"), ("dns.teiss.org", "${resolverAddress}")]:
             answer = resolver.wait_until_succeeds(f"kdig +short +tls @${resolverAddress} {name} A").strip()
             assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
-        resolver.succeed("openssl s_client -connect ${resolverAddress}:853 -groups X25519MLKEM768 </dev/null")
+        resolver.succeed("openssl s_client -connect ${resolverAddress}:853 -groups ${tlsGroups} </dev/null")
+
+    with subtest("clients can query over DNS-over-HTTPS, including internal names"):
+        resolver.wait_for_open_port(443, "${resolverAddress}")
+        for name, expected in [("public.example", "203.0.113.7"), ("dns.teiss.org", "${resolverAddress}")]:
+            answer = resolver.wait_until_succeeds(f"kdig +short +https=/dns-query +tls-hostname=dns.teiss.org @${resolverAddress} {name} A").strip()
+            assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
+        # From another machine, so the firewall is in the path.
+        h3 = client.succeed(
+            "curl --http3-only -sS -o /dev/null -w '%{http_version} %{http_code}' "
+            "--resolve dns.teiss.org:443:${resolverAddress} "
+            "'https://dns.teiss.org/dns-query?dns=AAABAAABAAAAAAAAA2RucwV0ZWlzcwNvcmcAAAEAAQ'"
+        )
+        assert h3 == "3 200", f"expected an HTTP/3 DoH answer, got {h3!r}"
+        # Loopback skips the firewall, so probe the plain-HTTP backend from another machine.
+        client.fail("timeout 5 bash -c '</dev/tcp/${resolverAddress}/8053'")
 
     def system_lookup(machine, name):
         return machine.succeed(f"getent ahostsv4 {name}").split()[0]
