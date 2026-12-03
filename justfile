@@ -9,11 +9,26 @@ default:
 check target=host:
     {{ nix }} eval "{{ flake }}#configurationPaths.{{ target }}"
 
-# Evaluate all Darwin and NixOS configurations
+# Evaluate all Darwin and NixOS configurations, deploy profiles and tests
 check-all:
-    # Evaluate first so agenix-rekey can register its ciphertext paths in the store.
-    {{ nix }} eval --json "{{ flake }}#configurationPaths"
-    {{ nix }} flake check --no-build --all-systems "{{ flake }}"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # One evaluator per output: holding every configuration at once exhausts CI runners' memory.
+    names() {
+        {{ nix }} eval --raw "{{ flake }}#$1" --apply 'attrs: builtins.concatStringsSep " " (builtins.attrNames attrs)'
+    }
+    # Configurations go first so agenix-rekey can register its ciphertext paths in the store.
+    for host in $(names configurationPaths); do
+        {{ nix }} eval "{{ flake }}#configurationPaths.$host"
+    done
+    for node in $(names deploy.nodes); do
+        {{ nix }} eval "{{ flake }}#deploy.nodes.$node.profiles" --apply 'builtins.mapAttrs (_: profile: profile.path.drvPath)'
+    done
+    for system in $(names checks); do
+        for check in $(names "checks.$system"); do
+            {{ nix }} eval "{{ flake }}#checks.$system.$check.drvPath"
+        done
+    done
 
 # Run discovered VM tests on this platform
 test:
