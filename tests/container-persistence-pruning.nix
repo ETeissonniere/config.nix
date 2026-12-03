@@ -1,10 +1,8 @@
-{ pkgs, ... }:
+{ ... }:
 let
   state = "/var/lib/probe-state";
 in
-pkgs.testers.runNixOSTest {
-  name = "container-persistence-pruning";
-
+{
   nodes.machine = {
     imports = [ ../modules/nixos/container-host ];
     _module.args.inputs = { };
