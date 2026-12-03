@@ -120,9 +120,7 @@ in
             ${pkgs.systemd}/bin/systemd-id128 new > ${stateDirectory}/etc/machine-id
           fi
 
-          # Directories dropped from persistence.directories lose their data. Only paths
-          # recorded by an earlier start are candidates, so anything else kept in the
-          # backing directory is never touched.
+          # Delete only directories recorded by an earlier start, never other data in the backing directory.
           if [ -e ${record} ]; then
             while IFS= read -r directory; do
               [[ $directory == /* ]] || continue

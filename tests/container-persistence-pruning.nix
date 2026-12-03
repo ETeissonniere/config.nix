@@ -9,11 +9,8 @@ pkgs.testers.runNixOSTest {
     imports = [ ../modules/nixos/container-host ];
     _module.args.inputs = { };
     containerHost.network.enable = false;
-    # Guests inherit this from the host.
     services.journald.settings.Journal.SystemMaxUse = "64M";
-    # privateUsers=pick idmaps /nix/store, which works on the read-only store image
-    # but not on the default virtiofs or writable overlay store. Nix cannot register
-    # paths in a read-only store, and nothing here needs it.
+    # privateUsers=pick cannot idmap /nix/store on virtiofs/overlay, and a read-only store image cannot run Nix.
     virtualisation.useNixStoreImage = true;
     nix.enable = false;
 
@@ -27,14 +24,11 @@ pkgs.testers.runNixOSTest {
           "/var/lib/parent"
         ];
       };
-      # Data that stays in use through a plain bind mount after leaving the list.
       bindMounts."/srv/manual".hostPath = "${state}/srv/moved";
-      # The host runs no Nix daemon to share; see above.
       config.nix.enable = false;
     };
 
-    # Specialisations can only add to a list, so the extra directories live here
-    # and switching back to the base system is what removes them.
+    # Specialisations only add to lists, so switching back to the base system removes these directories.
     specialisation.more-directories.configuration.containers.probe.persistence.directories = [
       "/var/lib/dropped"
       "/var/lib/parent/child"
