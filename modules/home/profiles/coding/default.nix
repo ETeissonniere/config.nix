@@ -12,6 +12,7 @@
     ./gh.nix
     ./git.nix
     ./scauth.nix
+    inputs.self.homeModules.ai
     inputs.self.homeModules.sshkey
   ];
 
