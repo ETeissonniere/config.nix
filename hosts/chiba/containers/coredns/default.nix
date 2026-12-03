@@ -81,6 +81,8 @@ in
       # Caddy terminates DNS-over-TLS and DNS-over-HTTPS and hands plain queries to
       # CoreDNS, so port 53 never depends on the certificate. Until one is issued,
       # TLS handshakes just fail.
+      # Apple devices won't auto-discover this (DDR needs a certificate for this private IP,
+      # which no public CA issues), so they keep using plain DNS on port 53 unless given a profile.
       services.caddy = {
         enable = true;
         package = pkgs.callPackage ../../../../packages/caddy-cloudflare { };
