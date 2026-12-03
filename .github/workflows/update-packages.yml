@@ -25,7 +25,6 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - id: matrix
         run: |
-          # The flake workflow refreshes the Caddy plugin hash with nixpkgs.
           packages=$(nix eval --json .#apps.x86_64-linux --apply builtins.attrNames \
             | jq -c 'map(select(startswith("update-") and . != "update-caddy-cloudflare") | ltrimstr("update-"))')
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
