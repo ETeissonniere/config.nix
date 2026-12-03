@@ -3,8 +3,6 @@ let
   storage = config.containers.slopkiddy.persistence.directory;
 in
 {
-  imports = [ ./model-sync.nix ];
-
   containers.slopkiddy = {
     ephemeral = true;
     nvidia.enable = true;
@@ -20,6 +18,7 @@ in
     extraFlags = [
       "--bind-ro=${builtins.dirOf config.age.secrets.webui-environment.path}:/run/secrets:idmap"
     ];
+    # Manually populated SSD storage; model weights never enter the Nix store.
     bindMounts."/models" = {
       hostPath = "${storage}/models";
       isReadOnly = true;
@@ -48,7 +47,14 @@ in
       ];
 
   systemd.tmpfiles.rules = [
-    # Explicit mask keeps these ACLs effective after tmpfiles reapplies 0700.
-    "a+ ${storage} - - - - u:${config.me.username}:--x,u:model-sync:--x,m::--x"
+    # Reach models without granting directory listing access to container state.
+    "a+ ${storage} - - - - u:${config.me.username}:--x"
+    "A+ ${storage}/models - - - - u:${config.me.username}:rwX,d:u:${config.me.username}:rwx"
+    "d ${storage}/models 0755 root root -"
+    "d ${storage}/models/text 0755 root root -"
+    "d ${storage}/models/images 0755 root root -"
+    "d ${storage}/models/images/diffusion_models 0755 root root -"
+    "d ${storage}/models/images/text_encoders 0755 root root -"
+    "d ${storage}/models/images/vae 0755 root root -"
   ];
 }
