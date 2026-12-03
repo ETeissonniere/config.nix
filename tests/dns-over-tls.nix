@@ -17,11 +17,12 @@ let
     prefixLength = 32;
   });
 
-  certificate = pkgs.runCommand "fake-cloudflare-dns-certificate" { } ''
+  # Trusted by every node, so strict DoT can verify both chiba and the fake Cloudflare.
+  certificate = pkgs.runCommand "test-dns-certificate" { } ''
     mkdir $out
     ${lib.getExe pkgs.openssl} req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
-      -keyout $out/key.pem -out $out/cert.pem -days 36500 \
-      -subj /CN=cloudflare-dns.com -addext subjectAltName=DNS:cloudflare-dns.com
+      -keyout $out/key.pem -out $out/cert.pem -days 36500 -subj /CN=cloudflare-dns.com \
+      -addext subjectAltName=DNS:cloudflare-dns.com,DNS:dns.teiss.org
   '';
 in
 pkgs.testers.runNixOSTest {
@@ -31,11 +32,16 @@ pkgs.testers.runNixOSTest {
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
     imports = [ coredns ];
-    # The VM has no secrets and cannot reach Let's Encrypt, so Caddy's internal CA issues instead.
+    # The VM has no secrets and cannot reach Let's Encrypt, so Caddy serves the test certificate.
     services.caddy.environmentFile = lib.mkForce null;
-    services.caddy.settings.apps.tls.automation.policies = lib.mkForce [
-      { issuers = [ { module = "internal"; } ]; }
-    ];
+    services.caddy.settings.apps.tls = lib.mkForce {
+      certificates.load_files = [
+        {
+          certificate = "${certificate}/cert.pem";
+          key = "${certificate}/key.pem";
+        }
+      ];
+    };
     networking.interfaces.eth1.ipv4.routes = hostRoutes upstreams;
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
     environment.systemPackages = [
@@ -43,6 +49,13 @@ pkgs.testers.runNixOSTest {
       pkgs.knot-dns
       pkgs.openssl
     ];
+  };
+
+  # A Caddy host, which resolves through chiba over strict DoT.
+  nodes.client = {
+    imports = [ ../modules/nixos/encrypted-dns ];
+    networking.interfaces.eth1.ipv4.routes = hostRoutes [ resolverAddress ];
+    security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
   };
 
   nodes.cloudflare = {
@@ -117,9 +130,25 @@ pkgs.testers.runNixOSTest {
             assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
         resolver.succeed("openssl s_client -connect ${resolverAddress}:853 -groups X25519MLKEM768 </dev/null")
 
-    with subtest("plain DNS does not depend on the DoT proxy"):
+    def system_lookup(machine, name):
+        return machine.succeed(f"getent ahostsv4 {name}").split()[0]
+
+    with subtest("chiba's own lookups go to Cloudflare over DoT"):
+        answer = system_lookup(resolver, "public.example")
+        assert answer == "203.0.113.7", f"expected the TLS upstream's answer, got {answer!r}"
+
+    with subtest("Caddy hosts resolve through chiba over DoT"):
+        client.wait_for_unit("systemd-resolved.service")
+        for name, expected in [("public.example", "203.0.113.7"), ("dns.teiss.org", "${resolverAddress}")]:
+            answer = system_lookup(client, name)
+            assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
+
+    with subtest("plain DNS does not depend on the DoT proxy, and Caddy hosts fail closed"):
         resolver.succeed("systemctl stop caddy.service")
         answer = resolver.succeed("dig +short @${resolverAddress} public.example A").strip()
         assert answer == "203.0.113.7", f"expected the upstream's answer, got {answer!r}"
+        # Give resolved every chance to downgrade to chiba's still-working plain port 53.
+        client.succeed("resolvectl flush-caches", "resolvectl reset-server-features")
+        client.fail("for i in $(seq 10); do getent ahostsv4 public.example && exit 0; sleep 1; done; exit 1")
   '';
 }

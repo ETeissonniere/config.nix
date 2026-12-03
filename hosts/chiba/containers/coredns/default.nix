@@ -51,9 +51,10 @@ in
           ];
         };
         defaultGateway = "192.168.86.1";
+        # Caddy here needs DNS to get the certificate that chiba's own DoT listener serves.
         nameservers = [
-          "1.1.1.1"
-          "1.0.0.1"
+          "1.1.1.1#cloudflare-dns.com"
+          "1.0.0.1#cloudflare-dns.com"
         ];
         firewall = {
           allowedTCPPorts = [
@@ -68,6 +69,7 @@ in
         settings.Resolve = {
           MulticastDNS = "resolve";
           LLMNR = false;
+          DNSOverTLS = true;
         };
       };
       # Caddy terminates DNS-over-TLS and hands plain queries to CoreDNS, so port 53
