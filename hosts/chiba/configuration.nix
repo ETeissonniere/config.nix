@@ -9,6 +9,7 @@
     ./containers
     ./sd-image.nix
     ./secrets.nix
+    ./time.nix
   ];
 
   nixpkgs.hostPlatform = "aarch64-linux";
@@ -20,9 +21,9 @@
   networking = {
     usePredictableInterfaceNames = false;
     # Keep host resolution independent of the DNS service it runs.
-    nameservers = [
-      "1.1.1.1"
-      "1.0.0.1"
+    nameservers = lib.mkForce [
+      "1.1.1.1#cloudflare-dns.com"
+      "1.0.0.1#cloudflare-dns.com"
     ];
   };
 

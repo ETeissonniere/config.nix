@@ -20,7 +20,8 @@ in
       exclude = [ "/var/lib/nixos" ];
     };
     secrets = [ config.age.secrets.pocket-id-encryption-key ];
-    config = { pkgs, ... }: {
+    config = { inputs, pkgs, ... }: {
+      imports = [ inputs.self.nixosModules.encrypted-dns ];
       networking.firewall.interfaces.pocket-backend.allowedTCPPorts = [ port ];
       services.avahi.settings.server.allow-interfaces = [ "eth0" ];
 
