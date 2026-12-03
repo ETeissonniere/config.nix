@@ -41,7 +41,6 @@ in
           hostBridge = lib.mkIf network.enable (lib.mkDefault "br-lan");
           config = {
             imports = [ ../../common/me.nix ];
-            # Guests trust the same primary user as their host.
             me = lib.mkIf (options ? me) {
               username = lib.mkDefault config.me.username;
               sshKeys = lib.mkDefault config.me.sshKeys;

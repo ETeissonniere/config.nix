@@ -21,8 +21,6 @@ let
       directoriesWith "home-configuration.nix" (directory + "/users")
     );
 
-  # Guests run in their host's native containers but are deployed on their own.
-  # The host declares each guest's shell in containers/<guest>/default.nix.
   discoverGuests = hostDirectory: directoriesWith "configuration.nix" (hostDirectory + "/containers");
 
   guestsModule = hostDirectory: {
@@ -44,7 +42,6 @@ let
     ) (discoverGuests hostDirectory);
   };
 
-  # The host each guest runs on, and therefore deploys through.
   guestHosts = lib.concatMapAttrs (
     hostName: hostDirectory: lib.mapAttrs (_: _: hostName) (discoverGuests hostDirectory)
   ) nixosHosts;
@@ -101,8 +98,6 @@ assert lib.assertMsg (
     }
   ) darwinHosts;
 
-  # Guests are evaluated within their host, which supplies what they share with
-  # it (GPU driver, primary user, journald limits), so only their config is exposed.
   nixosConfigurations =
     hostSystems
     // lib.mapAttrs (guestName: _: { inherit (guestContainer guestName) config; }) guestHosts;

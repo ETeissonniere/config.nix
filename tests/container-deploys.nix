@@ -25,11 +25,9 @@ pkgs.testers.runNixOSTest {
       # The VM boots its kernel directly; host deploys must not install a bootloader.
       boot.loader.grub.enable = false;
       containerHost.network.enable = false;
-      # Guests inherit this from the host.
       services.journald.settings.Journal.SystemMaxUse = "64M";
       virtualisation.memorySize = 2048;
 
-      # Stands in for an agenix secret.
       environment.etc."container-secrets/token" = {
         text = "secret";
         mode = "0400";
@@ -37,9 +35,7 @@ pkgs.testers.runNixOSTest {
 
       containers.probe = {
         separateDeploy = true;
-        # Deploys register profiles, which needs the writable overlay store, and
-        # privateUsers=pick cannot idmap /nix/store on an overlay. The
-        # container-in-place-updates test covers the idmapped binds.
+        # Deploys need the writable overlay store, where privateUsers=pick cannot idmap /nix/store.
         privateUsers = "no";
         persistence = {
           directory = "/persist/probe";
@@ -55,7 +51,6 @@ pkgs.testers.runNixOSTest {
           { pkgs, ... }:
           {
             environment.etc.probe-version.text = lib.mkDefault "guest-v1";
-            # Long-running work that a guest deploy must not interrupt.
             systemd.services.bystander = {
               wantedBy = [ "multi-user.target" ];
               serviceConfig.ExecStart = "${pkgs.coreutils}/bin/sleep infinity";
@@ -64,18 +59,14 @@ pkgs.testers.runNixOSTest {
       };
 
       specialisation = {
-        # The guest as it was declared before it had its own profile, still
-        # carrying the machine-id-commit unit that fails on the persisted ID.
         before-migration.configuration.containers.probe = {
           separateDeploy = lib.mkForce false;
           config.systemd.suppressedSystemUnits = lib.mkForce [ ];
         };
-        # The same guest, run inline as a host still on the old form would.
         inline.configuration.containers.probe.separateDeploy = lib.mkForce false;
         shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath = "/srv";
       };
 
-      # Systems deployed by the test script; nothing here roots them.
       virtualisation.additionalPaths = lib.attrValues config.deployables;
       deployables = {
         guest-v2 = guestVariant { environment.etc.probe-version.text = "guest-v2"; };
@@ -93,7 +84,6 @@ pkgs.testers.runNixOSTest {
             };
           }
         );
-        # A later host revision whose built-in guest system also changed.
         host-v2 = inputs.deploy-rs.lib.${pkgs.stdenv.hostPlatform.system}.activate.nixos (extendModules {
           modules = [
             {
@@ -267,7 +257,7 @@ pkgs.testers.runNixOSTest {
           assert guest_version() == "guest-v2"
 
       with subtest("switching an inline guest to its profile seeds it without a restart"):
-          # Reloading into the old guest fails on that unit, so boot it instead.
+          # Reloading into the old guest fails on machine-id-commit, so boot it instead.
           machine.execute(f"{base}/specialisation/before-migration/bin/switch-to-configuration test")
           machine.succeed("systemctl restart container@probe")
           wait_for_guest()
@@ -275,8 +265,7 @@ pkgs.testers.runNixOSTest {
           assert guest_version() == "guest-v1"
           # Keep the directory: the running container binds it.
           machine.succeed("rm /nix/var/nix/profiles/per-container/probe/system*")
-          # Deploying the guest first is refused, but deploy-rs has no older generation
-          # to roll back to, so the refused one stays and the host would adopt it.
+          # With no older generation to roll back to, the refused deploy stays in the profile.
           assert "deploy the host first" in failing_activation(guest_v3)
           assert deployed_guest() == guest_v3
           assert guest_version() == "guest-v1"

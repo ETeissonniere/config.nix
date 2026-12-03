@@ -11,13 +11,10 @@ let
   machinectl = "${config.systemd.package}/bin/machinectl";
   flock = "${pkgs.util-linux}/bin/flock";
   profileDirectory = name: "/nix/var/nix/profiles/per-container/${name}";
-  # Serialises seeding a missing profile with switching a deployed guest, so
-  # neither acts on a profile the other is halfway through changing.
   lockFile = "/run/container-profiles.lock";
   separatelyDeployed = lib.filterAttrs (_: container: container.separateDeploy) config.containers;
 
-  # Runs on the host as deploy-rs's activation, and again for the previous
-  # generation when deploy-rs rolls back. Failing here makes deploy-rs roll back.
+  # Also runs for the previous generation on rollback; failing here makes deploy-rs roll back.
   activateGuest =
     name: container:
     let
@@ -33,7 +30,6 @@ let
         exit 1
       fi
     ''
-    # The guest's CUDA userspace must match the host's loaded kernel module.
     + lib.optionalString container.nvidia.enable ''
       running_driver=$(cat /sys/module/nvidia/version 2>/dev/null || echo none)
       if [ "$running_driver" != ${driver} ]; then
@@ -66,8 +62,6 @@ in
               type = lib.types.package;
               readOnly = true;
               description = "The guest system wrapped for deploy-rs, which applies it in the running container.";
-              # The container's ExecReload runs switch-to-configuration from the profile
-              # inside the guest; starting an inactive container boots it from there.
               default =
                 inputs.deploy-rs.lib.${pkgs.stdenv.hostPlatform.system}.activate.custom
                   config.config.system.build.toplevel
@@ -75,8 +69,7 @@ in
             };
           };
 
-          # Upstream binds the host's per-container profile directory over the guest's
-          # /nix/var/nix/profiles, so this path resolves to the deployed guest system.
+          # Upstream binds the per-container profiles over the guest's, so this is the guest system.
           config.path = lib.mkIf config.separateDeploy (lib.mkForce "/nix/var/nix/profiles/system");
         }
       )
@@ -84,9 +77,7 @@ in
   };
 
   config = lib.mkIf (config.boot.enableContainers && separatelyDeployed != { }) {
-    # Runs before units are started or reloaded, so a fresh install, a reboot
-    # and the switch from an inline guest all find a system to run. An existing
-    # profile is never touched: host deploys must not downgrade deployed guests.
+    # Never touch an existing profile: host deploys must not downgrade deployed guests.
     system.activationScripts.container-profiles.text = ''
       (
         ${flock} 9
