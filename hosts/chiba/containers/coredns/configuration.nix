@@ -68,6 +68,7 @@ let
   ];
 in
 {
+  imports = [ ./nts-server.nix ];
   networking = {
     interfaces.eth0 = {
       useDHCP = false;
@@ -110,6 +111,11 @@ in
     enable = true;
     package = pkgs.callPackage ../../../../packages/caddy-cloudflare { };
     environmentFile = "/run/secrets/caddy.env";
+    settings.storage = {
+      module = "file_system";
+      # Caddy's default, pinned because chrony reads the certificate from it.
+      root = "/var/lib/caddy/.local/share/caddy";
+    };
     settings.apps = {
       tls = {
         certificates.automate = [ dotName ];
@@ -119,6 +125,8 @@ in
             issuers = [
               {
                 module = "acme";
+                # Also names the storage directory chrony reads the certificate from.
+                ca = "https://acme-v02.api.letsencrypt.org/directory";
                 email = "{env.ACME_EMAIL}";
                 challenges.dns = {
                   provider = {
