@@ -9,7 +9,7 @@ let
   inherit (import ../../../../lib/crypto.nix) tls;
   staticAddress = dns.address;
   inherit (dns) dotName;
-  # Proxied to by Caddy. Do not expose on the LAN; keep it internal only.
+  # Plain-HTTP DoH backend that Caddy proxies to, bound to loopback only.
   dohInternalPort = 8053;
   publicResolvers = ''
     forward . tls://1.1.1.1 tls://1.0.0.1 {
@@ -24,6 +24,34 @@ let
     hostName: system:
     lib.genAttrs (lib.attrNames system.config.services.caddy.virtualHosts) (_: "${hostName}.local")
   ) hostSystems;
+  teissOrgZone = ''
+    hosts {
+      ${staticAddress} ${dotName}
+      fallthrough
+    }
+    ${lib.concatMapAttrsStringSep "\n" (hostname: target: ''
+      rewrite stop {
+        name exact ${hostname} ${target}
+        answer auto
+      }'') proxiedHostnames}
+    rewrite stop {
+      name regex ^(${lib.concatStringsSep "|" nasAliases})[.]teiss[.]org[.]$ gollum.local.
+      answer auto
+    }
+    rewrite stop {
+      name regex ^([a-z0-9-]+)[.]lan[.]teiss[.]org[.]$ {1}.local.
+      answer auto
+    }
+    forward local 127.0.0.53
+    # Names without a local alias still resolve publicly.
+    ${publicResolvers}
+    log
+  '';
+  publicZone = ''
+    ${publicResolvers}
+    cache 30
+    log
+  '';
   nasAliases = [
     "grimmory"
     "shelfmark"
@@ -156,37 +184,25 @@ in
   services.coredns = {
     enable = true;
     config = ''
-      teiss.org https://teiss.org:${toString dohInternalPort} {
+      teiss.org {
         # Leave 127.0.0.53 available for systemd-resolved's mDNS-capable stub.
         bind ${staticAddress} 127.0.0.1
-        hosts {
-          ${staticAddress} ${dotName}
-          fallthrough
-        }
-        ${lib.concatMapAttrsStringSep "\n" (hostname: target: ''
-          rewrite stop {
-            name exact ${hostname} ${target}
-            answer auto
-          }'') proxiedHostnames}
-        rewrite stop {
-          name regex ^(${lib.concatStringsSep "|" nasAliases})[.]teiss[.]org[.]$ gollum.local.
-          answer auto
-        }
-        rewrite stop {
-          name regex ^([a-z0-9-]+)[.]lan[.]teiss[.]org[.]$ {1}.local.
-          answer auto
-        }
-        forward local 127.0.0.53
-        # Names without a local alias still resolve publicly.
-        ${publicResolvers}
-        log
+        ${teissOrgZone}
       }
 
-      . https://.:${toString dohInternalPort} {
+      https://teiss.org:${toString dohInternalPort} {
+        bind 127.0.0.1
+        ${teissOrgZone}
+      }
+
+      . {
         bind ${staticAddress} 127.0.0.1
-        ${publicResolvers}
-        cache 30
-        log
+        ${publicZone}
+      }
+
+      https://.:${toString dohInternalPort} {
+        bind 127.0.0.1
+        ${publicZone}
       }
     '';
   };
