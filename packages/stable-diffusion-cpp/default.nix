@@ -1,140 +1,37 @@
 {
   lib,
   stdenv,
+  stable-diffusion-cpp,
   fetchFromGitHub,
-  cmake,
   nix-update-script,
-  ninja,
-  pkg-config,
-  autoAddDriverRunpath,
-
-  config ? { },
-
-  cudaSupport ? (stdenv.hostPlatform.isx86_64 && stdenv.hostPlatform.isLinux),
-  cudaPackages ? { },
-
-  rocmSupport ? (config.rocmSupport or false),
-  rocmPackages ? { },
-  rocmGpuTargets ? (rocmPackages.clr.localGpuTargets or rocmPackages.clr.gpuTargets or [ ]),
-
-  openclSupport ? false,
-  clblast,
-  vulkanSupport ? false,
-  shaderc,
-  vulkan-headers,
-  vulkan-loader,
-  spirv-tools,
-
-  metalSupport ? stdenv.hostPlatform.isDarwin,
-  apple-sdk,
 }:
-
 let
-  inherit (lib)
-    cmakeBool
-    cmakeFeature
-    optionals
-    ;
-
-  effectiveStdenv = if cudaSupport then cudaPackages.backendStdenv else stdenv;
+  cudaSupport = stdenv.hostPlatform.isx86_64 && stdenv.hostPlatform.isLinux;
 in
-effectiveStdenv.mkDerivation (finalAttrs: {
-  pname = "stable-diffusion-cpp";
-  version = "master-1043-3be2378";
+(stable-diffusion-cpp.override { inherit cudaSupport; }).overrideAttrs (
+  finalAttrs: old: {
+    version = "master-1043-3be2378";
+    src = fetchFromGitHub {
+      owner = "leejet";
+      repo = "stable-diffusion.cpp";
+      tag = finalAttrs.version;
+      hash = "sha256-BoMY5ONn1oxe1xSz1MuSoNmFO+T9xEXnWLMeoAx72XU=";
+      fetchSubmodules = true;
+    };
+    # CUDA builds exceed hosted CI runners.
+    meta = old.meta // lib.optionalAttrs cudaSupport { hydraPlatforms = [ ]; };
 
-  outputs = [
-    "out"
-    "dev"
-  ];
-
-  src = fetchFromGitHub {
-    owner = "leejet";
-    repo = "stable-diffusion.cpp";
-    tag = finalAttrs.version;
-    hash = "sha256-BoMY5ONn1oxe1xSz1MuSoNmFO+T9xEXnWLMeoAx72XU=";
-    fetchSubmodules = true;
-  };
-
-  nativeBuildInputs = [
-    cmake
-    ninja
-    pkg-config
-  ]
-  ++ optionals cudaSupport [
-    (cudaPackages.cuda_nvcc)
-    autoAddDriverRunpath
-  ];
-
-  buildInputs =
-    (optionals cudaSupport (
-      with cudaPackages;
-      [
-        cccl
-        cuda_cudart
-        libcublas
-      ]
-    ))
-    ++ (optionals rocmSupport (
-      with rocmPackages;
-      [
-        clr
-        hipblas
-        rocblas
-      ]
-    ))
-    ++ (optionals vulkanSupport [
-      shaderc
-      vulkan-headers
-      vulkan-loader
-      spirv-tools
-    ])
-    ++ (optionals openclSupport [
-      clblast
-    ])
-    ++ (optionals metalSupport [
-      apple-sdk
-    ]);
-
-  cmakeFlags = [
-    (cmakeBool "SD_BUILD_EXAMPLES" true)
-    (cmakeBool "SD_BUILD_SHARED_LIBS" (!stdenv.hostPlatform.isStatic))
-    (cmakeBool "SD_USE_SYSTEM_GGML" false)
-    (cmakeBool "SD_CUDA" cudaSupport)
-    (cmakeBool "SD_HIPBLAS" rocmSupport)
-    (cmakeBool "SD_VULKAN" vulkanSupport)
-    (cmakeBool "SD_OPENCL" openclSupport)
-    (cmakeBool "SD_METAL" metalSupport)
-    (cmakeBool "SD_FAST_SOFTMAX" false)
-  ]
-  ++ optionals cudaSupport [
-    (cmakeFeature "CMAKE_CUDA_ARCHITECTURES" cudaPackages.flags.cmakeCudaArchitecturesString)
-  ]
-  ++ optionals rocmSupport [
-    (cmakeFeature "CMAKE_HIP_ARCHITECTURES" (builtins.concatStringsSep ";" rocmGpuTargets))
-  ];
-
-  passthru.updateScript = nix-update-script {
-    attrPath = "stable-diffusion-cpp";
-    extraArgs = [
-      "--flake"
-      "--version-regex"
-      "(master-[0-9]+-[0-9a-f]+)"
-    ];
-  };
-
-  meta = {
-    description = "Stable Diffusion inference in pure C/C++";
-    homepage = "https://github.com/leejet/stable-diffusion.cpp";
-    license = lib.licenses.mit;
-    mainProgram = "sd";
-    maintainers = with lib.maintainers; [
-      adriangl
-      jk
-    ];
-    platforms = lib.platforms.unix;
-    badPlatforms = lib.optionals (cudaSupport || openclSupport) lib.platforms.darwin;
-    broken = metalSupport && !stdenv.hostPlatform.isDarwin;
+    passthru = (old.passthru or { }) // {
+      updateScript = nix-update-script {
+        attrPath = "stable-diffusion-cpp";
+        extraArgs = [
+          "--flake"
+          "--override-filename"
+          "packages/stable-diffusion-cpp/default.nix"
+          "--version-regex"
+          "(master-[0-9]+-[0-9a-f]+)"
+        ];
+      };
+    };
   }
-  # CUDA builds exceed hosted CI runners.
-  // lib.optionalAttrs cudaSupport { hydraPlatforms = [ ]; };
-})
+)
