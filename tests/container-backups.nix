@@ -8,10 +8,8 @@ pkgs.testers.runNixOSTest {
       imports = [ ../modules/nixos/container-host ];
       _module.args.inputs = { };
       containerHost.network.enable = false;
-      # Guests inherit this from the host.
       services.journald.settings.Journal.SystemMaxUse = "64M";
-      # privateUsers=pick idmaps /nix/store, which works on the read-only store image
-      # but not on the default virtiofs or writable overlay store.
+      # privateUsers=pick can idmap /nix/store on the read-only store image, not virtiofs or overlay.
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
 

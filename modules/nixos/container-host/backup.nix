@@ -104,7 +104,6 @@ in
             ]
           ) databases;
         backupPrepareCommand = lib.mkIf (databases != [ ]) ''
-          # SQLite reads its own WAL coherently while the application keeps writing.
           set -e
           umask 077
           mkdir -p -- ${lib.escapeShellArg stage}

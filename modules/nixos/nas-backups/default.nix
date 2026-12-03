@@ -48,7 +48,6 @@ let
       }
     )
   ];
-  # Local repositories need no CIFS mount or mount verification.
   jobUsesNas =
     job:
     job.repository != null

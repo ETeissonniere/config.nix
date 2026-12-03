@@ -45,9 +45,7 @@ in
       ];
       stopWhileCopying = false;
       exclude = [
-        # Reproducible ACME certificates.
         "/var/lib/caddy"
-        # Credentials and session keys.
         "${home}/.ssh"
         "${home}/.aws"
         "${home}/.claude/.credentials.json"
@@ -60,7 +58,6 @@ in
         "${home}/.git-credentials"
         "${t3Root}/providers/antigravity/*/antigravity-acp/antigravity-oauth-token"
         "${t3Root}/secrets"
-        # Agent runtime state, caches, worktrees, and downloaded binaries.
         "${home}/.codex/logs_*.sqlite*"
         "${home}/.local/share/claude"
         "${home}/.t3/tools"
@@ -95,7 +92,6 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
         # Projects live on GitHub and the local Gitea mirror.
         "${home}/Developer"
-        # General caches and downloaded toolchains/LSPs.
         "${home}/.cache"
         "${home}/.cargo/advisory-db"
         "${home}/.cargo/git"
