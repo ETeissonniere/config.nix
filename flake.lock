@@ -493,6 +493,23 @@
         "type": "github"
       }
     },
+    "nixpkgs-antigravity": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796048681,
+        "narHash": "sha256-rocxZxzlQrbh5sJLikCOV3Gj4E9+1boRyk7HDXfgp5A=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9e8b9ec557145737972d16b079bafcf9cf0efbdf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9e8b9ec557145737972d16b079bafcf9cf0efbdf",
+        "type": "github"
+      }
+    },
     "nixpkgs-t3code": {
       "flake": false,
       "locked": {
@@ -586,6 +603,7 @@
         "nixos-anywhere": "nixos-anywhere",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs",
+        "nixpkgs-antigravity": "nixpkgs-antigravity",
         "nixpkgs-t3code": "nixpkgs-t3code",
         "preservation": "preservation",
         "scauth": "scauth"

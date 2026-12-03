@@ -7,6 +7,10 @@
       url = "github:iamanaws/nixpkgs/d382a8a0f1252d4bb707bec9b5781881aba75e4d";
       flake = false;
     };
+    nixpkgs-antigravity = {
+      url = "github:NixOS/nixpkgs/9e8b9ec557145737972d16b079bafcf9cf0efbdf";
+      flake = false;
+    };
     fogline = {
       url = "github:ETeissonniere/fogline";
       inputs.nixpkgs.follows = "nixpkgs";
