@@ -68,6 +68,8 @@ in
   deploy.nodes = lib.mapAttrs (hostName: host: {
     hostname = "${hostName}.lan.teiss.org";
     sshUser = host.config.me.username;
+    # Activation waits for in-place guest switches, which may take up to five minutes.
+    activationTimeout = 600;
     profiles.system = {
       # System activation requires sudo; SSH still uses the primary user's account.
       user = "root";
