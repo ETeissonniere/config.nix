@@ -8,6 +8,8 @@ let
   inherit (import ../../../../lib/crypto.nix) tls;
 in
 {
+  imports = [ inputs.self.nixosModules.encrypted-dns ];
+
   options.services.caddy.virtualHosts = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule {

@@ -4,6 +4,7 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "ssh-post-quantum-kex";
+  globalTimeout = 300;
 
   nodes.server = {
     imports = [
