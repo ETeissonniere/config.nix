@@ -12,6 +12,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
@@ -32,4 +33,5 @@ jobs:
       - name: Check all host configurations
         run: just check-all
       - name: Run VM tests
-        run: just test
+        # Limit concurrency so nested-KVM VMs don't contend on the 4-vCPU runner.
+        run: just test --max-jobs 1
