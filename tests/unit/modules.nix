@@ -2,7 +2,7 @@
 let
   lib = inputs.nixpkgs.lib;
   pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
-  dns = import ../lib/dns.nix;
+  dns = import ../../lib/dns.nix;
 in
 {
   testEncryptedDnsAndLanTimeBootstrapContract =

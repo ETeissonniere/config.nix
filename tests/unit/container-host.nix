@@ -56,6 +56,10 @@ let
                 type = lib.types.listOf lib.types.str;
                 default = [ ];
               };
+              bindMounts = lib.mkOption {
+                type = lib.types.attrsOf lib.types.unspecified;
+                default = { };
+              };
               config = lib.mkOption {
                 type = lib.types.deferredModule;
                 default = { };
@@ -74,8 +78,8 @@ let
       specialArgs = { inherit pkgs; };
       modules = [
         containerStub
-        ../modules/nixos/container-host/limits.nix
-        ../modules/nixos/container-host/persistence.nix
+        ../../modules/nixos/container-host/limits.nix
+        ../../modules/nixos/container-host/persistence.nix
         extraModule
       ];
     };

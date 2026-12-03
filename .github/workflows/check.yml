@@ -37,4 +37,4 @@ jobs:
         run: just check-all 2 5120
       - name: Run VM tests
         # Cap concurrency on the 4-vCPU / 16 GB runner; each VM is sized at 512 MiB.
-        run: just test --max-jobs 2
+        run: just vm-test --max-jobs 2

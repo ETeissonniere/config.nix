@@ -2,7 +2,7 @@
 let
   lib = inputs.nixpkgs.lib;
   self = inputs.self;
-  crypto = import ../lib/crypto.nix;
+  crypto = import ../../lib/crypto.nix;
 
   isPqRecipient =
     recipient: lib.any (prefix: lib.hasPrefix prefix recipient) crypto.age.recipientPrefixes;

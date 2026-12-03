@@ -1,9 +1,9 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
-  tlsGroups = lib.concatStringsSep ":" (import ../lib/crypto.nix).tls.opensslGroups;
+  tlsGroups = lib.concatStringsSep ":" (import ../../lib/crypto.nix).tls.opensslGroups;
   coredns =
-    (import ../hosts/chiba/containers/coredns {
+    (import ../../hosts/chiba/containers/coredns {
       inherit lib;
       config = throw "the test only uses the container's own config";
     }).containers.coredns.config;
@@ -52,7 +52,7 @@ in
 
   # A Caddy host, which resolves through chiba over strict DoT.
   nodes.client = {
-    imports = [ ../modules/nixos/encrypted-dns ];
+    imports = [ ../../modules/nixos/encrypted-dns ];
     networking.interfaces.eth1.ipv4.routes = hostRoutes [ resolverAddress ];
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
     environment.systemPackages = [ pkgs.curlHTTP3 ];

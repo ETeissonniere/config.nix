@@ -1,10 +1,10 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
-  dns = import ../lib/dns.nix;
+  dns = import ../../lib/dns.nix;
   timeServer = "162.159.200.1";
   coredns =
-    (import ../hosts/chiba/containers/coredns {
+    (import ../../hosts/chiba/containers/coredns {
       inherit lib;
       config = throw "the test only uses the container's own config";
     }).containers.coredns.config;
@@ -41,7 +41,7 @@ in
 
   # Straylight's time setup, which reaches chiba only.
   nodes.client = {
-    imports = [ ../modules/nixos/lan-time ];
+    imports = [ ../../modules/nixos/lan-time ];
     networking.interfaces.eth1.ipv4.routes = hostRoutes [ dns.address ];
     security.pki.certificateFiles = [
       "${chibaCertificate}/cert.pem"

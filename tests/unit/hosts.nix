@@ -4,7 +4,7 @@ let
   self = inputs.self;
 
   hostDirs = lib.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../hosts)
+    lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../../hosts)
   );
   darwinNames = lib.attrNames self.darwinConfigurations;
   nixosNames = lib.attrNames self.nixosConfigurations;
