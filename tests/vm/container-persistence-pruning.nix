@@ -4,7 +4,7 @@ let
 in
 {
   nodes.machine = {
-    imports = [ ../modules/nixos/container-host ];
+    imports = [ ../../modules/nixos/container-host ];
     _module.args.inputs = { };
     containerHost.network.enable = false;
     services.journald.settings.Journal.SystemMaxUse = "64M";

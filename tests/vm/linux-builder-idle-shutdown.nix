@@ -1,7 +1,7 @@
 { ... }:
 {
   nodes.machine = { ... }: {
-    imports = [ (import ../modules/darwin/linux-builder/guest.nix { idleTimeout = 1; }) ];
+    imports = [ (import ../../modules/darwin/linux-builder/guest.nix { idleTimeout = 1; }) ];
     # Control idle shutdown manually to skip the normal timer and keep the test fast.
     systemd.timers.builder-idle-shutdown.enable = false;
     services.openssh.enable = true;

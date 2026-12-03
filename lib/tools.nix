@@ -30,7 +30,7 @@ let
           (import path { inherit pkgs; })
         ];
       }
-    ) (discoverModules ../tests)
+    ) (discoverModules ../tests/vm)
   );
 
 in
@@ -38,6 +38,8 @@ in
   hostChecks =
     lib.mapAttrs (_: host: host.system) inputs.self.darwinConfigurations
     // lib.mapAttrs (_: node: node.profiles.system.path) inputs.self.deploy.nodes;
+
+  unitTests = lib.mapAttrs (_: path: import path { inherit inputs; }) (discoverModules ../tests/unit);
 
   checks = lib.genAttrs systems (
     system:
