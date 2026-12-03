@@ -1,7 +1,8 @@
+let
+  dns = import ../../../lib/dns.nix;
+in
 {
-  # Send this machine's own lookups to chiba over DNS-over-TLS. Strict mode fails
-  # closed instead of falling back to plaintext.
-  networking.nameservers = [ "192.168.86.51#dns.teiss.org" ];
+  networking.nameservers = [ "${dns.address}#${dns.dotName}" ];
   # The router's DHCP-provided resolver only speaks plain DNS.
   networking.dhcpcd.extraConfig = "nohook resolv.conf";
   services.resolved = {
