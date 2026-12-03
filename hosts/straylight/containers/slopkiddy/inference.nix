@@ -45,6 +45,7 @@ let
         top-p = 1.0
         top-k = 0
         min-p = 0.0
+        flash-attn = on
         cache-type-k = q8_0
         cache-type-v = q8_0
         spec-type = draft-dspark
@@ -70,7 +71,8 @@ in
         contexts = [ 32 ];
       }}
       ${inklingPresets {
-        # Without flash attention, a 128K batch-512 compute buffer outgrows the GPU.
+        # Sized before flash attention, when a 128K batch-512 compute buffer outgrew the GPU;
+        # not yet remeasured with it on.
         slots = 1;
         contexts = [ 128 ];
         settings = "ubatch-size = 128";
