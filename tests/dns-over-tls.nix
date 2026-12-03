@@ -1,8 +1,13 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
-  coredns = (import ../hosts/chiba/containers/coredns { inherit lib; }).containers.coredns.config;
-  resolverAddress = (lib.head coredns.networking.interfaces.eth0.ipv4.addresses).address;
+  coredns =
+    (import ../hosts/chiba/containers/coredns {
+      inherit lib;
+      config = throw "the test only uses the container's own config";
+    }).containers.coredns.config;
+  resolverAddress =
+    (lib.head (coredns { inherit pkgs; }).networking.interfaces.eth0.ipv4.addresses).address;
   upstreams = [
     "1.1.1.1"
     "1.0.0.1"
@@ -25,10 +30,16 @@ pkgs.testers.runNixOSTest {
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
     imports = [ coredns ];
+    # The VM has no secrets and cannot reach Let's Encrypt, so Caddy's internal CA issues instead.
+    services.caddy.environmentFile = lib.mkForce null;
+    services.caddy.settings.apps.tls.automation.policies = lib.mkForce [
+      { issuers = [ { module = "internal"; } ]; }
+    ];
     networking.interfaces.eth1.ipv4.routes = hostRoutes upstreams;
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
     environment.systemPackages = [
       pkgs.dig
+      pkgs.knot-dns
       pkgs.openssl
     ];
   };
@@ -97,5 +108,17 @@ pkgs.testers.runNixOSTest {
         with subtest(f"{name} resolves through post-quantum DNS-over-TLS"):
             answer = resolver.succeed(f"dig +short @127.0.0.1 {name} A").strip()
             assert answer == "203.0.113.7", f"expected the TLS upstream's answer, got {answer!r}"
+
+    with subtest("clients can query over post-quantum DNS-over-TLS"):
+        resolver.wait_for_open_port(853, "${resolverAddress}")
+        for name, expected in [("public.example", "203.0.113.7"), ("dns.teiss.org", "${resolverAddress}")]:
+            answer = resolver.wait_until_succeeds(f"kdig +short +tls @${resolverAddress} {name} A").strip()
+            assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
+        resolver.succeed("openssl s_client -connect ${resolverAddress}:853 -groups X25519MLKEM768 </dev/null")
+
+    with subtest("plain DNS does not depend on the DoT proxy"):
+        resolver.succeed("systemctl stop caddy.service")
+        answer = resolver.succeed("dig +short @${resolverAddress} public.example A").strip()
+        assert answer == "203.0.113.7", f"expected the upstream's answer, got {answer!r}"
   '';
 }
