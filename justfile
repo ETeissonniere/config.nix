@@ -9,11 +9,27 @@ default:
 check target=host:
     {{ nix }} eval "{{ flake }}#configurationPaths.{{ target }}"
 
-# Evaluate all Darwin and NixOS configurations
-check-all:
-    # Evaluate first so agenix-rekey can register its ciphertext paths in the store.
-    {{ nix }} eval --json "{{ flake }}#configurationPaths"
-    {{ nix }} flake check --no-build --all-systems "{{ flake }}"
+# Evaluate the system every host deploys; `just test` covers the VM tests
+check-all workers=num_cpus() worker_memory="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tools() {
+        {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-eval-jobs nixpkgs#jq --command "$@"
+    }
+    worker_memory={{ worker_memory }}
+    if [ -z "$worker_memory" ]; then
+        if [ -r /proc/meminfo ]; then
+            ram=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
+        else
+            ram=$(($(sysctl -n hw.memsize) / 1048576))
+        fi
+        worker_memory=$((ram * 3 / 4 / {{ workers }}))
+    fi
+    results=$(tools nix-eval-jobs --flake "{{ flake }}#hostChecks" --option eval-cache false \
+        --workers {{ workers }} --max-memory-size "$worker_memory" \
+        | tools jq -r '"\(.attr): \(.error // "ok")"' | tee /dev/stderr)
+    # nix-eval-jobs reports evaluation errors in its output and still exits 0.
+    ! grep -qv ': ok$' <<< "$results"
 
 # Run discovered VM tests on this platform
 test *args:
@@ -37,6 +53,14 @@ update:
 
     # The plugin hash depends on the nixpkgs Caddy version.
     {{ nix }} run "{{ flake }}#update-caddy-cloudflare"
+
+# Update one owned package and build it, unless it opts out of CI builds
+update-package name:
+    {{ nix }} run "{{ flake }}#update-{{ name }}"
+    {{ nix }} fmt -- --tree-root "{{ justfile_directory() }}" "{{ justfile_directory() }}/packages/{{ name }}"
+    if [ "$({{ nix }} eval --json "{{ flake }}#{{ name }}.meta.hydraPlatforms" 2>/dev/null)" != "[]" ]; then \
+        {{ nix }} build "{{ flake }}#{{ name }}" --no-link; \
+    fi
 
 # Format Nix files and recipes
 format:

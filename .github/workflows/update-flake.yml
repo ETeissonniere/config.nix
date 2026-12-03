@@ -21,15 +21,15 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Update inputs and Caddy hash
+      - name: Update inputs
         run: nix shell --inputs-from . nixpkgs#just --command just update
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
           add-paths: |
             flake.lock
-            packages/caddy-cloudflare/default.nix
+            packages/
           branch: automation/update-flake
-          commit-message: Update all flake inputs and the Caddy plugin hash
-          title: Update all flake inputs and the Caddy plugin hash
-          body: Update nixpkgs and nixos-hardware together so chiba's kernel remains compatible.
+          commit-message: Update flake inputs
+          title: Update flake inputs
+          body: Update every input together, along with the package hashes that depend on them.

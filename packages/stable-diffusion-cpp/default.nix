@@ -134,5 +134,7 @@ effectiveStdenv.mkDerivation (finalAttrs: {
     platforms = lib.platforms.unix;
     badPlatforms = lib.optionals (cudaSupport || openclSupport) lib.platforms.darwin;
     broken = metalSupport && !stdenv.hostPlatform.isDarwin;
-  };
+  }
+  # CUDA builds exceed hosted CI runners.
+  // lib.optionalAttrs cudaSupport { hydraPlatforms = [ ]; };
 })
