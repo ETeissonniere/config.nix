@@ -8,15 +8,11 @@ pkgs.testers.runNixOSTest {
       imports = [ ../modules/nixos/container-host ];
       _module.args.inputs = { };
       containerHost.network.enable = false;
-      # Guests inherit this from the host.
       services.journald.settings.Journal.SystemMaxUse = "64M";
-      # privateUsers=pick idmaps /nix/store, which works on the read-only store image
-      # but not on the default virtiofs or writable overlay store. Nix cannot register
-      # paths in a read-only store, and nothing here needs it.
+      # privateUsers=pick cannot idmap /nix/store on virtiofs/overlay, and a read-only store image cannot run Nix.
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
 
-      # Stands in for an agenix secret: a host file whose source changes with its contents.
       environment.etc."container-secrets/token" = {
         text = lib.mkDefault "secret-v1";
         mode = "0400";
@@ -33,10 +29,8 @@ pkgs.testers.runNixOSTest {
         config =
           { pkgs, ... }:
           {
-            # The host runs no Nix daemon to share; see above.
             nix.enable = false;
             environment.etc.probe-version.text = lib.mkDefault "guest-v1";
-            # Long-running work that a guest-only change must not interrupt.
             systemd.services.bystander = {
               wantedBy = [ "multi-user.target" ];
               serviceConfig.ExecStart = "${pkgs.coreutils}/bin/sleep infinity";

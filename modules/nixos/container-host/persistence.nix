@@ -62,8 +62,7 @@ in
               lib.mkMerge [
                 (import ../tmp-on-disk)
                 {
-                  # The machine ID is already persisted; committing it fails on the
-                  # bind mount, and the failed unit fails every in-place switch.
+                  # The persisted machine ID is bind-mounted; committing it fails every in-place switch.
                   systemd.suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
                 }
               ]

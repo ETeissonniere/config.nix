@@ -34,8 +34,8 @@ check-all workers=num_cpus() worker_memory="":
     ! grep -qv ': ok$' <<< "$results"
 
 # Run discovered VM tests on this platform
-test:
-    {{ nix }} build "{{ flake }}#tests" --no-link -L
+test *args:
+    {{ nix }} build "{{ flake }}#tests" --no-link -L {{ args }}
 
 # Build the deployment closure without activating (NixOS), or the Darwin system
 build target=host:
