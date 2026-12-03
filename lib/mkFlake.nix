@@ -22,11 +22,9 @@ in
     _: prev:
     lib.mapAttrs (
       name: path:
+      # A package that overrides its nixpkgs namesake receives the original.
       prev.callPackage path (
-        lib.optionalAttrs (lib.elem name [
-          "llama-cpp"
-          "stable-diffusion-cpp"
-        ]) { ${name} = prev.${name}; }
+        lib.optionalAttrs (lib.functionArgs (import path) ? ${name}) { ${name} = prev.${name}; }
       )
     ) (discoverModules ../packages)
     // {
