@@ -1,5 +1,11 @@
-{ config, pkgs, ... }:
 {
+  config,
+  inputs,
+  pkgs,
+  ...
+}:
+{
+  imports = [ inputs.self.nixosModules.encrypted-dns ];
   networking.firewall.interfaces.pocket-backend.allowedTCPPorts = [
     config.services.pocket-id.settings.PORT
   ];

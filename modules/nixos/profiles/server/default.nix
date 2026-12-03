@@ -8,6 +8,7 @@
 }:
 {
   imports = [
+    inputs.self.nixosModules.encrypted-dns
     inputs.self.nixosModules.ssh-server
   ];
 

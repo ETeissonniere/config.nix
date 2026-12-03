@@ -5,6 +5,9 @@
   lib,
   ...
 }:
+let
+  inherit (import ../../../../lib/crypto.nix) ssh;
+in
 {
   imports = [
     inputs.nix-homebrew.darwinModules.nix-homebrew
@@ -21,6 +24,11 @@
   };
 
   services.openssh.hostKeys = [ ];
+
+  # Apple's 100-macos.conf puts ecdh-sha2-nistp256 first, and ssh keeps the first KexAlgorithms it reads.
+  environment.etc."ssh/ssh_config.d/000-crypto.conf".text = ''
+    KexAlgorithms ^${lib.concatStringsSep "," ssh.kexAlgorithms}
+  '';
 
   networking.applicationFirewall = {
     enable = true;
