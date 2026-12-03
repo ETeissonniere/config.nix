@@ -5,30 +5,38 @@
   ...
 }:
 let
-  models = import ./models.nix;
-  path = file: "/models/${file.path}";
   modelPresets =
     name:
-    { files, ... }@model:
+    {
+      directory,
+      model,
+      mmproj ? null,
+      draft ? null,
+      settings ? "",
+      presets ? [
+        { context = 32; }
+        { context = 128; }
+      ],
+    }:
+    let
+      file = fileName: "/models/text/${directory}/${fileName}";
+    in
     lib.concatMapStringsSep "\n" (
       {
+        context,
         slots ? 2,
-        contexts ? [
-          32
-          128
-        ],
-        settings ? "",
-      }:
-      lib.concatMapStringsSep "\n" (context: ''
+        ...
+      }@preset:
+      ''
         [${name}-${toString context}K]
-        model = ${path files.model}
-        ${lib.optionalString (files ? mmproj) "mmproj = ${path files.mmproj}"}
-        ${lib.optionalString (files ? draft) "spec-draft-model = ${path files.draft}"}
+        model = ${file model}
+        ${lib.optionalString (mmproj != null) "mmproj = ${file mmproj}"}
+        ${lib.optionalString (draft != null) "spec-draft-model = ${file draft}"}
         parallel = ${toString slots}
         ctx-size = ${toString (context * 1024 * slots)}
-        ${model.settings or ""}${settings}
-      '') contexts
-    ) (model.presets or [ { } ]);
+        ${settings}${preset.settings or ""}
+      ''
+    ) presets;
 in
 {
   # Inkling 2 Mini needs ggml-org/llama.cpp#32694, #32704, and #32218 (DSpark drafter),
@@ -66,7 +74,7 @@ in
     models-preset = pkgs.writeText "slopkiddy-models.ini" ''
       version = 1
 
-      ${lib.concatStringsSep "\n" (lib.mapAttrsToList modelPresets models.text)}
+      ${lib.concatStringsSep "\n" (lib.mapAttrsToList modelPresets (import ./models.nix))}
     '';
     models-max = 1;
     jinja = true;
@@ -110,9 +118,9 @@ in
   services.stable-diffusion-cpp.settings = {
     listen-ip = "127.0.0.1";
     listen-port = 8189;
-    diffusion-model = path models.images.diffusion-model;
-    vae = path models.images.vae;
-    llm = path models.images.llm;
+    diffusion-model = "/models/images/diffusion_models/qwen-image-2.1-turbo.safetensors";
+    vae = "/models/images/vae/qwen_image_2.1_vae_bf16.safetensors";
+    llm = "/models/images/text_encoders/qwen-image-2.1-turbo-text.safetensors";
     sigmas = "qwen-image-2.1-turbo";
     steps = 8;
     cfg-scale = "1.0";
