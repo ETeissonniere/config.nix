@@ -20,7 +20,6 @@ in
     extraFlags = [
       "--bind-ro=${builtins.dirOf config.age.secrets.webui-environment.path}:/run/secrets:idmap"
     ];
-    # Synced by model-sync.nix; model weights never enter the Nix store.
     bindMounts."/models" = {
       hostPath = "${storage}/models";
       isReadOnly = true;
@@ -49,8 +48,7 @@ in
       ];
 
   systemd.tmpfiles.rules = [
-    # Reach models without granting directory listing access to container state. The explicit
-    # mask keeps these entries effective after tmpfiles reapplies the directory's 0700 mode.
+    # Explicit mask keeps these ACLs effective after tmpfiles reapplies 0700.
     "a+ ${storage} - - - - u:${config.me.username}:--x,u:model-sync:--x,m::--x"
   ];
 }

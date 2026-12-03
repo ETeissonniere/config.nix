@@ -1,9 +1,3 @@
-# Model weights live on the data SSD, outside the Nix store. inference.nix builds the llama.cpp
-# presets and stable-diffusion.cpp paths from these declarations, and model-sync.nix syncs the files.
-#
-# A file is { name; from ? name; sha256 ? null; }: name is its path on disk and from its path in
-# the Hugging Face repository, downloaded at the pinned revision and checked against sha256.
-# A file without sha256 has no confirmed source: the sync keeps it as is and never downloads it.
 let
   withPaths =
     directory: source:
@@ -18,8 +12,6 @@ let
     );
 in
 {
-  # Each attribute is a preset name prefix, with the model, optional mmproj and draft files.
-  # Presets default to two slots of 32K and 128K context per slot.
   text =
     builtins.mapAttrs
       (
@@ -37,7 +29,6 @@ in
           };
           directory = "Inkling-2-Mini-UD-Q4_K_XL";
           files = {
-            # Unsloth's Mainline_Support layout, renamed from .gguf_file to .gguf.
             model = {
               name = "Inkling-2-Mini-UD-Q4_K_XL.gguf";
               from = "Mainline_Support/Inkling-2-Mini-UD-Q4_K_XL.gguf_file";
@@ -47,8 +38,6 @@ in
               name = "mmproj-F16.gguf";
               sha256 = "3bff75ffeb2d6e0371ba7bd42e30d26a7d98aea681fa44b03b5a20891cfa2c5f";
             };
-            # Unconfirmed: the merged llama.cpp DSpark reads Mainline_Support/dspark-Inkling-2-Mini-Q8_0.gguf_file
-            # (sha256 3da00cf7…), but the 402 MB older drafter (sha256 2ec78510…) may still be on disk.
             draft.name = "dspark-Inkling-2-Mini-Q8_0.gguf";
           };
           settings = ''
@@ -94,8 +83,6 @@ in
             };
           };
         };
-        # Unconfirmed: orcarouter/Qwen3.8-27B-Uncensored-GGUF has this model file, but it is gated and
-        # names its projector mmproj-Qwen3.8-27B-Uncensored-f16.gguf.
         "Qwen3.8-27B-Q3" = {
           directory = "Qwen3.8-27B-Uncensored-Q3_K_M";
           files = {
@@ -105,11 +92,8 @@ in
         };
       };
 
-  # Named after the stable-diffusion.cpp settings that use them.
   images = withPaths "images" { } {
-    # Unconfirmed: no public repository has a file with this name.
     diffusion-model.name = "diffusion_models/qwen-image-2.1-turbo.safetensors";
-    # Unconfirmed: no public repository has a file with this name.
     llm.name = "text_encoders/qwen-image-2.1-turbo-text.safetensors";
     vae = {
       repo = "Comfy-Org/Qwen-Image-2.1";

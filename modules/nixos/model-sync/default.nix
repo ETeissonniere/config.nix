@@ -6,7 +6,6 @@
 }:
 let
   cfg = config.services.model-sync;
-  # Relative, without empty, '.' or '..' components, and never hidden: downloads use dot-prefixed names.
   relativePath = lib.types.strMatching "([^/.][^/]*/)*[^/.][^/]*";
   manifest = pkgs.writeText "model-sync.json" (
     builtins.toJSON { inherit (cfg) directory files prune; }
@@ -14,14 +13,12 @@ let
   script = pkgs.writers.writePython3 "model-sync" { flakeIgnore = [ "E501" ]; } (
     builtins.replaceStrings [ "@curl@" ] [ (lib.getExe pkgs.curl) ] (builtins.readFile ./model-sync.py)
   );
-  # Wraps the manifest so `model-sync --dry-run` previews the next sync.
   package = pkgs.writeShellScriptBin "model-sync" ''exec ${script} ${manifest} "$@"'';
 in
 {
   options.services.model-sync = {
     enable = lib.mkEnableOption "syncing a directory of large model files from pinned URLs";
     directory = lib.mkOption {
-      # Canonical and absolute: pruning must not walk a different directory than the one declared.
       type = lib.types.strMatching "(/[^/.][^/]*)+";
       description = "Directory whose contents the sync manages.";
     };
@@ -74,8 +71,7 @@ in
 
     systemd.tmpfiles.rules = [
       "d ${cfg.directory} 0755 model-sync model-sync -"
-      # Adopt files placed by hand so the sync can verify, replace and prune them, and make
-      # hand-placed private files readable to the guest and the owner; "~" keeps 0644 files 0644.
+      # Adopt hand-placed files for sync and make private ones readable; ~ keeps 0644 files 0644.
       "Z ${cfg.directory} ~0755 model-sync model-sync -"
     ];
 
@@ -83,24 +79,19 @@ in
 
     systemd.services.model-sync = {
       description = "Sync ${cfg.directory} with its declared model files";
-      # Not oneshot: activation would wait for multi-gigabyte downloads. Every switch restarts
-      # multi-user.target, which reruns this service, so new declarations sync on deploy.
+      # Not oneshot so activation never waits for multi-GB downloads; switches rerun multi-user.target.
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
-      # Retry downloads that failed while offline.
       startAt = "daily";
-      # Never fill the directory's mount point if its file system is missing.
       unitConfig.RequiresMountsFor = [ cfg.directory ];
       serviceConfig = {
         Type = "exec";
-        # An incomplete sync is logged and retried; failing the unit would fail the deploy that
-        # started it, and deploy-rs would roll back unrelated changes.
+        # Failing the unit would make deploy-rs roll back unrelated changes on incomplete syncs.
         SuccessExitStatus = 75;
         ExecStart = lib.getExe package;
         User = "model-sync";
         Group = "model-sync";
-        # Served files must stay readable to other users, such as a container's services.
         UMask = "0022";
         ReadWritePaths = [ cfg.directory ];
         ProtectSystem = "strict";

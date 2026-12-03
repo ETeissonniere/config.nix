@@ -13,7 +13,6 @@ pkgs.testers.runNixOSTest {
 
     services.model-sync = {
       enable = true;
-      # Like the real host: model files below a private directory that only grants traversal.
       directory = "/state/models";
       files = {
         "text/model/model.gguf" = {
@@ -27,17 +26,14 @@ pkgs.testers.runNixOSTest {
         "text/kept/kept.gguf" = { };
       };
     };
-    # Switching to this is a deploy that enables pruning.
     specialisation.prune.configuration.services.model-sync.prune = true;
 
     users.users.owner.isNormalUser = true;
     systemd.tmpfiles.rules = [
       "d /state 0700 root root -"
-      # Without an explicit mask, rerunning tmpfiles leaves the 0700 mode masking these entries.
       "a+ /state - - - - u:owner:--x,u:model-sync:--x,m::--x"
     ];
 
-    # Serves /srv/hub with Range support; /srv/mode makes it fail like a broken or flaky hub.
     systemd.services.stub-hub.script = ''
       exec ${pkgs.python3.interpreter} ${pkgs.writeText "stub-hub.py" ''
         import http.server
@@ -114,7 +110,6 @@ pkgs.testers.runNixOSTest {
     machine.succeed("mkdir -p /srv/hub && printf ok > /srv/mode")
     write("/srv/hub/model.gguf", "${model}")
     write("/srv/hub/vae.safetensors", "${vae}")
-    # Files left by manual management: owned by another user, one declared but outdated.
     write(kept, "kept by hand")
     write(old, "no longer declared")
     write(vae, "stale vae")
@@ -159,7 +154,6 @@ pkgs.testers.runNixOSTest {
 
     with subtest("without pruning, missing files are fetched and nothing is deleted or replaced"):
         machine.succeed("printf ok > /srv/mode")
-        # Still incomplete: the outdated file is reported, not replaced.
         sync(incomplete)
         machine.succeed(f"test \"$(su -l owner -c 'cat {model}')\" = '${model}'")
         assert_untouched()
@@ -192,7 +186,6 @@ pkgs.testers.runNixOSTest {
         machine.succeed(f"test \"$(cat {model})\" = 'stale model' && test \"$(cat {vae})\" = 'stale vae'")
         machine.succeed("mv /srv/vae /srv/hub/vae.safetensors")
         sync("0")
-        # The replacement verified by the incomplete run is published without downloading it again.
         assert f"downloading {model}" not in last_sync_log()
         machine.succeed(f"test \"$(cat {model})\" = '${model}' && test \"$(cat {vae})\" = '${vae}'")
         machine.fail(f"find {root} -name '*.part' | grep .")
@@ -210,7 +203,6 @@ pkgs.testers.runNixOSTest {
         sync(incomplete)
         machine.succeed(f"test -f {old}")
         machine.succeed(f"mv /root/kept {kept}")
-        # Left by root after tmpfiles last adopted the directory, so the sync cannot delete it.
         sync(incomplete)
         machine.succeed(f"test -f {old}")
         machine.succeed("systemd-tmpfiles --create")

@@ -19,7 +19,6 @@ import sys
 from pathlib import Path
 
 CURL = "@curl@"
-# Caches "<sha256> <size> <mtime_ns>" so unchanged files are hashed only once.
 VERIFIED_XATTR = "user.model-sync.verified"
 # curl exit codes after which a partial download cannot be resumed.
 UNRESUMABLE = {22, 33}
@@ -77,7 +76,6 @@ def has_content(path, sha256, remember):
 
 
 def partial_path(path, sha256):
-    # Same directory as the target, so the final rename is atomic.
     return path.with_name(f".{path.name}.{sha256[:16]}.part")
 
 
@@ -108,8 +106,6 @@ def undeclared_entries(root, declared):
         for name in sorted(subdirectories):
             if relative / name not in declared_directories:
                 found.append(relative / name)
-        # os.walk lists symlinks to directories as subdirectories without entering them. Other
-        # file systems mounted on declared directories are left alone.
         subdirectories[:] = [
             name for name in subdirectories
             if relative / name in declared_directories and os.lstat(Path(directory, name)).st_dev == device
@@ -180,7 +176,6 @@ def sync(root, files, prune, dry_run):
             missing.append(relative)
         elif not has_content(path, source["sha256"], remember=not dry_run):
             differing.append(relative)
-    # Partial downloads of declared files are resumed, not pruned.
     partials = [partial_path(Path(relative), source["sha256"]) for relative, source in files.items() if source["sha256"]]
     undeclared = undeclared_entries(root, set(files) | {str(path) for path in partials})
 
@@ -201,7 +196,6 @@ def sync(root, files, prune, dry_run):
     to_fetch = missing + (differing if prune else [])
     fetched = [relative for relative in to_fetch if fetch(root / relative, files[relative]["url"], files[relative]["sha256"])]
     complete = len(fetched) == len(to_fetch) and not (absent_kept or unsafe)
-    # An incomplete sync only adds files: replacing a served file waits until everything is in place.
     for relative in fetched if complete else [relative for relative in fetched if relative in missing]:
         path = root / relative
         partial_path(path, files[relative]["sha256"]).replace(path)
@@ -234,7 +228,6 @@ def main():
     root = Path(manifest["directory"])
     try:
         if not dry_run:
-            # Held until exit so a manual run cannot share partial files with the unit or prune its work.
             lock = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -243,7 +236,6 @@ def main():
                 return INCOMPLETE
         return sync(root, manifest["files"], manifest["prune"], dry_run)
     except OSError as error:
-        # Ordinary filesystem errors must not fail the deploy that started the sync.
         log(f"sync stopped: {error}")
         return INCOMPLETE
 
