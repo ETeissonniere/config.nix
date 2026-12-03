@@ -35,7 +35,10 @@ in
             directories = lib.mkOption {
               type = lib.types.listOf persistencePathType;
               default = [ ];
-              description = "Absolute container directories to preserve beneath the backing directory.";
+              description = ''
+                Absolute container directories to preserve beneath the backing directory.
+                Removing an entry deletes its data the next time the container starts.
+              '';
             };
           };
 
@@ -96,6 +99,17 @@ in
       name: container:
       let
         stateDirectory = container.persistence.directory;
+        record = "${stateDirectory}/.persisted-directories";
+        # Host paths still handed to the guest; a dropped directory overlapping one is left alone.
+        inUse =
+          container.persistence.directories
+          ++ [ "/etc/machine-id" ]
+          ++ lib.concatMap (
+            mount:
+            lib.optional (lib.hasPrefix "${stateDirectory}/" (toString mount.hostPath)) (
+              lib.removePrefix stateDirectory mount.hostPath
+            )
+          ) (builtins.attrValues container.bindMounts);
       in
       lib.nameValuePair "container@${name}" {
         unitConfig.RequiresMountsFor = [ stateDirectory ];
@@ -104,6 +118,21 @@ in
           if [ ! -s ${stateDirectory}/etc/machine-id ]; then
             ${pkgs.systemd}/bin/systemd-id128 new > ${stateDirectory}/etc/machine-id
           fi
+
+          # Delete only directories recorded by an earlier start, never other data in the backing directory.
+          if [ -e ${record} ]; then
+            while IFS= read -r directory; do
+              [[ $directory == /* ]] || continue
+              for kept in ${lib.escapeShellArgs inUse}; do
+                if [[ $kept/ == "$directory"/* || $directory/ == "$kept"/* ]]; then
+                  continue 2
+                fi
+              done
+              echo "Deleting ${stateDirectory}$directory: no longer persisted"
+              ${pkgs.coreutils}/bin/rm -rf --one-file-system -- "${stateDirectory}$directory"
+            done < ${record}
+          fi
+          printf '%s\n' ${lib.escapeShellArgs container.persistence.directories} > ${record}
         '';
       }
     ) containersWithPersistence;
