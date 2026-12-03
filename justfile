@@ -16,8 +16,6 @@ check-all workers=num_cpus() worker_memory="":
     tools() {
         {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-eval-jobs nixpkgs#jq --command "$@"
     }
-    # A single evaluator holding every host exhausts memory, so workers take one check
-    # at a time and restart once past their share. By default they share 3/4 of the RAM.
     worker_memory={{ worker_memory }}
     if [ -z "$worker_memory" ]; then
         if [ -r /proc/meminfo ]; then

@@ -22,8 +22,6 @@ let
 
 in
 {
-  # Each host is one check: the system its deploy activates, which covers its
-  # configuration and deploy profile in a single evaluation.
   checks = lib.genAttrs systems (
     system:
     tests.${system}
