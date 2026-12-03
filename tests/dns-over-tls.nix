@@ -140,8 +140,9 @@ pkgs.testers.runNixOSTest {
             "'https://dns.teiss.org/dns-query?dns=AAABAAABAAAAAAAAA2RucwV0ZWlzcwNvcmcAAAEAAQ'"
         )
         assert h3 == "3 200", f"expected an HTTP/3 DoH answer, got {h3!r}"
-        # Loopback skips the firewall, so probe the plain-HTTP backend from another machine.
-        client.fail("timeout 5 bash -c '</dev/tcp/${resolverAddress}/8053'")
+        # Probe from the resolver itself, so the firewall cannot hide a LAN listener.
+        resolver.succeed("bash -c '</dev/tcp/127.0.0.1/8053'")
+        resolver.fail("bash -c '</dev/tcp/${resolverAddress}/8053'")
 
     def system_lookup(machine, name):
         return machine.succeed(f"getent ahostsv4 {name}").split()[0]
