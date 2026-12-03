@@ -4,7 +4,7 @@ let
   staticAddress = dns.address;
   inherit (dns) dotName;
   # CoreDNS serves DNS-over-HTTPS without TLS here for Caddy; the firewall keeps it off the LAN.
-  dohBackendPort = 8053;
+  dohInternalPort = 8053;
   publicResolvers = ''
     forward . tls://1.1.1.1 tls://1.0.0.1 {
       tls_servername cloudflare-dns.com
@@ -64,7 +64,11 @@ in
             443
             853
           ];
-          allowedUDPPorts = [ 53 ];
+          allowedUDPPorts = [
+            53
+            # DNS-over-HTTPS over HTTP/3.
+            443
+          ];
         };
       };
       services.resolved = {
@@ -110,11 +114,6 @@ in
           };
           http.servers.doh = {
             listen = [ "${staticAddress}:443" ];
-            # HTTP/3 would also need UDP 443.
-            protocols = [
-              "h1"
-              "h2"
-            ];
             automatic_https.disable_redirects = true;
             routes = [
               {
@@ -127,7 +126,7 @@ in
                 handle = [
                   {
                     handler = "reverse_proxy";
-                    upstreams = [ { dial = "127.0.0.1:${toString dohBackendPort}"; } ];
+                    upstreams = [ { dial = "127.0.0.1:${toString dohInternalPort}"; } ];
                   }
                 ];
               }
@@ -160,7 +159,7 @@ in
       services.coredns = {
         enable = true;
         config = ''
-          teiss.org https://teiss.org:${toString dohBackendPort} {
+          teiss.org https://teiss.org:${toString dohInternalPort} {
             # Leave 127.0.0.53 available for systemd-resolved's mDNS-capable stub.
             bind ${staticAddress} 127.0.0.1
             hosts {
@@ -193,7 +192,7 @@ in
             log
           }
 
-          . https://.:${toString dohBackendPort} {
+          . https://.:${toString dohInternalPort} {
             bind ${staticAddress} 127.0.0.1
             ${publicResolvers}
             cache 30

@@ -56,6 +56,7 @@ pkgs.testers.runNixOSTest {
     imports = [ ../modules/nixos/encrypted-dns ];
     networking.interfaces.eth1.ipv4.routes = hostRoutes [ resolverAddress ];
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
+    environment.systemPackages = [ pkgs.curlHTTP3 ];
   };
 
   nodes.cloudflare = {
@@ -135,6 +136,13 @@ pkgs.testers.runNixOSTest {
         for name, expected in [("public.example", "203.0.113.7"), ("dns.teiss.org", "${resolverAddress}")]:
             answer = resolver.wait_until_succeeds(f"kdig +short +https=/dns-query +tls-hostname=dns.teiss.org @${resolverAddress} {name} A").strip()
             assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
+        # From another machine, so the firewall is in the path.
+        h3 = client.succeed(
+            "curl --http3-only -sS -o /dev/null -w '%{http_version} %{http_code}' "
+            "--resolve dns.teiss.org:443:${resolverAddress} "
+            "'https://dns.teiss.org/dns-query?dns=AAABAAABAAAAAAAAA2RucwV0ZWlzcwNvcmcAAAEAAQ'"
+        )
+        assert h3 == "3 200", f"expected an HTTP/3 DoH answer, got {h3!r}"
         # Loopback skips the firewall, so probe the plain-HTTP backend from another machine.
         client.fail("timeout 5 bash -c '</dev/tcp/${resolverAddress}/8053'")
 
