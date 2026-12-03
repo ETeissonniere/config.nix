@@ -26,16 +26,15 @@ let
 
 in
 {
+  hostChecks =
+    lib.mapAttrs (_: host: host.system) inputs.self.darwinConfigurations
+    // lib.mapAttrs (_: node: node.profiles.system.path) inputs.self.deploy.nodes;
+
   checks = lib.genAttrs systems (
     system:
     tests.${system}
-    // lib.filterAttrs (_: check: check.system == system) (
-      lib.mapAttrs' (
-        name: host: lib.nameValuePair "host-${name}" host.system
-      ) inputs.self.darwinConfigurations
-      // lib.mapAttrs' (
-        name: node: lib.nameValuePair "host-${name}" node.profiles.system.path
-      ) inputs.self.deploy.nodes
+    // lib.mapAttrs' (name: lib.nameValuePair "host-${name}") (
+      lib.filterAttrs (_: check: check.system == system) inputs.self.hostChecks
     )
   );
 
