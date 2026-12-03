@@ -22,9 +22,17 @@ let
 
 in
 {
-  checks = lib.mapAttrs (
-    system: systemTests: systemTests // inputs.deploy-rs.lib.${system}.deployChecks inputs.self.deploy
-  ) tests;
+  hostChecks =
+    lib.mapAttrs (_: host: host.system) inputs.self.darwinConfigurations
+    // lib.mapAttrs (_: node: node.profiles.system.path) inputs.self.deploy.nodes;
+
+  checks = lib.genAttrs systems (
+    system:
+    tests.${system}
+    // lib.mapAttrs' (name: lib.nameValuePair "host-${name}") (
+      lib.filterAttrs (_: check: check.system == system) inputs.self.hostChecks
+    )
+  );
 
   packages = lib.genAttrs systems (
     system:
