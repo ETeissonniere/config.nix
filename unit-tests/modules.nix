@@ -36,6 +36,27 @@ in
       };
     };
 
+  testChibaNtsBootstrapWithoutDns =
+    let
+      cfg = inputs.self.nixosConfigurations.chiba.config;
+    in
+    {
+      expr = {
+        timeServers = cfg.networking.timeServers;
+        pinnedCloudflareTime = cfg.networking.hosts."162.159.200.1";
+        chronyEnabled = cfg.services.chrony.enable;
+        chronyNts = cfg.services.chrony.enableNTS;
+        skipsInitialCertTimeCheck = lib.hasInfix "nocerttimecheck 1" cfg.services.chrony.extraConfig;
+      };
+      expected = {
+        timeServers = [ "time.cloudflare.com" ];
+        pinnedCloudflareTime = [ "time.cloudflare.com" ];
+        chronyEnabled = true;
+        chronyNts = true;
+        skipsInitialCertTimeCheck = true;
+      };
+    };
+
   testHomeSshKeyDisabledProducesNoActivationEntry =
     let
       eval = inputs.home-manager.lib.homeManagerConfiguration {

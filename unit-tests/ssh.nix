@@ -20,7 +20,7 @@ in
         kexAlgorithms = ssh.settings.KexAlgorithms;
         ciphers = ssh.settings.Ciphers;
         macs = ssh.settings.Macs;
-        hostKeyPaths = map (k: k.path) ssh.hostKeys;
+        hostKeys = map (k: { inherit (k) type path; }) ssh.hostKeys;
         authorizesPrimaryKeys = lib.all (k: builtins.elem k userKeys) host.config.me.sshKeys;
       }
     ) self.nixosConfigurations;
@@ -32,9 +32,15 @@ in
       kexAlgorithms = crypto.ssh.kexAlgorithms;
       ciphers = crypto.ssh.ciphers;
       macs = crypto.ssh.macs;
-      hostKeyPaths = [
-        "/etc/ssh/ssh_host_mldsa44_ed25519_key"
-        "/etc/ssh/ssh_host_ed25519_key"
+      hostKeys = [
+        {
+          type = "mldsa44-ed25519";
+          path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+        }
+        {
+          type = "ed25519";
+          path = "/etc/ssh/ssh_host_ed25519_key";
+        }
       ];
       authorizesPrimaryKeys = true;
     }) self.nixosConfigurations;
