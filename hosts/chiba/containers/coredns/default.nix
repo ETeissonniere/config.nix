@@ -1,7 +1,6 @@
 { lib, ... }:
 let
   staticAddress = "192.168.86.51";
-  # DNS-over-TLS keeps queries private on the wire; Go's TLS client also negotiates ML-KEM.
   publicResolvers = ''
     forward . tls://1.1.1.1 tls://1.0.0.1 {
       tls_servername cloudflare-dns.com
