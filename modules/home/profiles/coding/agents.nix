@@ -51,8 +51,7 @@ in
 
     # agy's terminal sandbox only mounts FHS paths, so on NixOS every command fails to start in it
     # (google-antigravity/antigravity-cli#1753). Grant reads of the store in config/config.json, which
-    # T3 Code leaves alone when it rewrites the settings.json of its own agy profiles. Cargo keeps its
-    # registry and toolchain shims in ~/.cargo, outside the workspace the sandbox allows.
+    # T3 Code leaves alone when it rewrites the settings.json of its own agy profiles.
     home.activation.antigravityNixSandbox = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       for dir in "$HOME/.gemini" "$HOME"/.t3/userdata/providers/antigravity/*; do
         [ -d "$dir" ] || continue
