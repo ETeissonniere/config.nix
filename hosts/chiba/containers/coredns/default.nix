@@ -3,7 +3,7 @@ let
   dns = import ../../../../lib/dns.nix;
   staticAddress = dns.address;
   inherit (dns) dotName;
-  # CoreDNS serves DNS-over-HTTPS without TLS here for Caddy; the firewall keeps it off the LAN.
+  # Proxied to by Caddy. Do not expose on the LAN; keep it internal only.
   dohInternalPort = 8053;
   publicResolvers = ''
     forward . tls://1.1.1.1 tls://1.0.0.1 {
@@ -66,7 +66,6 @@ in
           ];
           allowedUDPPorts = [
             53
-            # DNS-over-HTTPS over HTTP/3.
             443
           ];
         };
