@@ -10,15 +10,25 @@ check target=host:
     {{ nix }} eval "{{ flake }}#configurationPaths.{{ target }}"
 
 # Evaluate every check: each host's deployable system and the VM tests
-check-all:
+check-all workers=num_cpus() worker_memory="":
     #!/usr/bin/env bash
     set -euo pipefail
     tools() {
         {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-eval-jobs nixpkgs#jq --command "$@"
     }
-    # A single evaluator holding every host exhausts CI runners' memory, so workers
-    # take one check at a time and restart once past their share of 10 GB.
-    results=$(tools nix-eval-jobs --flake "{{ flake }}#checks" --option eval-cache false --force-recurse --workers 2 --max-memory-size 5120 \
+    # A single evaluator holding every host exhausts memory, so workers take one check
+    # at a time and restart once past their share. By default they share 3/4 of the RAM.
+    worker_memory={{ worker_memory }}
+    if [ -z "$worker_memory" ]; then
+        if [ -r /proc/meminfo ]; then
+            ram=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
+        else
+            ram=$(($(sysctl -n hw.memsize) / 1048576))
+        fi
+        worker_memory=$((ram * 3 / 4 / {{ workers }}))
+    fi
+    results=$(tools nix-eval-jobs --flake "{{ flake }}#checks" --option eval-cache false --force-recurse \
+        --workers {{ workers }} --max-memory-size "$worker_memory" \
         | tools jq -r '"\(.attr): \(.error // "ok")"' | tee /dev/stderr)
     # nix-eval-jobs reports evaluation errors in its output and still exits 0.
     ! grep -qv ': ok$' <<< "$results"
