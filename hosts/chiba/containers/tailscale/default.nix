@@ -1,6 +1,5 @@
 {
   containers.tailscale = {
-    # Routes the tailnet onto the LAN from an address of its own.
     network.role = "lan";
     limits = {
       MemoryMax = "256M";

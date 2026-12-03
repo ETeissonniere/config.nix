@@ -1,8 +1,7 @@
 { config, ... }:
 {
   age.secrets = {
-    # Straylight's Cloudflare token, for the host's Caddy. Renaming it would need a rekey,
-    # because rekeyed ciphertext is stored under the secret's name.
+    # Used by the host's Caddy; renaming needs a rekey, as ciphertext is stored by secret name.
     slopkiddy-caddy-environment.rekeyFile = ../../secrets/straylight/slopkiddy-caddy-environment.age;
     webui-environment = {
       rekeyFile = ../../secrets/straylight/webui-environment.age;

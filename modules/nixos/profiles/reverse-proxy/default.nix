@@ -12,7 +12,6 @@
       }
     '';
   };
-  # Keep certificates and the ACME account across reboots of the hosts' ephemeral roots.
   preservation.preserveAt."/persist".directories = [
     {
       directory = "/var/lib/caddy";

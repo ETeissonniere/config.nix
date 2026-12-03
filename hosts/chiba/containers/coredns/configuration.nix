@@ -1,8 +1,7 @@
 { inputs, lib, ... }:
 let
   staticAddress = "192.168.86.51";
-  # Hostnames each container host's Caddy serves, answered with that host's LAN address.
-  # Guests appear in nixosConfigurations too, but only hosts can run containers.
+  # Guests appear in nixosConfigurations too, but only hosts serve their hostnames.
   hostSystems = lib.filterAttrs (
     name: _: builtins.pathExists (inputs.self + "/hosts/${name}/configuration.nix")
   ) inputs.self.nixosConfigurations;

@@ -1,6 +1,5 @@
 { pkgs, inputs, ... }:
 let
-  # A static page on a port, standing in for a guest's service.
   serveOn = bind: name: port: body: {
     "serve-${name}" = {
       wantedBy = [ "multi-user.target" ];
@@ -17,13 +16,11 @@ let
     {
       network = { inherit role hostnames; };
       config = {
-        # The host runs no Nix daemon to share; see below.
         nix.enable = false;
         environment.systemPackages = [ pkgs.curl ];
         systemd.services = services;
       };
     };
-  # The real chiba CoreDNS configuration, generated from the hostnames both hosts declare.
   corefile =
     inputs.self.nixosConfigurations.chiba.config.containers.coredns.config.services.coredns.config;
 in
@@ -33,7 +30,6 @@ pkgs.testers.runNixOSTest {
   nodes.lan =
     { config, ... }:
     {
-      # The LAN's router, resolver and an outside web server, all in one.
       services.dnsmasq = {
         enable = true;
         settings = {
@@ -61,18 +57,14 @@ pkgs.testers.runNixOSTest {
       imports = [ ../modules/nixos/container-host ];
       _module.args.inputs = { };
       containerHost.network.mainNetworkInterface = "eth1";
-      # The host takes its address and resolver from the LAN's DHCP, like straylight.
       networking.interfaces.eth1 = {
         ipv4.addresses = lib.mkForce [ ];
         ipv6.addresses = lib.mkForce [ ];
       };
-      # Guests inherit this from the host.
       services.journald.settings.Journal.SystemMaxUse = "64M";
-      # privateUsers=pick idmaps /nix/store, which works on the read-only store image
-      # but not on the default virtiofs or writable overlay store.
+      # privateUsers=pick cannot idmap /nix/store on virtiofs/overlay, and a read-only store image cannot run Nix.
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
-      # A local CA stands in for ACME, which needs Cloudflare.
       services.caddy.globalConfig = ''
         local_certs
         skip_install_trust
@@ -84,7 +76,6 @@ pkgs.testers.runNixOSTest {
           services = serve "app" 8080 "app" // serve "unproxied" 8081 "unproxied";
         })
         {
-          # A port the guest opens itself must stay private too.
           config.networking.firewall.allowedTCPPorts = [ 8081 ];
         }
       ];
@@ -96,11 +87,9 @@ pkgs.testers.runNixOSTest {
         (guest {
           role = "lan";
           hostnames."dev.test" = 3000;
-          # Like T3 on slopcannon, the proxied service listens on loopback only.
           services = serveOn "127.0.0.1" "proxied" 3000 "dev" // serve "devserver" 4000 "devserver";
         })
         {
-          # As on slopcannon: LAN clients reach development servers on any port.
           config.networking.firewall.trustedInterfaces = [ "eth0" ];
         }
       ];

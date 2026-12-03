@@ -8,10 +8,8 @@
 let
   hostConfig = config;
   hostNetwork = config.containerHost.network;
-  # The host's end of every private link; each guest's end is a /32 route on its own veth.
   hostAddress = "10.250.0.1";
-  # Derived from the name alone, so adding or removing a guest never moves another.
-  # The fourth octet skips 0, 1 and 255, so no guest takes the host's address.
+  # Derived from the name alone so guests never move; skips .0, .1 (the host) and .255.
   privateAddress =
     name:
     let
@@ -57,7 +55,6 @@ in
           lan = network.role == "lan";
           ports = builtins.attrValues network.hostnames;
           address = privateAddress name;
-          # One socket and forwarder per proxied port, both named after it.
           perPort =
             unit: lib.genAttrs' ports (port: lib.nameValuePair "proxied-${toString port}" (unit port));
         in
@@ -94,7 +91,6 @@ in
             hostBridge = lib.mkIf (hostNetwork.enable && lan) "br-lan";
             hostAddress = lib.mkIf (hostNetwork.enable && !lan) hostAddress;
             localAddress = lib.mkIf (hostNetwork.enable && !lan) address;
-            # A LAN guest reaches the host's proxy over a second link.
             extraVeths = lib.mkIf (hostNetwork.enable && lan && ports != [ ]) {
               "ve-${name}" = {
                 inherit hostAddress;
@@ -105,11 +101,7 @@ in
               {
                 imports = [
                   ../../common/me.nix
-                  # A LAN guest may trust its LAN interface, and then no firewall rule keeps
-                  # a proxied port off the LAN while the firewall restarts. So the service
-                  # stays on loopback, and a forwarder bound to the private link device
-                  # alone carries the host's proxy to it. The container's init adds that
-                  # link's address before systemd starts.
+                  # Services stay on loopback: a trusted eth0 would expose them while the firewall restarts.
                   (
                     guest:
                     lib.mkIf (hostNetwork.enable && lan) {
@@ -152,10 +144,7 @@ in
                 };
               })
               {
-                # Services may trust the proxy's forwarded headers, so only the host may
-                # reach these ports, even while a newer service guest still runs in an
-                # older, LAN-bridged shell. Loopback stays open to local tools.
-                # Conditions stay inside the guest: shells may read a port from its config.
+                # Services may trust the proxy's forwarded headers, so only the host may reach these ports.
                 networking.firewall = {
                   allowedTCPPorts = ports;
                   extraCommands = lib.mkIf (ports != [ ]) (
@@ -195,11 +184,7 @@ in
       useDHCP = lib.mkForce false;
       bridges.br-lan.interfaces = [ hostNetwork.mainNetworkInterface ];
       interfaces.br-lan.useDHCP = true;
-      # Private links reach the LAN and the internet through the host, never each
-      # other, and nothing reaches them unasked. This isolates private links from
-      # each other, not from the LAN: a service guest can open connections to LAN
-      # guests like any LAN client can. Bridged LAN traffic is not routed, so the
-      # forward filter leaves LAN-role containers alone.
+      # Private links get outbound LAN and internet access via the host, but no inbound or link-to-link traffic.
       nftables.enable = true;
       firewall.filterForward = true;
       nat = {
@@ -226,8 +211,7 @@ in
         ip link set dev br-lan address "$macAddress"
       '';
     }
-    # Service containers copy the host's resolv.conf when they start, which on
-    # a DHCP host is only complete once the lease is in.
+    # Service containers copy resolv.conf at start; on a DHCP host it is complete only once leased.
     // lib.mapAttrs' (
       name: _:
       lib.nameValuePair "container@${name}" {
