@@ -85,6 +85,7 @@ in
                 issuers = [
                   {
                     module = "acme";
+                    email = "{env.ACME_EMAIL}";
                     challenges.dns = {
                       provider = {
                         name = "cloudflare";
