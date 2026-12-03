@@ -17,8 +17,8 @@ check-all:
         {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-eval-jobs nixpkgs#jq --command "$@"
     }
     # A single evaluator holding every host exhausts CI runners' memory, so workers
-    # take one check at a time and restart once past their share of 12 GB.
-    results=$(tools nix-eval-jobs --flake "{{ flake }}#checks" --option eval-cache false --force-recurse --workers 3 --max-memory-size 4096 \
+    # take one check at a time and restart once past their share of 10 GB.
+    results=$(tools nix-eval-jobs --flake "{{ flake }}#checks" --option eval-cache false --force-recurse --workers 2 --max-memory-size 5120 \
         | tools jq -r '"\(.attr): \(.error // "ok")"' | tee /dev/stderr)
     # nix-eval-jobs reports evaluation errors in its output and still exits 0.
     ! grep -qv ': ok$' <<< "$results"
