@@ -1,123 +1,185 @@
 {
   lib,
+  stdenv,
   callPackage,
-  symlinkJoin,
+  fetchFromGitHub,
+  fetchPnpmDeps,
+  autoPatchelfHook,
+  cacert,
+  installShellFiles,
   makeBinaryWrapper,
+  node-gyp,
+  nodejs_26,
+  pkg-config,
+  pnpmConfigHook,
+  pnpm_12,
+  python3,
+  spdx-license-list-data,
+  vulkan-loader,
   writeShellApplication,
   curl,
   nix,
   nix-update,
-  enableAzureDevOps ? false,
-  azure-cli,
-  azure-cli-extensions,
-  enableBitbucket ? false,
-  bitbucket-cli,
-  enableClaude ? false,
-  claude-code,
-  enableCodex ? true,
-  codex,
-  enableCursor ? false,
-  code-cursor,
-  enableCursorCli ? false,
-  cursor-cli,
-  enableGitHub ? true,
-  gh,
-  enableGit ? true,
-  git,
-  enableGitLab ? false,
-  glab,
-  enableJujutsu ? false,
-  jujutsu,
-  enableOpencode ? false,
-  opencode,
-  enableResourceMonitor ? true,
-  t3code-unwrapped ? callPackage ./unwrapped.nix { },
-  t3code-resource-monitor ? callPackage ./resource-monitor.nix { inherit t3code-unwrapped; },
 }:
 
-let
-  runtimePackages =
-    lib.optionals enableAzureDevOps [
-      (azure-cli.withExtensions [ azure-cli-extensions.azure-devops ])
-    ]
-    ++ lib.optionals enableBitbucket [ bitbucket-cli ]
-    ++ lib.optionals enableClaude [ claude-code ]
-    ++ lib.optionals enableCodex [ codex ]
-    ++ lib.optionals enableCursor [ code-cursor ]
-    ++ lib.optionals enableCursorCli [ cursor-cli ]
-    ++ lib.optionals enableGitHub [ gh ]
-    ++ lib.optionals enableGit [ git ]
-    ++ lib.optionals enableGitLab [ glab ]
-    ++ lib.optionals enableJujutsu [ jujutsu ]
-    ++ lib.optionals enableOpencode [ opencode ];
+# Only the headless `t3 serve` is packaged; the Macs run the official desktop app.
+stdenv.mkDerivation (
+  finalAttrs:
+  let
+    # Upstream package.json requires Node.js 26; the nixpkgs default is still 24.
+    nodejs = nodejs_26;
+    pnpm = pnpm_12;
+    resourceMonitor = callPackage ./resource-monitor.nix { inherit (finalAttrs) src version; };
+  in
+  {
+    pname = "t3code";
+    version = "0.1.13";
+    strictDeps = true;
+    __structuredAttrs = true;
 
-  # The resource monitor sidecar is a separate Rust binary that upstream only
-  # builds in its electron-builder pipeline, not in `build:desktop`. The server
-  # checks this variable before any bundled location, and the desktop app's
-  # server child inherits it.
-  wrapperArgs =
-    lib.optionals (runtimePackages != [ ]) [
-      "--prefix"
-      "PATH"
-      ":"
-      (lib.makeBinPath runtimePackages)
-    ]
-    ++ lib.optionals enableResourceMonitor [
-      "--set-default"
-      "T3CODE_RESOURCE_MONITOR_PATH"
-      (lib.getExe t3code-resource-monitor)
+    src = fetchFromGitHub {
+      owner = "pingdotgg";
+      repo = "t3code";
+      tag = "v${finalAttrs.version}";
+      hash = "sha256-Frk9YQmkR5MrIo0+eMmYqFkit/Y2tf3JkOXy1c6srbs=";
+    };
+
+    postPatch = ''
+      mkdir -p .generated/third-party-licenses/spdx/v3.28.0
+      cp ${spdx-license-list-data.json}/json/details/*.json \
+        .generated/third-party-licenses/spdx/v3.28.0
+    '';
+
+    nativeBuildInputs = [
+      autoPatchelfHook
+      cacert
+      installShellFiles
+      makeBinaryWrapper
+      node-gyp
+      nodejs
+      pkg-config
+      pnpm
+      pnpmConfigHook
+      python3
     ];
 
-in
-symlinkJoin {
-  pname = "t3code";
-  inherit (t3code-unwrapped) version;
-  __structuredAttrs = true;
-  strictDeps = true;
+    buildInputs = [
+      stdenv.cc.cc.lib
+      vulkan-loader
+    ];
 
-  paths = [ t3code-unwrapped ];
+    pnpmWorkspaces = [
+      # `...` also includes the workspace packages these depend on.
+      "@t3tools/monorepo"
+      "t3..."
+      "@t3tools/scripts..."
+    ];
 
-  nativeBuildInputs = [ makeBinaryWrapper ];
+    pnpmDeps = fetchPnpmDeps {
+      inherit pnpm;
+      inherit (finalAttrs)
+        pname
+        version
+        src
+        pnpmWorkspaces
+        ;
 
-  postBuild = ''
-    for program in "$out/bin"/*; do
-      if [[ "$(basename "$program")" == t3code-desktop ]]; then
-        wrapProgram "$program" ${lib.escapeShellArgs wrapperArgs} \
-          --set-default T3CODE_DESKTOP_LAUNCHER_PATH "$out/bin/t3code-desktop"
-      ${lib.optionalString (wrapperArgs != [ ]) ''
-        else
-          wrapProgram "$program" ${lib.escapeShellArgs wrapperArgs}
-      ''}
-      fi
-    done
-  '';
+      fetcherVersion = 5;
+      hash = "sha256-fwKbiMEI7WRUQeYZAc9o3qFIVifZCJ/38g9iUU67ED0=";
+    };
 
-  passthru = {
-    unwrapped = t3code-unwrapped;
-    resourceMonitor = t3code-resource-monitor;
-    updateScript = lib.getExe (writeShellApplication {
-      name = "update-t3code";
-      runtimeInputs = [
-        curl
-        nix
-        nix-update
-      ];
-      text = builtins.readFile ./update.sh;
-    });
+    buildPhase = ''
+      runHook preBuild
+
+      # pnpm otherwise detects the package version updates below as
+      # dependency drift and runs another install, including lifecycle scripts.
+      export pnpm_config_verify_deps_before_run=false
+
+      node scripts/update-release-package-versions.ts ${finalAttrs.version}
+
+      export npm_config_nodedir=${nodejs}
+      # `vp config` in the monorepo workspace needs git.
+      pnpm rebuild --pending "''${pnpmInstallFlags[@]}" --filter '!@t3tools/monorepo'
+
+      # pnpmConfigHook only patches root node_modules.
+      patchShebangs apps/*/node_modules packages/*/node_modules scripts/node_modules
+
+      # Builds the web client too and bundles it into apps/server/dist/client.
+      pnpm vp run --filter t3 build
+      pnpm vp cache clean
+
+      runHook postBuild
+    '';
+
+    # The pnpm tree includes static, musl, and foreign-platform binaries that
+    # generic ELF fixups cannot handle; postFixup patches the host modules.
+    dontPatchELF = true;
+    noAuditTmpdir = true;
+    dontAutoPatchelf = true;
+    # Speech backends load sibling libraries relative to their own directory.
+    autoPatchelfFlags = [ "--preserve-origin" ];
+
+    installPhase = ''
+      runHook preInstall
+
+      mkdir --parents "$out"/libexec/t3code/apps/server
+      cp --recursive --no-preserve=mode node_modules "$out"/libexec/t3code
+      cp --recursive --no-preserve=mode apps/server/{node_modules,dist} "$out"/libexec/t3code/apps/server
+      find "$out"/libexec/t3code -xtype l -delete
+
+      # Upstream bundles the resource monitor only in its desktop installers.
+      makeWrapper ${lib.getExe nodejs} "$out"/bin/t3 \
+        --add-flags "$out"/libexec/t3code/apps/server/dist/bin.mjs \
+        --set-default T3CODE_RESOURCE_MONITOR_PATH ${lib.getExe resourceMonitor}
+
+      installShellCompletion --cmd t3 \
+        --bash <("$out/bin/t3" --completions bash) \
+        --fish <("$out/bin/t3" --completions fish) \
+        --zsh <("$out/bin/t3" --completions zsh)
+
+      runHook postInstall
+    '';
+
+    postFixup = ''
+      autoPatchelf \
+        "$out"/libexec/t3code/node_modules/.pnpm/node-pty@*/node_modules/node-pty/prebuilds/linux-${stdenv.hostPlatform.node.arch} \
+        "$out"/libexec/t3code/node_modules/.pnpm/@transcribe-cpp+linux-${stdenv.hostPlatform.node.arch}-cpu-vulkan@*/node_modules/@transcribe-cpp/linux-${stdenv.hostPlatform.node.arch}-cpu-vulkan
+    '';
+
+    doInstallCheck = true;
+    installCheckPhase = ''
+      runHook preInstallCheck
+
+      ${lib.getExe nodejs} --input-type=module -e '
+        const speech = await import(process.argv[1]);
+        if (!speech.getAvailableBackends().some(backend => backend.kind === "cpu")) {
+          throw new Error("Native speech CPU backend is unavailable");
+        }
+      ' "$out/libexec/t3code/apps/server/node_modules/transcribe-cpp/dist/index.js"
+
+      runHook postInstallCheck
+    '';
+
+    passthru = {
+      inherit resourceMonitor;
+      updateScript = lib.getExe (writeShellApplication {
+        name = "update-t3code";
+        runtimeInputs = [
+          curl
+          nix
+          nix-update
+        ];
+        text = builtins.readFile ./update.sh;
+      });
+    };
+
+    meta = {
+      description = "Server for T3 Code, a minimal web GUI for coding agents";
+      homepage = "https://t3.codes";
+      changelog = "https://github.com/pingdotgg/t3code/releases/tag/${finalAttrs.src.tag}";
+      license = lib.licenses.mit;
+      mainProgram = "t3";
+      platforms = lib.platforms.linux;
+    };
   }
-  // t3code-unwrapped.passthru;
-
-  meta = {
-    # Manually inherit so that pos works
-    inherit (t3code-unwrapped.meta)
-      description
-      homepage
-      downloadPage
-      changelog
-      license
-      maintainers
-      mainProgram
-      platforms
-      ;
-  };
-}
+)
