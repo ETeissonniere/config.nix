@@ -1,4 +1,4 @@
-{ pkgs }:
+{ pkgs, ... }:
 pkgs.testers.runNixOSTest {
   name = "ssh-status-banner";
 
