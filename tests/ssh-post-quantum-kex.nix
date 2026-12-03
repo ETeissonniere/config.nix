@@ -1,4 +1,7 @@
 { pkgs, ... }:
+let
+  inherit (import ../lib/crypto.nix) ssh;
+in
 pkgs.testers.runNixOSTest {
   name = "ssh-post-quantum-kex";
 
@@ -25,7 +28,7 @@ pkgs.testers.runNixOSTest {
 
     ssh = "ssh -o BatchMode=yes -o StrictHostKeyChecking=no eliottteissonniere@server"
 
-    for kex in ["mlkem768x25519-sha256", "sntrup761x25519-sha512"]:
+    for kex in ${builtins.toJSON ssh.kexAlgorithms}:
         with subtest(f"a client offering {kex} connects"):
             client.succeed(f"{ssh} -o KexAlgorithms={kex} true")
 

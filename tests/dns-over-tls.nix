@@ -1,6 +1,7 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
+  tlsGroups = lib.concatStringsSep ":" (import ../lib/crypto.nix).tls.opensslGroups;
   coredns = (import ../hosts/chiba/containers/coredns { inherit lib; }).containers.coredns.config;
   resolverAddress = (lib.head coredns.networking.interfaces.eth0.ipv4.addresses).address;
   upstreams = [
@@ -58,7 +59,7 @@ pkgs.testers.runNixOSTest {
           ssl_certificate ${certificate}/cert.pem;
           ssl_certificate_key ${certificate}/key.pem;
           ssl_protocols TLSv1.3;
-          ssl_ecdh_curve X25519MLKEM768;
+          ssl_ecdh_curve ${tlsGroups};
           proxy_pass 127.0.0.1:5300;
         }
       '';
@@ -90,7 +91,7 @@ pkgs.testers.runNixOSTest {
 
     with subtest("the fake upstream only accepts post-quantum TLS"):
         tls = "openssl s_client -connect 1.1.1.1:853 -servername cloudflare-dns.com -verify_return_error </dev/null"
-        resolver.succeed(f"{tls} -groups X25519MLKEM768")
+        resolver.succeed(f"{tls} -groups ${tlsGroups}")
         resolver.fail(f"{tls} -groups X25519:P-256")
 
     for name in ["public.example", "public.teiss.org"]:

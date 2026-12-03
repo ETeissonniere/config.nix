@@ -1,4 +1,7 @@
 { config, ... }:
+let
+  crypto = import ../../../lib/crypto.nix;
+in
 {
   services.openssh = {
     enable = true;
@@ -6,12 +9,7 @@
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
-      # Only accept PQS algorithms
-      KexAlgorithms = [
-        "mlkem768x25519-sha256"
-        "sntrup761x25519-sha512"
-        "sntrup761x25519-sha512@openssh.com"
-      ];
+      KexAlgorithms = crypto.ssh.kexAlgorithms;
     };
   };
   users.users.${config.me.username}.openssh.authorizedKeys.keys = config.me.sshKeys;
