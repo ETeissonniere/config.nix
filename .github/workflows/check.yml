@@ -26,6 +26,7 @@ jobs:
           just format
           git diff --exit-code
       - name: Check all host configurations
-        run: just check-all
+        # Hosted runners have 16 GB; the largest check alone needs over 6 GB to evaluate.
+        run: just check-all 2 5120
       - name: Run VM tests
         run: just test
