@@ -1,4 +1,3 @@
-# Each program spells the same algorithms its own way, so values are grouped by reader.
 {
   ssh.kexAlgorithms = [
     "mlkem768x25519-sha256"
