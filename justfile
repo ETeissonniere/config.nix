@@ -9,7 +9,7 @@ default:
 check target=host:
     {{ nix }} eval "{{ flake }}#configurationPaths.{{ target }}"
 
-# Evaluate every check: each host's deployable system and the VM tests
+# Evaluate the system every host deploys; `just test` covers the VM tests
 check-all workers=num_cpus() worker_memory="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -25,7 +25,7 @@ check-all workers=num_cpus() worker_memory="":
         fi
         worker_memory=$((ram * 3 / 4 / {{ workers }}))
     fi
-    results=$(tools nix-eval-jobs --flake "{{ flake }}#checks" --option eval-cache false --force-recurse \
+    results=$(tools nix-eval-jobs --flake "{{ flake }}#hostChecks" --option eval-cache false \
         --workers {{ workers }} --max-memory-size "$worker_memory" \
         | tools jq -r '"\(.attr): \(.error // "ok")"' | tee /dev/stderr)
     # nix-eval-jobs reports evaluation errors in its output and still exits 0.
