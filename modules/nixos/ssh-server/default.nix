@@ -6,7 +6,7 @@
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
-      # Refuse classical key exchange so recorded sessions stay safe from future decryption.
+      # Only accept PQS algorithms
       KexAlgorithms = [
         "mlkem768x25519-sha256"
         "sntrup761x25519-sha512"
