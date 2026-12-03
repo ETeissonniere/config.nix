@@ -71,8 +71,7 @@ in
         contexts = [ 32 ];
       }}
       ${inklingPresets {
-        # Sized before flash attention, when a 128K batch-512 compute buffer outgrew the GPU;
-        # not yet remeasured with it on.
+        # Sized before flash attention, when a 128K batch-512 compute buffer outgrew the GPU.
         slots = 1;
         contexts = [ 128 ];
         settings = "ubatch-size = 128";
