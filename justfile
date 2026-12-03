@@ -9,26 +9,19 @@ default:
 check target=host:
     {{ nix }} eval "{{ flake }}#configurationPaths.{{ target }}"
 
-# Evaluate all Darwin and NixOS configurations, deploy profiles and tests
+# Evaluate every check: each host's deployable system and the VM tests
 check-all:
     #!/usr/bin/env bash
     set -euo pipefail
-    # One evaluator per output: holding every configuration at once exhausts CI runners' memory.
-    names() {
-        {{ nix }} eval --raw "{{ flake }}#$1" --apply 'attrs: builtins.concatStringsSep " " (builtins.attrNames attrs)'
+    tools() {
+        {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-eval-jobs nixpkgs#jq --command "$@"
     }
-    # Configurations go first so agenix-rekey can register its ciphertext paths in the store.
-    for host in $(names configurationPaths); do
-        {{ nix }} eval "{{ flake }}#configurationPaths.$host"
-    done
-    for node in $(names deploy.nodes); do
-        {{ nix }} eval "{{ flake }}#deploy.nodes.$node.profiles" --apply 'builtins.mapAttrs (_: profile: profile.path.drvPath)'
-    done
-    for system in $(names checks); do
-        for check in $(names "checks.$system"); do
-            {{ nix }} eval "{{ flake }}#checks.$system.$check.drvPath"
-        done
-    done
+    # A single evaluator holding every host exhausts CI runners' memory, so workers
+    # take one check at a time and restart once past their share of 12 GB.
+    results=$(tools nix-eval-jobs --flake "{{ flake }}#checks" --option eval-cache false --force-recurse --workers 3 --max-memory-size 4096 \
+        | tools jq -r '"\(.attr): \(.error // "ok")"' | tee /dev/stderr)
+    # nix-eval-jobs reports evaluation errors in its output and still exits 0.
+    ! grep -qv ': ok$' <<< "$results"
 
 # Run discovered VM tests on this platform
 test *args:

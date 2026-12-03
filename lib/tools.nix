@@ -22,7 +22,20 @@ let
 
 in
 {
-  checks = tests;
+  # Each host is one check: the system its deploy activates, which covers its
+  # configuration and deploy profile in a single evaluation.
+  checks = lib.genAttrs systems (
+    system:
+    tests.${system}
+    // lib.filterAttrs (_: check: check.system == system) (
+      lib.mapAttrs' (
+        name: host: lib.nameValuePair "host-${name}" host.system
+      ) inputs.self.darwinConfigurations
+      // lib.mapAttrs' (
+        name: node: lib.nameValuePair "host-${name}" node.profiles.system.path
+      ) inputs.self.deploy.nodes
+    )
+  );
 
   packages = lib.genAttrs systems (
     system:
