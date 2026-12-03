@@ -12,11 +12,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-gha-cache: true
+          use-flakehub: false
       - name: Install just
         run: |
           nix profile add --inputs-from . nixpkgs#just
@@ -26,6 +31,8 @@ jobs:
           just format
           git diff --exit-code
       - name: Check all host configurations
-        run: just check-all
+        # Two workers sharing 10 GB fit the 16 GB hosted runner.
+        run: just check-all 2 5120
       - name: Run VM tests
-        run: just test
+        # Limit concurrency so nested-KVM VMs don't contend on the 4-vCPU runner.
+        run: just test --max-jobs 1

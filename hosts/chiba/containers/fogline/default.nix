@@ -14,7 +14,10 @@
       "--bind-ro=${builtins.dirOf config.age.secrets.fogline-environment.path}:/run/secrets:idmap"
     ];
     config = { inputs, ... }: {
-      imports = [ inputs.fogline.nixosModules.default ];
+      imports = [
+        inputs.self.nixosModules.encrypted-dns
+        inputs.fogline.nixosModules.default
+      ];
       services.fogline = {
         enable = true;
         openFirewall = true;

@@ -44,6 +44,7 @@ in
         # The Codex sandbox needs a workaround to run in the systemd-nspawn container.
         ./codex-fixes.nix
         ./microvm-network-tests.nix
+        ./t3-browser.nix
       ];
       me = { inherit username sshKeys; };
       users.users.${username} = {

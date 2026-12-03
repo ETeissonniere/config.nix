@@ -1,5 +1,4 @@
 {
-  config,
   inputs,
   lib,
   pkgs,
@@ -17,8 +16,13 @@ in
   ];
 
   config = {
+    programs.ai = {
+      claude-code.enable = true;
+      codex.enable = true;
+      antigravity-cli.enable = true;
+    };
+
     programs.claude-code = {
-      enable = true;
       mutableSettings = true;
       settings.attribution = {
         commit = "";
@@ -28,7 +32,6 @@ in
     };
 
     programs.codex = {
-      enable = true;
       mutableSettings = true;
       settings = {
         approval_policy = lib.mkDefault "on-request";
@@ -40,7 +43,6 @@ in
     };
 
     programs.antigravity-cli = {
-      enable = true;
       package = antigravity-cli;
       mutableSettings = true;
       settings = {
@@ -51,15 +53,16 @@ in
 
     # agy's terminal sandbox only mounts FHS paths, so on NixOS every command fails to start in it
     # (google-antigravity/antigravity-cli#1753). Grant reads of the store in config/config.json, which
-    # T3 Code leaves alone when it rewrites the settings.json of its own agy profiles.
+    # T3 Code leaves alone when it rewrites the settings.json of its own agy profiles. Cargo keeps its
+    # registry and toolchain shims in ~/.cargo, outside the workspace the sandbox allows.
     home.activation.antigravityNixSandbox = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       for dir in "$HOME/.gemini" "$HOME"/.t3/userdata/providers/antigravity/*; do
         [ -d "$dir" ] || continue
         file="$dir/config/config.json"
         current="$file"
         [ -f "$current" ] || current=/dev/null
-        json=$(${lib.getExe pkgs.jq} -s '(.[0] // {})
-          | .userSettings.globalPermissionGrants.allow |= ((. // []) + ["read_file(/nix/store)", "read_file(/run/current-system/sw)"] | unique)' "$current")
+        json=$(${lib.getExe pkgs.jq} -s --arg cargo "$HOME/.cargo" '(.[0] // {})
+          | .userSettings.globalPermissionGrants.allow |= ((. // []) + ["read_file(/nix/store)", "read_file(/run/current-system/sw)", "read_file(\($cargo))"] | unique)' "$current")
         run mkdir -p "$dir/config"
         run --silence tee "$file" <<< "$json"
         run chmod 600 "$file"
