@@ -34,6 +34,8 @@ in
           privateNetwork = lib.mkDefault true;
           hostBridge = lib.mkIf network.enable (lib.mkDefault "br-lan");
           config = {
+            # Containers evaluate their own nixpkgs instance.
+            nixpkgs.overlays = [ inputs.self.overlays.default ];
             # Containers share the host store, so only the host schedules garbage collection.
             nix.gc.automatic = lib.mkForce false;
             services.journald.settings.Journal.SystemMaxUse =

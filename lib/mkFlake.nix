@@ -22,7 +22,12 @@ in
     _: prev:
     lib.mapAttrs (
       name: path:
-      prev.callPackage path (lib.optionalAttrs (name == "llama-cpp") { inherit (prev) llama-cpp; })
+      prev.callPackage path (
+        lib.optionalAttrs (lib.elem name [
+          "llama-cpp"
+          "stable-diffusion-cpp"
+        ]) { ${name} = prev.${name}; }
+      )
     ) (discoverModules ../packages)
     // {
       # nix-update 1.16 reports Git source paths before Nix writes them to the store.

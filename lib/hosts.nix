@@ -52,16 +52,6 @@ in
         inputs.self.lib.commonModules.profiles.base
         { nixpkgs.overlays = [ inputs.self.overlays.default ]; }
         (../hosts + "/${hostName}/configuration.nix")
-        {
-          # Native containers evaluate a separate nixpkgs instance.
-          options.containers = lib.mkOption {
-            type = lib.types.attrsOf (
-              lib.types.submodule {
-                config.config.nixpkgs.overlays = [ inputs.self.overlays.default ];
-              }
-            );
-          };
-        }
         inputs.home-manager.nixosModules.home-manager
         { home-manager.users = discoverUsers hostName; }
         inputs.self.lib.commonModules.secrets
