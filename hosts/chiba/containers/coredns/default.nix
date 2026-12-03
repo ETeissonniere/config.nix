@@ -1,6 +1,12 @@
 { lib, ... }:
 let
   staticAddress = "192.168.86.51";
+  # DNS-over-TLS keeps queries private on the wire; Go's TLS client also negotiates ML-KEM.
+  publicResolvers = ''
+    forward . tls://1.1.1.1 tls://1.0.0.1 {
+      tls_servername cloudflare-dns.com
+    }
+  '';
   slopkiddyAliases = [ "openwebui" ];
   slopcannonAliases = [ "t3" ];
   nasAliases = [
@@ -81,13 +87,13 @@ in
             }
             forward local 127.0.0.53
             # Names without a local alias still resolve publicly.
-            forward . 1.1.1.1 1.0.0.1
+            ${publicResolvers}
             log
           }
 
           . {
             bind ${staticAddress} 127.0.0.1
-            forward . 1.1.1.1 1.0.0.1
+            ${publicResolvers}
             cache 30
             log
           }
