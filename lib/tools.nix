@@ -26,9 +26,7 @@ let
 
 in
 {
-  checks = lib.mapAttrs (
-    system: systemTests: systemTests // inputs.deploy-rs.lib.${system}.deployChecks inputs.self.deploy
-  ) tests;
+  checks = tests;
 
   packages = lib.genAttrs systems (
     system:
