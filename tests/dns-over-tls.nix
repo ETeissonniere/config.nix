@@ -130,6 +130,14 @@ pkgs.testers.runNixOSTest {
             assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
         resolver.succeed("openssl s_client -connect ${resolverAddress}:853 -groups X25519MLKEM768 </dev/null")
 
+    with subtest("clients can query over DNS-over-HTTPS, including internal names"):
+        resolver.wait_for_open_port(443, "${resolverAddress}")
+        for name, expected in [("public.example", "203.0.113.7"), ("dns.teiss.org", "${resolverAddress}")]:
+            answer = resolver.wait_until_succeeds(f"kdig +short +https=/dns-query +tls-hostname=dns.teiss.org @${resolverAddress} {name} A").strip()
+            assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
+        # Loopback skips the firewall, so probe the plain-HTTP backend from another machine.
+        client.fail("timeout 5 bash -c '</dev/tcp/${resolverAddress}/8053'")
+
     def system_lookup(machine, name):
         return machine.succeed(f"getent ahostsv4 {name}").split()[0]
 

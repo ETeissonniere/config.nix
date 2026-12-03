@@ -1,6 +1,6 @@
 # Chiba
 
-Chiba is a small network auxiliary host. It runs CoreDNS (plain DNS, plus DNS-over-TLS on port 853 as `dns.teiss.org`), Tailscale, Pocket ID, and a shared reverse proxy in separate containers.
+Chiba is a small network auxiliary host. It runs CoreDNS (plain DNS, plus DNS-over-TLS on port 853 and DNS-over-HTTPS, both as `dns.teiss.org`), Tailscale, Pocket ID, and a shared reverse proxy in separate containers.
 
 It uses a static IP (handy for DNS) unlike our other hosts. Additionally, it runs on a relatively RAM limited
 Raspberry Pi 5 (2Gb RAM only). As a result, we had to tune our configuration to keep usage low.

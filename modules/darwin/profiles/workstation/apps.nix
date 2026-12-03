@@ -35,14 +35,23 @@
           + '') <<< '{"preferences":{"menuBarEnabled":false}}' ''
         );
 
-        home.activation.chromeGeminiMenuBar =
+        home.activation.chromeLocalState =
           let
             localState = "${config.home.homeDirectory}/Library/Application Support/Google/Chrome/Local State";
+            dns = import ../../../../lib/dns.nix;
+            settings = {
+              glic.launcher_enabled = false;
+              # Automatic mode falls back to the system resolver when chiba is out of reach.
+              dns_over_https = {
+                mode = "automatic";
+                templates = "https://${dns.dotName}/dns-query";
+              };
+            };
           in
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             # Chrome caches Local State and may overwrite changes when it quits.
             if /usr/bin/pgrep -qx -u "$UID" 'Google Chrome'; then
-              echo "Quit Google Chrome and reapply the configuration to hide its Gemini menu bar icon."
+              echo "Quit Google Chrome and reapply the configuration to update its Local State settings."
             else
               (
                 ${lib.hm.generators.mkImpureConfigMerger {
@@ -54,7 +63,7 @@
                   jqOperation = "$dynamic * $static";
                   mode = "600";
                 }}
-              ) <<< '{"glic":{"launcher_enabled":false}}'
+              ) <<< ${lib.escapeShellArg (builtins.toJSON settings)}
             fi
           '';
       }
