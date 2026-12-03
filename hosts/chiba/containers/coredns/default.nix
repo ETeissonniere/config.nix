@@ -1,8 +1,11 @@
 { config, lib, ... }:
 let
   dns = import ../../../../lib/dns.nix;
+  inherit (import ../../../../lib/crypto.nix) tls;
   staticAddress = dns.address;
   inherit (dns) dotName;
+  # Proxied to by Caddy. Do not expose on the LAN; keep it internal only.
+  dohInternalPort = 8053;
   publicResolvers = ''
     forward . tls://1.1.1.1 tls://1.0.0.1 {
       tls_servername cloudflare-dns.com
@@ -56,9 +59,13 @@ in
         firewall = {
           allowedTCPPorts = [
             53
+            443
             853
           ];
-          allowedUDPPorts = [ 53 ];
+          allowedUDPPorts = [
+            53
+            443
+          ];
         };
       };
       services.resolved = {
@@ -69,8 +76,9 @@ in
           DNSOverTLS = true;
         };
       };
-      # Caddy terminates DNS-over-TLS and hands plain queries to CoreDNS, so port 53
-      # never depends on the certificate. Until one is issued, TLS handshakes just fail.
+      # Caddy terminates DNS-over-TLS and DNS-over-HTTPS and hands plain queries to
+      # CoreDNS, so port 53 never depends on the certificate. Until one is issued,
+      # TLS handshakes just fail.
       services.caddy = {
         enable = true;
         package = pkgs.callPackage ../../../../packages/caddy-cloudflare { };
@@ -101,6 +109,26 @@ in
               }
             ];
           };
+          http.servers.doh = {
+            listen = [ "${staticAddress}:443" ];
+            automatic_https.disable_redirects = true;
+            routes = [
+              {
+                match = [
+                  {
+                    host = [ dotName ];
+                    path = [ "/dns-query" ];
+                  }
+                ];
+                handle = [
+                  {
+                    handler = "reverse_proxy";
+                    upstreams = [ { dial = "127.0.0.1:${toString dohInternalPort}"; } ];
+                  }
+                ];
+              }
+            ];
+          };
           layer4.servers.dot = {
             listen = [ "${staticAddress}:853" ];
             routes = [
@@ -111,6 +139,7 @@ in
                     connection_policies = [
                       {
                         alpn = [ "dot" ];
+                        protocol_min = tls.caddyProtocols;
                         default_sni = dotName;
                       }
                     ];
@@ -128,7 +157,7 @@ in
       services.coredns = {
         enable = true;
         config = ''
-          teiss.org {
+          teiss.org https://teiss.org:${toString dohInternalPort} {
             # Leave 127.0.0.53 available for systemd-resolved's mDNS-capable stub.
             bind ${staticAddress} 127.0.0.1
             hosts {
@@ -161,7 +190,7 @@ in
             log
           }
 
-          . {
+          . https://.:${toString dohInternalPort} {
             bind ${staticAddress} 127.0.0.1
             ${publicResolvers}
             cache 30
