@@ -10,6 +10,7 @@
     ./containers
     ./sd-image.nix
     ./secrets.nix
+    ./time.nix
   ];
 
   nixpkgs.hostPlatform = "aarch64-linux";
@@ -24,12 +25,6 @@
     nameservers = lib.mkForce [
       "1.1.1.1#cloudflare-dns.com"
       "1.0.0.1#cloudflare-dns.com"
-    ];
-    # DoT needs a correct clock, and the tmpfs root forgets it on reboot, so NTP
-    # must not need DNS. These are time.cloudflare.com's addresses.
-    timeServers = [
-      "162.159.200.1"
-      "162.159.200.123"
     ];
   };
 
