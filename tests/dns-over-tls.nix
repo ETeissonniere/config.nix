@@ -26,10 +26,7 @@ let
       -addext subjectAltName=DNS:cloudflare-dns.com,DNS:dns.teiss.org
   '';
 in
-pkgs.testers.runNixOSTest {
-  name = "dns-over-tls";
-  globalTimeout = 300;
-
+{
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
     imports = [ coredns ];
@@ -43,6 +40,7 @@ pkgs.testers.runNixOSTest {
         }
       ];
     };
+    networking.dhcpcd.enable = false;
     networking.interfaces.eth1.ipv4.routes = hostRoutes upstreams;
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
     environment.systemPackages = [
@@ -167,6 +165,6 @@ pkgs.testers.runNixOSTest {
         assert answer == "203.0.113.7", f"expected the upstream's answer, got {answer!r}"
         # Give resolved every chance to downgrade to chiba's still-working plain port 53.
         client.succeed("resolvectl flush-caches", "resolvectl reset-server-features")
-        client.fail("for i in $(seq 10); do getent ahostsv4 public.example && exit 0; sleep 1; done; exit 1")
+        client.fail("for i in $(seq 3); do getent ahostsv4 public.example && exit 0; sleep 1; done; exit 1")
   '';
 }

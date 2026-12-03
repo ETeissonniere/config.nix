@@ -1,7 +1,5 @@
-{ pkgs, ... }:
-pkgs.testers.runNixOSTest {
-  name = "ssh-status-banner";
-
+{ ... }:
+{
   nodes.machine =
     { pkgs, ... }:
     {

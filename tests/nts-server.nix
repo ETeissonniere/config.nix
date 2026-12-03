@@ -25,8 +25,7 @@ let
   chibaCertificate = certificate "chiba" [ dns.dotName ];
   renewedCertificate = certificate "chiba-renewed" [ dns.dotName ];
 in
-pkgs.testers.runNixOSTest {
-  name = "nts-server";
+{
   globalTimeout = 600;
 
   # Chiba's real CoreDNS container config, without Caddy, which needs Let's Encrypt.
@@ -35,6 +34,7 @@ pkgs.testers.runNixOSTest {
     services.caddy.enable = lib.mkForce false;
     # The test network is not chiba's LAN.
     services.chrony.extraConfig = "allow 192.168.1.0/24";
+    networking.dhcpcd.enable = false;
     networking.interfaces.eth1.ipv4.routes = hostRoutes [ timeServer ];
     security.pki.certificateFiles = [ "${cloudflareCertificate}/cert.pem" ];
   };
@@ -75,6 +75,8 @@ pkgs.testers.runNixOSTest {
         ntsserverkey ${cloudflareCertificate}/key.pem
       '';
     };
+    # Boot cloudflare in parallel, but hold chronyd back until the "synced" subtest.
+    systemd.services.chronyd.wantedBy = lib.mkForce [ ];
   };
 
   testScript =
@@ -102,8 +104,7 @@ pkgs.testers.runNixOSTest {
               timeout=60,
           )
 
-      chiba.start()
-      client.start()
+      start_all()
       chiba.wait_for_unit("multi-user.target")
       client.wait_for_unit("chronyd.service")
 
@@ -121,7 +122,7 @@ pkgs.testers.runNixOSTest {
           client.fail("chronyc -n sources | grep '^\\^\\*'")
 
       with subtest("clients get NTS-verified time from chiba once it is synced"):
-          cloudflare.start()
+          cloudflare.succeed("systemctl start chronyd.service")
           cloudflare.wait_for_unit("chronyd.service")
           chiba.wait_until_succeeds("chronyc -n sources | grep '^\\^\\* ${timeServer}'", timeout=180)
           client.wait_until_succeeds("chronyc burst 4/4 >/dev/null; chronyc -n sources | grep '^\\^\\* ${dns.address}'", timeout=180)
