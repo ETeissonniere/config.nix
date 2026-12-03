@@ -5,7 +5,7 @@ pkgs.testers.runNixOSTest {
   nodes.machine =
     { pkgs, ... }:
     {
-      imports = [ ../modules/nixos/profiles/server/status-banner.nix ];
+      imports = [ ../modules/nixos/status-banner ];
 
       programs.fish.enable = true;
       services.openssh.enable = true;
@@ -93,7 +93,7 @@ pkgs.testers.runNixOSTest {
 
     with subtest("non-interactive SSH does not print the banner"):
         out = machine.succeed(
-            "ssh -o StrictHostKeyChecking=no -i /tmp/test_key tester@localhost 'echo clean-output'"
+            "ssh -n -o StrictHostKeyChecking=no -i /tmp/test_key tester@localhost 'echo clean-output'"
         )
         assert out.strip() == "clean-output", f"Unexpected non-interactive output: {out!r}"
 

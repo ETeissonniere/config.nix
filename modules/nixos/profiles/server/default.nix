@@ -10,7 +10,7 @@
   imports = [
     inputs.self.nixosModules.encrypted-dns
     inputs.self.nixosModules.ssh-server
-    ./status-banner.nix
+    inputs.self.nixosModules.status-banner
   ];
 
   environment.systemPackages = [ pkgs.ghostty.terminfo ];
