@@ -4,7 +4,6 @@ let
 in
 {
   containers.slopkiddy = {
-    ephemeral = true;
     nvidia.enable = true;
     persistence = {
       directory = "/data/slopkiddy";
@@ -14,9 +13,9 @@ in
         "/var/lib/open-webui"
       ];
     };
-    # Match the container's private UID mapping, including root-owned secret files.
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.webui-environment.path}:/run/secrets:idmap"
+    secrets = [
+      config.age.secrets.webui-environment
+      config.age.secrets.slopkiddy-caddy-environment
     ];
     # Manually populated SSD storage; model weights never enter the Nix store.
     bindMounts."/models" = {
@@ -35,16 +34,8 @@ in
       ];
       nixpkgs.config.allowUnfree = true;
       networking.hostName = "slopkiddy";
-      system.stateVersion = "26.05";
     };
   };
-
-  systemd.services."container@slopkiddy".restartTriggers =
-    map (name: config.age.secrets.${name}.file)
-      [
-        "webui-environment"
-        "slopkiddy-caddy-environment"
-      ];
 
   systemd.tmpfiles.rules = [
     # Reach models without granting directory listing access to container state.

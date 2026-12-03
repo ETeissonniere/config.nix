@@ -55,7 +55,15 @@ in
               "/tmp"
               "/var/tmp"
             ];
-            config = lib.mkIf (persistence.directory != null) (import ../tmp-on-disk);
+            config = lib.mkIf (persistence.directory != null) (
+              lib.mkMerge [
+                (import ../tmp-on-disk)
+                {
+                  # The persisted machine ID is bind-mounted; committing it fails every in-place switch.
+                  systemd.suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
+                }
+              ]
+            );
           };
         }
       )

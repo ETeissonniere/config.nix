@@ -69,15 +69,12 @@ in
       MemoryMax = "256M";
       TasksMax = 128;
     };
-    ephemeral = true;
     # Keeps Caddy's ACME account and certificate so restarts don't reissue.
     persistence = {
       directory = "/persist/coredns";
       directories = [ "/var/lib/caddy" ];
     };
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.caddy-environment.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.caddy-environment ];
     config = { pkgs, ... }: {
       imports = [ ./nts-server.nix ];
       networking = {
@@ -244,10 +241,6 @@ in
           ];
         };
       };
-      system.stateVersion = "26.05";
     };
   };
-  systemd.services."container@coredns".restartTriggers = [
-    config.age.secrets.caddy-environment.file
-  ];
 }
