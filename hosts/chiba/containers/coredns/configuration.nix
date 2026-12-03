@@ -1,6 +1,18 @@
-{ inputs, lib, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
-  staticAddress = "192.168.86.51";
+  dns = import ../../../../lib/dns.nix;
+  staticAddress = dns.address;
+  inherit (dns) dotName;
+  publicResolvers = ''
+    forward . tls://1.1.1.1 tls://1.0.0.1 {
+      tls_servername cloudflare-dns.com
+    }
+  '';
   # Guests appear in nixosConfigurations too, but only hosts serve their hostnames.
   hostSystems = lib.filterAttrs (
     name: _: builtins.pathExists (inputs.self + "/hosts/${name}/configuration.nix")
@@ -37,11 +49,14 @@ in
     };
     defaultGateway = "192.168.86.1";
     nameservers = [
-      "1.1.1.1"
-      "1.0.0.1"
+      "1.1.1.1#cloudflare-dns.com"
+      "1.0.0.1#cloudflare-dns.com"
     ];
     firewall = {
-      allowedTCPPorts = [ 53 ];
+      allowedTCPPorts = [
+        53
+        853
+      ];
       allowedUDPPorts = [ 53 ];
     };
   };
@@ -50,6 +65,63 @@ in
     settings.Resolve = {
       MulticastDNS = "resolve";
       LLMNR = false;
+      DNSOverTLS = true;
+    };
+  };
+  # Caddy terminates DNS-over-TLS and hands plain queries to CoreDNS, so port 53
+  # never depends on the certificate. Until one is issued, TLS handshakes just fail.
+  services.caddy = {
+    enable = true;
+    package = pkgs.callPackage ../../../../packages/caddy-cloudflare { };
+    environmentFile = "/run/secrets/caddy.env";
+    settings.apps = {
+      tls = {
+        certificates.automate = [ dotName ];
+        automation.policies = [
+          {
+            subjects = [ dotName ];
+            issuers = [
+              {
+                module = "acme";
+                email = "{env.ACME_EMAIL}";
+                challenges.dns = {
+                  provider = {
+                    name = "cloudflare";
+                    api_token = "{env.CF_API_TOKEN}";
+                  };
+                  # Query public DNS; this container's own CoreDNS shadows teiss.org.
+                  resolvers = [
+                    "1.1.1.1"
+                    "1.0.0.1"
+                  ];
+                };
+              }
+            ];
+          }
+        ];
+      };
+      layer4.servers.dot = {
+        listen = [ "${staticAddress}:853" ];
+        routes = [
+          {
+            handle = [
+              {
+                handler = "tls";
+                connection_policies = [
+                  {
+                    alpn = [ "dot" ];
+                    default_sni = dotName;
+                  }
+                ];
+              }
+              {
+                handler = "proxy";
+                upstreams = [ { dial = [ "tcp/127.0.0.1:53" ]; } ];
+              }
+            ];
+          }
+        ];
+      };
     };
   };
   services.coredns = {
@@ -58,6 +130,10 @@ in
       teiss.org {
         # Leave 127.0.0.53 available for systemd-resolved's mDNS-capable stub.
         bind ${staticAddress} 127.0.0.1
+        hosts {
+          ${staticAddress} ${dotName}
+          fallthrough
+        }
         ${lib.concatMapAttrsStringSep "\n" (hostname: target: ''
           rewrite stop {
             name exact ${hostname} ${target}
@@ -73,13 +149,13 @@ in
         }
         forward local 127.0.0.53
         # Names without a local alias still resolve publicly.
-        forward . 1.1.1.1 1.0.0.1
+        ${publicResolvers}
         log
       }
 
       . {
         bind ${staticAddress} 127.0.0.1
-        forward . 1.1.1.1 1.0.0.1
+        ${publicResolvers}
         cache 30
         log
       }

@@ -1,6 +1,6 @@
 # Chiba
 
-Chiba is a small network auxiliary host. It runs CoreDNS, Tailscale, Pocket ID, and Fogline in separate containers, with Caddy on the host
+Chiba is a small network auxiliary host. It runs CoreDNS (plain DNS, plus DNS-over-TLS on port 853 as `dns.teiss.org`), Tailscale, Pocket ID, and Fogline in separate containers, with Caddy on the host
 terminating TLS for `auth.teiss.org`.
 
 It uses a static IP (handy for DNS) unlike our other hosts. Additionally, it runs on a relatively RAM limited

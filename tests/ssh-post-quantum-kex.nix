@@ -1,0 +1,38 @@
+{ pkgs, ... }:
+pkgs.testers.runNixOSTest {
+  name = "ssh-post-quantum-kex";
+  globalTimeout = 300;
+
+  nodes.server = {
+    imports = [
+      ../modules/common/me.nix
+      ../modules/nixos/ssh-server
+    ];
+    me.sshKeys = [ ];
+    users.users.eliottteissonniere.isNormalUser = true;
+  };
+
+  nodes.client = { };
+
+  testScript = ''
+    start_all()
+    server.wait_for_unit("sshd.service")
+    client.succeed('ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519')
+    server.succeed(
+        "install -d -m 700 -o eliottteissonniere /home/eliottteissonniere/.ssh",
+        "install -m 600 -o eliottteissonniere /dev/stdin /home/eliottteissonniere/.ssh/authorized_keys"
+        f" <<< '{client.succeed('cat /root/.ssh/id_ed25519.pub').strip()}'",
+    )
+
+    ssh = "ssh -o BatchMode=yes -o StrictHostKeyChecking=no eliottteissonniere@server"
+
+    for kex in ["mlkem768x25519-sha256", "sntrup761x25519-sha512"]:
+        with subtest(f"a client offering {kex} connects"):
+            client.succeed(f"{ssh} -o KexAlgorithms={kex} true")
+
+    with subtest("a client offering only classical key exchange is refused"):
+        classical = "curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256"
+        error = client.fail(f"{ssh} -o KexAlgorithms={classical} true 2>&1")
+        assert "no matching key exchange method" in error, error
+  '';
+}

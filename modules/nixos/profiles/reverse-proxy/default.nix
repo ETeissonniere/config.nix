@@ -1,5 +1,7 @@
 { inputs, pkgs, ... }:
 {
+  imports = [ inputs.self.nixosModules.encrypted-dns ];
+
   services.caddy = {
     enable = true;
     package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.caddy-cloudflare;

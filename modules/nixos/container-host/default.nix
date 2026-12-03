@@ -84,7 +84,6 @@ in
           config = {
             specialArgs = { inherit inputs; };
             autoStart = lib.mkDefault true;
-            # Guests boot from a clean root every time; state lives in persistence.
             ephemeral = lib.mkDefault true;
             privateUsers = lib.mkDefault "pick";
             privateNetwork = lib.mkDefault true;
@@ -116,7 +115,6 @@ in
                     }
                   )
                 ];
-                # Guests trust the same primary user as their host.
                 me = lib.mkIf (options ? me) {
                   username = lib.mkDefault hostConfig.me.username;
                   sshKeys = lib.mkDefault hostConfig.me.sshKeys;
