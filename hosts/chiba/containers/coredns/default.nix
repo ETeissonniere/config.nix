@@ -4,12 +4,47 @@ let
   inherit (import ../../../../lib/crypto.nix) tls;
   staticAddress = dns.address;
   inherit (dns) dotName;
-  # Proxied to by Caddy. Do not expose on the LAN; keep it internal only.
+  # Plain-HTTP DoH backend that Caddy proxies to, bound to loopback only.
   dohInternalPort = 8053;
   publicResolvers = ''
     forward . tls://1.1.1.1 tls://1.0.0.1 {
       tls_servername cloudflare-dns.com
     }
+  '';
+  teissOrgZone = ''
+    hosts {
+      ${staticAddress} ${dotName}
+      fallthrough
+    }
+    rewrite stop {
+      name regex ^(${lib.concatStringsSep "|" slopkiddyAliases})[.]teiss[.]org[.]$ slopkiddy.local.
+      answer auto
+    }
+    rewrite stop {
+      name regex ^(${lib.concatStringsSep "|" slopcannonAliases})[.]teiss[.]org[.]$ slopcannon.local.
+      answer auto
+    }
+    rewrite stop {
+      name regex ^(${lib.concatStringsSep "|" nasAliases})[.]teiss[.]org[.]$ gollum.local.
+      answer auto
+    }
+    rewrite stop {
+      name exact auth.teiss.org reverse-proxy.local
+      answer auto
+    }
+    rewrite stop {
+      name regex ^([a-z0-9-]+)[.]lan[.]teiss[.]org[.]$ {1}.local.
+      answer auto
+    }
+    forward local 127.0.0.53
+    # Names without a local alias still resolve publicly.
+    ${publicResolvers}
+    log
+  '';
+  publicZone = ''
+    ${publicResolvers}
+    cache 30
+    log
   '';
   slopkiddyAliases = [ "openwebui" ];
   slopcannonAliases = [ "t3" ];
@@ -160,44 +195,25 @@ in
       services.coredns = {
         enable = true;
         config = ''
-          teiss.org https://teiss.org:${toString dohInternalPort} {
+          teiss.org {
             # Leave 127.0.0.53 available for systemd-resolved's mDNS-capable stub.
             bind ${staticAddress} 127.0.0.1
-            hosts {
-              ${staticAddress} ${dotName}
-              fallthrough
-            }
-            rewrite stop {
-              name regex ^(${lib.concatStringsSep "|" slopkiddyAliases})[.]teiss[.]org[.]$ slopkiddy.local.
-              answer auto
-            }
-            rewrite stop {
-              name regex ^(${lib.concatStringsSep "|" slopcannonAliases})[.]teiss[.]org[.]$ slopcannon.local.
-              answer auto
-            }
-            rewrite stop {
-              name regex ^(${lib.concatStringsSep "|" nasAliases})[.]teiss[.]org[.]$ gollum.local.
-              answer auto
-            }
-            rewrite stop {
-              name exact auth.teiss.org reverse-proxy.local
-              answer auto
-            }
-            rewrite stop {
-              name regex ^([a-z0-9-]+)[.]lan[.]teiss[.]org[.]$ {1}.local.
-              answer auto
-            }
-            forward local 127.0.0.53
-            # Names without a local alias still resolve publicly.
-            ${publicResolvers}
-            log
+            ${teissOrgZone}
           }
 
-          . https://.:${toString dohInternalPort} {
+          https://teiss.org:${toString dohInternalPort} {
+            bind 127.0.0.1
+            ${teissOrgZone}
+          }
+
+          . {
             bind ${staticAddress} 127.0.0.1
-            ${publicResolvers}
-            cache 30
-            log
+            ${publicZone}
+          }
+
+          https://.:${toString dohInternalPort} {
+            bind 127.0.0.1
+            ${publicZone}
           }
         '';
       };
