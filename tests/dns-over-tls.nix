@@ -1,6 +1,7 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
+  tlsGroups = lib.concatStringsSep ":" (import ../lib/crypto.nix).tls.opensslGroups;
   coredns =
     (import ../hosts/chiba/containers/coredns {
       inherit lib;
@@ -83,7 +84,7 @@ pkgs.testers.runNixOSTest {
           ssl_certificate ${certificate}/cert.pem;
           ssl_certificate_key ${certificate}/key.pem;
           ssl_protocols TLSv1.3;
-          ssl_ecdh_curve X25519MLKEM768;
+          ssl_ecdh_curve ${tlsGroups};
           proxy_pass 127.0.0.1:5300;
         }
       '';
@@ -115,7 +116,7 @@ pkgs.testers.runNixOSTest {
 
     with subtest("the fake upstream only accepts post-quantum TLS"):
         tls = "openssl s_client -connect 1.1.1.1:853 -servername cloudflare-dns.com -verify_return_error </dev/null"
-        resolver.succeed(f"{tls} -groups X25519MLKEM768")
+        resolver.succeed(f"{tls} -groups ${tlsGroups}")
         resolver.fail(f"{tls} -groups X25519:P-256")
 
     for name in ["public.example", "public.teiss.org"]:
@@ -128,7 +129,7 @@ pkgs.testers.runNixOSTest {
         for name, expected in [("public.example", "203.0.113.7"), ("dns.teiss.org", "${resolverAddress}")]:
             answer = resolver.wait_until_succeeds(f"kdig +short +tls @${resolverAddress} {name} A").strip()
             assert answer == expected, f"{name}: expected {expected}, got {answer!r}"
-        resolver.succeed("openssl s_client -connect ${resolverAddress}:853 -groups X25519MLKEM768 </dev/null")
+        resolver.succeed("openssl s_client -connect ${resolverAddress}:853 -groups ${tlsGroups} </dev/null")
 
     def system_lookup(machine, name):
         return machine.succeed(f"getent ahostsv4 {name}").split()[0]

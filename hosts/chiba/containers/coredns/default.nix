@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   dns = import ../../../../lib/dns.nix;
+  inherit (import ../../../../lib/crypto.nix) tls;
   staticAddress = dns.address;
   inherit (dns) dotName;
   publicResolvers = ''
@@ -114,6 +115,7 @@ in
                     connection_policies = [
                       {
                         alpn = [ "dot" ];
+                        protocol_min = tls.caddyProtocols;
                         default_sni = dotName;
                       }
                     ];
