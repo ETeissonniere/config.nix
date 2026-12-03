@@ -17,6 +17,7 @@ pkgs.testers.runNixOSTest {
   testScript = ''
     start_all()
     server.wait_for_unit("sshd.service")
+    client.wait_until_succeeds("ping -c 1 server")
     client.succeed('ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519')
     server.succeed(
         "install -d -m 700 -o eliottteissonniere /home/eliottteissonniere/.ssh",
@@ -24,7 +25,7 @@ pkgs.testers.runNixOSTest {
         f" <<< '{client.succeed('cat /root/.ssh/id_ed25519.pub').strip()}'",
     )
 
-    ssh = "ssh -o BatchMode=yes -o StrictHostKeyChecking=no eliottteissonniere@server"
+    ssh = "ssh -n -o BatchMode=yes -o StrictHostKeyChecking=no eliottteissonniere@server"
 
     for kex in ["mlkem768x25519-sha256", "sntrup761x25519-sha512"]:
         with subtest(f"a client offering {kex} connects"):
