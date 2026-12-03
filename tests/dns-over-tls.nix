@@ -26,6 +26,7 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "dns-over-tls";
+  globalTimeout = 300;
 
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
