@@ -1,7 +1,8 @@
 { config, lib, ... }:
 let
-  staticAddress = "192.168.86.51";
-  dotName = "dns.teiss.org";
+  dns = import ../../../../lib/dns.nix;
+  staticAddress = dns.address;
+  inherit (dns) dotName;
   publicResolvers = ''
     forward . tls://1.1.1.1 tls://1.0.0.1 {
       tls_servername cloudflare-dns.com
@@ -52,8 +53,8 @@ in
         };
         defaultGateway = "192.168.86.1";
         nameservers = [
-          "1.1.1.1"
-          "1.0.0.1"
+          "1.1.1.1#cloudflare-dns.com"
+          "1.0.0.1#cloudflare-dns.com"
         ];
         firewall = {
           allowedTCPPorts = [
@@ -68,6 +69,7 @@ in
         settings.Resolve = {
           MulticastDNS = "resolve";
           LLMNR = false;
+          DNSOverTLS = true;
         };
       };
       # Caddy terminates DNS-over-TLS and hands plain queries to CoreDNS, so port 53
