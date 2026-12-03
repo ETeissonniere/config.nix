@@ -34,7 +34,6 @@ in
         config = {
           specialArgs = { inherit inputs; };
           autoStart = lib.mkDefault true;
-          # Guests boot from a clean root every time; state lives in persistence.
           ephemeral = lib.mkDefault true;
           privateUsers = lib.mkDefault "pick";
           privateNetwork = lib.mkDefault true;
