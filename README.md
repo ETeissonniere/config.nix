@@ -64,8 +64,7 @@ becomes `wintermute`); override it before the recipe: `just host=wintermute chec
 | `just secret <name>` | Edit `secrets/<name>.age`; follow with `just secrets-rekey` |
 
 Run `just` to list every recipe. Run `just check` and `just build` before switching.
-Automatic Nix garbage collection runs weekly with 30-day retention. Keep
-`stateVersion` values unchanged.
+Automatic Nix garbage collection runs weekly with 30-day retention.
 
 ## NixOS hosts
 
