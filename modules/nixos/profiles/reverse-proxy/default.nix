@@ -1,5 +1,7 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 {
+  imports = [ inputs.self.nixosModules.encrypted-dns ];
+
   networking.firewall.allowedTCPPorts = [
     80
     443

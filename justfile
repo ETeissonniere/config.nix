@@ -16,8 +16,8 @@ check-all:
     {{ nix }} flake check --no-build --all-systems "{{ flake }}"
 
 # Run discovered VM tests on this platform
-test:
-    {{ nix }} build "{{ flake }}#tests" --no-link -L
+test *args:
+    {{ nix }} build "{{ flake }}#tests" --no-link -L {{ args }}
 
 # Build the deployment closure without activating (NixOS), or the Darwin system
 build target=host:

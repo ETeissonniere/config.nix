@@ -12,8 +12,7 @@ let
 in
 (llama-cpp.override { inherit cudaSupport; }).overrideAttrs (
   finalAttrs: old: {
-    # Inkling 2 Mini requires #32694, #32704 and the DSpark drafter from #32218,
-    # all present from b12720. Flash attention for it needs #33053 and #33063 (b12949).
+    # Inkling 2 Mini requires #32694, #32704 and DSpark from #32218; flash attention #33053 and #33063.
     version = "b12949";
     src = fetchFromGitHub {
       owner = "ggml-org";
@@ -22,8 +21,7 @@ in
       hash = "sha256-9Vv906b9xziFrxWP+CWqX/J1cjfRKr1ZBkWEVcj9+d4=";
     };
 
-    # Upstream moved the bundled chat UI to ui/, which the nixpkgs recipe cannot build.
-    # Slopkiddy uses Open WebUI, so skip the UI and its download fallback.
+    # Skip the chat UI: upstream moved it to ui/ (broken in nixpkgs) and Slopkiddy uses Open WebUI.
     npmDeps = null;
     nativeBuildInputs = lib.remove npmHooks.npmConfigHook old.nativeBuildInputs;
     preConfigure = "";
