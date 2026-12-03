@@ -29,6 +29,24 @@ in
   environment.etc."ssh/ssh_config.d/000-crypto.conf".text = ''
     KexAlgorithms ^${lib.concatStringsSep "," ssh.kexAlgorithms}
   '';
+  assertions =
+    let
+      setsKex = text: text != null && lib.hasInfix "KexAlgorithms" text;
+      systemFiles = lib.attrNames (
+        lib.filterAttrs (
+          name: file: lib.hasPrefix "ssh/ssh_config" name && setsKex (file.text or null)
+        ) config.environment.etc
+      );
+      userFiles = lib.filterAttrs (
+        _: user: setsKex (user.home.file.".ssh/config".text or null)
+      ) config.home-manager.users;
+    in
+    [
+      {
+        assertion = systemFiles == [ "ssh/ssh_config.d/000-crypto.conf" ] && userFiles == { };
+        message = "KexAlgorithms must be set only in ssh_config.d/000-crypto.conf: a file sorting after Apple's 100-macos.conf is ignored, and a second definition hides this one.";
+      }
+    ];
 
   networking.applicationFirewall = {
     enable = true;
