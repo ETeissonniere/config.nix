@@ -1,7 +1,6 @@
 { pkgs, ... }:
 {
-  # T3 Code downloads its own headless Chrome for page previews, which expects
-  # these libraries from the system.
+  # T3 Code's self-downloaded headless Chrome for page previews needs these libraries.
   programs.nix-ld.libraries = with pkgs; [
     alsa-lib
     at-spi2-core
