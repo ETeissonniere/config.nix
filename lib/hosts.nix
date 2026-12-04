@@ -31,7 +31,6 @@ let
         users = discoverUsers directory;
       in
       {
-        separateDeploy = true;
         config = {
           imports = [
             (directory + "/configuration.nix")
