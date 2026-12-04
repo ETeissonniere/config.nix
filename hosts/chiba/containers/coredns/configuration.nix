@@ -105,6 +105,7 @@ in
   # TLS handshakes just fail.
   services.caddy = {
     enable = true;
+    # The DNS VM tests import this config with plain nixpkgs, without the flake overlay.
     package = pkgs.callPackage ../../../../packages/caddy-cloudflare { };
     environmentFile = "/run/secrets/caddy.env";
     settings.storage = {

@@ -1,11 +1,9 @@
-{ pkgs, ... }:
-pkgs.testers.runNixOSTest {
-  name = "ssh-status-banner";
-
+{ ... }:
+{
   nodes.machine =
     { pkgs, ... }:
     {
-      imports = [ ../modules/nixos/status-banner ];
+      imports = [ ../../modules/nixos/status-banner ];
 
       programs.fish.enable = true;
       services.openssh.enable = true;

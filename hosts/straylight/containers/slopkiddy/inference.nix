@@ -5,86 +5,40 @@
   ...
 }:
 let
-  parallel = 2;
   modelPresets =
+    name:
     {
-      name,
       directory,
       model,
       mmproj ? null,
-      slots ? parallel,
+      draft ? null,
       settings ? "",
-      contexts ? [
-        32
-        128
+      presets ? [
+        { context = 32; }
+        { context = 128; }
       ],
     }:
-    lib.concatMapStringsSep "\n" (context: ''
-      [${name}-${toString context}K]
-      model = /models/text/${directory}/${model}
-      ${lib.optionalString (mmproj != null) "mmproj = /models/text/${directory}/${mmproj}"}
-      parallel = ${toString slots}
-      ctx-size = ${toString (context * 1024 * slots)}
-      ${settings}
-    '') contexts;
-  inklingPresets =
-    {
-      slots,
-      contexts,
-      settings ? "",
-    }:
-    modelPresets {
-      name = "Inkling-2-Mini";
-      # Unsloth's Mainline_Support layout, renamed from .gguf_file to .gguf.
-      directory = "Inkling-2-Mini-UD-Q4_K_XL";
-      model = "Inkling-2-Mini-UD-Q4_K_XL.gguf";
-      mmproj = "mmproj-F16.gguf";
-      inherit slots contexts;
-      settings = ''
-        temp = 1.0
-        top-p = 1.0
-        top-k = 0
-        min-p = 0.0
-        cache-type-k = q8_0
-        cache-type-v = q8_0
-        spec-type = draft-dspark
-        spec-draft-model = /models/text/Inkling-2-Mini-UD-Q4_K_XL/dspark-Inkling-2-Mini-Q8_0.gguf
-        spec-draft-n-max = 3
-        spec-draft-type-k = q8_0
-        spec-draft-type-v = q8_0
-        ${settings}
-      '';
-    };
+    let
+      file = fileName: "/models/text/${directory}/${fileName}";
+    in
+    lib.concatMapStringsSep "\n" (
+      {
+        context,
+        slots ? 2,
+        ...
+      }@preset:
+      ''
+        [${name}-${toString context}K]
+        model = ${file model}
+        ${lib.optionalString (mmproj != null) "mmproj = ${file mmproj}"}
+        ${lib.optionalString (draft != null) "spec-draft-model = ${file draft}"}
+        parallel = ${toString slots}
+        ctx-size = ${toString (context * 1024 * slots)}
+        ${settings}${preset.settings or ""}
+      ''
+    ) presets;
 in
 {
-  # Inkling 2 Mini needs ggml-org/llama.cpp#32694, #32704, and #32218 (DSpark drafter),
-  # all merged on master. Drop once nixpkgs ships them.
-  services.llama-cpp.package =
-    assert lib.assertMsg (pkgs.llama-cpp.version == "1.0.0")
-      "nixpkgs updated llama-cpp: drop the Inkling 2 Mini override if it has ggml-org/llama.cpp#32694, #32704 and #32218.";
-    (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
-      version = "1.0.0-unstable-2026-11-24";
-      # Master commit merging #32218 (b12720).
-      src = pkgs.fetchFromGitHub {
-        owner = "ggml-org";
-        repo = "llama.cpp";
-        rev = "33aeb17f85869279e3821f746bc645357139bc2c";
-        hash = "sha256-cgoP9D9uIn0gBtRGI8yDRHClC8T1f2j+K88KmaO5ypU=";
-      };
-      # Master moved the bundled chat UI to ui/, which the nixpkgs recipe cannot build.
-      # Open WebUI is the front end here, so skip the UI and its download fallback.
-      npmDeps = null;
-      nativeBuildInputs = lib.remove pkgs.npmHooks.npmConfigHook old.nativeBuildInputs;
-      preConfigure = "";
-      cmakeFlags = old.cmakeFlags ++ [
-        (lib.cmakeBool "LLAMA_USE_PREBUILT_UI" false)
-        # The recipe hardcodes v1.0.0's build info; later definitions win.
-        (lib.cmakeFeature "LLAMA_BUILD_NUMBER" "12720")
-        (lib.cmakeFeature "LLAMA_BUILD_COMMIT" "33aeb17")
-      ];
-      # Master includes nvml.h and dlopens the driver's libnvidia-ml at runtime.
-      buildInputs = old.buildInputs ++ [ pkgs.cudaPackages.cuda_nvml_dev ];
-    });
   services.llama-cpp.settings = {
     host = "127.0.0.1";
     port = 8081;
@@ -92,29 +46,7 @@ in
     models-preset = pkgs.writeText "slopkiddy-models.ini" ''
       version = 1
 
-      ${inklingPresets {
-        # Two slots measured fastest: 50 t/s alone, 58 t/s across both.
-        slots = 2;
-        contexts = [ 32 ];
-      }}
-      ${inklingPresets {
-        # Without flash attention, a 128K batch-512 compute buffer outgrows the GPU.
-        slots = 1;
-        contexts = [ 128 ];
-        settings = "ubatch-size = 128";
-      }}
-      ${modelPresets {
-        name = "Nemotron-3.5-Bolt-74B";
-        directory = "Nemotron-3.5-Bolt-74B-A9B";
-        model = "NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf";
-        mmproj = "mmproj-NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf";
-      }}
-      ${modelPresets {
-        name = "Qwen3.8-27B-Q3";
-        directory = "Qwen3.8-27B-Uncensored-Q3_K_M";
-        model = "Qwen3.8-27B-Uncensored-Q3_K_M.gguf";
-        mmproj = "mmproj-f16.gguf";
-      }}
+      ${lib.concatStringsSep "\n" (lib.mapAttrsToList modelPresets (import ./models.nix))}
     '';
     models-max = 1;
     jinja = true;
