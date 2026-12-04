@@ -27,7 +27,7 @@ let
             globalTimeout = lib.mkDefault 300;
             defaults.virtualisation.memorySize = lib.mkDefault 512;
           }
-          (import path { inherit pkgs; })
+          (import path { inherit pkgs inputs; })
         ];
       }
     ) (discoverModules ../tests/vm)

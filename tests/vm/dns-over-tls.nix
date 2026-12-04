@@ -2,13 +2,9 @@
 let
   inherit (pkgs) lib;
   tlsGroups = lib.concatStringsSep ":" (import ../../lib/crypto.nix).tls.opensslGroups;
-  coredns =
-    (import ../../hosts/chiba/containers/coredns {
-      inherit lib;
-      config = throw "the test only uses the container's own config";
-    }).containers.coredns.config;
+  coredns = import ../../hosts/chiba/containers/coredns/configuration.nix;
   resolverAddress =
-    (lib.head (coredns { inherit pkgs; }).networking.interfaces.eth0.ipv4.addresses).address;
+    (lib.head (coredns { inherit lib pkgs; }).networking.interfaces.eth0.ipv4.addresses).address;
   upstreams = [
     "1.1.1.1"
     "1.0.0.1"

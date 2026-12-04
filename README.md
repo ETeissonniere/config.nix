@@ -59,7 +59,7 @@ becomes `wintermute`); override it before the recipe: `just host=wintermute chec
 | `just check [host]` | Evaluate a host; defaults to this machine |
 | `just build [host]` | Build a host without applying; defaults to this machine |
 | `just switch` | Build and apply this Mac's configuration with `nh` |
-| `just deploy <host>` | Deploy a NixOS host with deploy-rs |
+| `just deploy <target>` | Deploy a NixOS host or one of its containers with deploy-rs |
 | `just update` | Update pinned dependencies without applying |
 | `just secret <name>` | Edit `secrets/<name>.age`; follow with `just secrets-rekey` |
 

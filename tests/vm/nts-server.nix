@@ -2,11 +2,7 @@
 let
   inherit (pkgs) lib;
   dns = import ../../lib/dns.nix;
-  coredns =
-    (import ../../hosts/chiba/containers/coredns {
-      inherit lib;
-      config = throw "the test only uses the container's own config";
-    }).containers.coredns.config;
+  coredns = ../../hosts/chiba/containers/coredns/configuration.nix;
 
   certificate =
     name: names:

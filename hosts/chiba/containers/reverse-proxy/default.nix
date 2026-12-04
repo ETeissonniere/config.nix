@@ -13,15 +13,8 @@ in
       directories = [ "/var/lib/caddy" ];
     };
     secrets = [ config.age.secrets.caddy-environment ];
-    config = { inputs, ... }: {
-      imports = [ inputs.self.nixosModules.profiles.reverse-proxy ];
-      services.avahi.settings.server.allow-interfaces = [ "eth0" ];
-      services.caddy = {
-        environmentFile = "/run/secrets/caddy.env";
-        virtualHosts."auth.teiss.org".extraConfig = ''
-          reverse_proxy ${pocketId.HOST}:${toString pocketId.PORT}
-        '';
-      };
-    };
+    config.services.caddy.virtualHosts."auth.teiss.org".extraConfig = ''
+      reverse_proxy ${pocketId.HOST}:${toString pocketId.PORT}
+    '';
   };
 }

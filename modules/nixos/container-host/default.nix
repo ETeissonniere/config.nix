@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  options,
   ...
 }:
 let
@@ -14,6 +15,7 @@ in
     ./persistence.nix
     ./nvidia.nix
     ./secrets.nix
+    ./profiles.nix
     ./updates.nix
   ];
 
@@ -38,6 +40,11 @@ in
           privateNetwork = lib.mkDefault true;
           hostBridge = lib.mkIf network.enable (lib.mkDefault "br-lan");
           config = {
+            imports = [ ../../common/me.nix ];
+            me = lib.mkIf (options ? me) {
+              username = lib.mkDefault config.me.username;
+              sshKeys = lib.mkDefault config.me.sshKeys;
+            };
             system.stateVersion = lib.mkDefault config.system.stateVersion;
             # Containers share the host store, so only the host schedules garbage collection.
             nix.gc.automatic = lib.mkForce false;
