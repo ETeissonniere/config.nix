@@ -12,7 +12,6 @@
     inputs.self.nixosModules.profiles.reverse-proxy
     inputs.nixos-hardware.nixosModules.raspberry-pi-5
     ./backup.nix
-    ./containers
     ./sd-image.nix
     ./secrets.nix
     ./time.nix
