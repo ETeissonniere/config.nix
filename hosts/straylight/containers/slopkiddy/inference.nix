@@ -55,6 +55,9 @@ in
     fit = "on";
     fit-ctx = 32768;
     fit-target = 2048;
+    # Anonymous host allocations avoid mmap page-fault overhead on CPU-resident
+    # experts while keeping lazy disk reads for large per-layer embeddings.
+    load-mode = "none";
   };
   services.llama-swap = {
     enable = true;
