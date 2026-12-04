@@ -15,9 +15,22 @@ let
 
   tests = lib.genAttrs systems (
     system:
-    lib.mapAttrs (_: path: import path { pkgs = inputs.nixpkgs.legacyPackages.${system}; }) (
-      discoverModules ../tests
-    )
+    let
+      pkgs = inputs.nixpkgs.legacyPackages.${system};
+    in
+    lib.mapAttrs (
+      name: path:
+      pkgs.testers.runNixOSTest {
+        imports = [
+          {
+            name = lib.mkDefault name;
+            globalTimeout = lib.mkDefault 300;
+            defaults.virtualisation.memorySize = lib.mkDefault 512;
+          }
+          (import path { inherit pkgs; })
+        ];
+      }
+    ) (discoverModules ../tests/vm)
   );
 
 in
@@ -25,6 +38,8 @@ in
   hostChecks =
     lib.mapAttrs (_: host: host.system) inputs.self.darwinConfigurations
     // lib.mapAttrs (_: node: node.profiles.system.path) inputs.self.deploy.nodes;
+
+  unitTests = lib.mapAttrs (_: path: import path { inherit inputs; }) (discoverModules ../tests/unit);
 
   checks = lib.genAttrs systems (
     system:
@@ -37,7 +52,11 @@ in
   packages = lib.genAttrs systems (
     system:
     let
-      pkgs = inputs.nixpkgs.legacyPackages.${system};
+      pkgs = import inputs.nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
+        overlays = [ inputs.self.overlays.default ];
+      };
       tools = inputs.self.agenix-rekey.${system};
     in
     {
@@ -47,8 +66,28 @@ in
       nixos-anywhere = inputs.nixos-anywhere.packages.${system}.default;
       tests = pkgs.linkFarm "tests" tests.${system};
     }
-    // lib.mapAttrs (_: path: pkgs.callPackage path { }) (discoverModules ../packages)
+    // lib.getAttrs (lib.attrNames (discoverModules ../packages)) pkgs
   );
+
+  apps = lib.mapAttrs (
+    system: packages:
+    let
+      pkgs = inputs.nixpkgs.legacyPackages.${system};
+      updatable = lib.filterAttrs (
+        _: package: lib.meta.availableOn pkgs.stdenv.hostPlatform package && package ? updateScript
+      ) (lib.getAttrs (lib.attrNames (discoverModules ../packages)) packages);
+    in
+    lib.mapAttrs' (
+      name: package:
+      lib.nameValuePair "update-${name}" {
+        type = "app";
+        meta.description = "Update the pinned source and dependencies for ${name}";
+        program = "${pkgs.writeShellScript "update-${name}" (
+          lib.escapeShellArgs (lib.toList package.updateScript)
+        )}";
+      }
+    ) updatable
+  ) inputs.self.packages;
 
   agenix-rekey = inputs.agenix-rekey.configure {
     userFlake = inputs.self;

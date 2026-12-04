@@ -31,9 +31,16 @@ check-all workers=num_cpus() worker_memory="":
     # nix-eval-jobs reports evaluation errors in its output and still exits 0.
     ! grep -qv ': ok$' <<< "$results"
 
+# Run fast eval-time unit tests with nix-unit
+unit-test *args:
+    {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-unit --command nix-unit --flake "{{ flake }}#unitTests" {{ args }}
+
 # Run discovered VM tests on this platform
-test *args:
+vm-test *args:
     {{ nix }} build "{{ flake }}#tests" --no-link -L {{ args }}
+
+# Run unit tests and VM tests
+test *args: unit-test (vm-test args)
 
 # Build the deployment closure without activating (NixOS), or the Darwin system
 build target=host:
@@ -47,14 +54,20 @@ build target=host:
 switch:
     nh darwin switch "{{ flake }}" --hostname "{{ host }}"
 
-# Update pinned dependencies without applying
+# Update all flake inputs together and refresh the Caddy plugin hash
 update:
     {{ nix }} flake update --flake "{{ flake }}"
 
-    # Caddy uses the cloudflare plugin, which we refer to
-    # by its hash for determinism. We need to update it
-    # after a nix flake update too.
-    {{ nix }} run --inputs-from "{{ flake }}" nixpkgs#nix-update -- --flake --version=skip --src-only --override-filename packages/caddy-cloudflare/default.nix caddy-cloudflare
+    # The plugin hash depends on the nixpkgs Caddy version.
+    {{ nix }} run "{{ flake }}#update-caddy-cloudflare"
+
+# Update one owned package and build it, unless it opts out of CI builds
+update-package name:
+    {{ nix }} run "{{ flake }}#update-{{ name }}"
+    {{ nix }} fmt -- --tree-root "{{ justfile_directory() }}" "{{ justfile_directory() }}/packages/{{ name }}"
+    if [ "$({{ nix }} eval --json "{{ flake }}#{{ name }}.meta.hydraPlatforms" 2>/dev/null)" != "[]" ]; then \
+        {{ nix }} build "{{ flake }}#{{ name }}" --no-link; \
+    fi
 
 # Format Nix files and recipes
 format:

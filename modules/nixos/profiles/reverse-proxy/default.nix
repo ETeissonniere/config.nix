@@ -30,7 +30,7 @@ in
 
     services.caddy = {
       enable = true;
-      package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.caddy-cloudflare;
+      package = pkgs.caddy-cloudflare;
       globalConfig = ''
         email {$ACME_EMAIL}
         cert_issuer acme {
