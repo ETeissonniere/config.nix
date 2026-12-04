@@ -43,7 +43,6 @@ in
         "${t3Root}/state*.sqlite"
         "${t3Root}/providers/antigravity/*/antigravity-acp/conversation_summaries.db"
       ];
-      stopWhileCopying = false;
       exclude = [
         "/var/lib/caddy"
         "${home}/.ssh"

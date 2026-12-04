@@ -105,7 +105,6 @@ in
           ) databases;
         backupPrepareCommand = lib.mkIf (databases != [ ]) ''
           set -e
-          umask 077
           mkdir -p -- ${lib.escapeShellArg stage}
           for db in ${lib.concatMapStringsSep " " (db: shellGlob "${root}${db}") databases}; do
             [ -f "$db" ] && [ ! -L "$db" ] || continue
@@ -121,7 +120,6 @@ in
             )
           done
         '';
-        backupCleanupCommand = lib.mkIf (databases != [ ]) "rm -rf -- ${lib.escapeShellArg stage}";
         stopService = lib.mkIf container.backup.stopWhileCopying "container@${name}.service";
       }
     ) (lib.filterAttrs (_: container: container.persistence.directory != null) backedUpContainers);

@@ -125,9 +125,6 @@ in
           paths = lib.mkOption {
             apply = paths: if paths == null then null else map (p: "${backupRoot}/${name}${p}") paths;
           };
-          exclude = lib.mkOption {
-            apply = map (p: if lib.hasPrefix "/" p then "${backupRoot}/${name}${p}" else p);
-          };
         };
       }) cfg.jobs)
     ];
