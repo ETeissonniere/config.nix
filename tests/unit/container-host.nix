@@ -80,6 +80,7 @@ let
         containerStub
         ../../modules/nixos/container-host/limits.nix
         ../../modules/nixos/container-host/persistence.nix
+        ../../modules/nixos/container-host/secrets.nix
         extraModule
       ];
     };
@@ -164,6 +165,62 @@ in
           message = "containers.app.persistence requires ephemeral = true.";
         }
       ];
+    };
+
+  testSecretsRejectDirectoryHoldingOtherHostSecrets =
+    let
+      hostSecrets = {
+        caddy = {
+          path = "/run/agenix/caddy";
+          symlink = true;
+        };
+        backup = {
+          path = "/run/agenix/backup";
+          symlink = true;
+        };
+      };
+      eval = evalContainerHost {
+        options.age.secrets = lib.mkOption { type = lib.types.attrs; };
+        config = {
+          age.secrets = hostSecrets;
+          containers.app.secrets = [ hostSecrets.caddy ];
+        };
+      };
+    in
+    {
+      expr = map (a: a.message) (lib.filter (a: !a.assertion) eval.config.assertions);
+      expected = [
+        "containers.app.secrets binds /run/agenix, which also holds host secrets it does not list."
+        "containers.app.secrets must set symlink = false."
+      ];
+    };
+
+  testSecretsAcceptOwnDirectory =
+    let
+      caddy = {
+        path = "/run/agenix.d/services/app/caddy.env";
+        symlink = false;
+      };
+      eval = evalContainerHost {
+        options.age.secrets = lib.mkOption { type = lib.types.attrs; };
+        config = {
+          age.secrets = {
+            inherit caddy;
+            backup.path = "/run/agenix/backup";
+          };
+          containers.app.secrets = [ caddy ];
+        };
+      };
+    in
+    {
+      expr = {
+        assertionsOk = lib.all (a: a.assertion) eval.config.assertions;
+        bind = lib.last eval.config.containers.app.extraFlags;
+      };
+      expected = {
+        assertionsOk = true;
+        bind = "--bind-ro=/run/agenix.d/services/app:/run/secrets:idmap";
+      };
     };
 
   testPersistenceDisabledLeavesNoFlagsOrTmpfiles =

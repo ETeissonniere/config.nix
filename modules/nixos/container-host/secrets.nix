@@ -1,6 +1,11 @@
 { config, lib, ... }:
 let
   secretDirectory = container: dirOf (lib.head container.secrets).path;
+  hostSecretPathsUnder =
+    directory:
+    lib.filter (lib.hasPrefix "${directory}/") (
+      lib.mapAttrsToList (_: secret: secret.path) (config.age.secrets or { })
+    );
 in
 {
   options.containers = lib.mkOption {
@@ -38,8 +43,16 @@ in
         message = "containers.${name}.secrets must share one host directory, which is bound whole.";
       }
       {
-        assertion = secretDirectory container != config.age.secretsDir;
-        message = "containers.${name}.secrets must set a path outside ${config.age.secretsDir}, which holds every host secret.";
+        assertion =
+          lib.subtractLists (map (secret: secret.path) container.secrets) (
+            hostSecretPathsUnder (secretDirectory container)
+          ) == [ ];
+        message = "containers.${name}.secrets binds ${secretDirectory container}, which also holds host secrets it does not list.";
+      }
+      {
+        # agenix's default symlinks point into the host's secrets directory, which the guest cannot see.
+        assertion = lib.all (secret: !(secret.symlink or false)) container.secrets;
+        message = "containers.${name}.secrets must set symlink = false.";
       }
     ]) (lib.filterAttrs (_: container: container.secrets != [ ]) config.containers)
   );
