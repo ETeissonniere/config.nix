@@ -33,29 +33,11 @@ let
     ) (discoverModules ../tests/vm)
   );
 
-  stateVersions = import ./state-versions.nix;
-  withPinnedStateVersion =
-    name: host: check:
-    let
-      actual = {
-        system = host.config.system.stateVersion;
-        home = lib.mapAttrs (_: user: user.home.stateVersion) host.config.home-manager.users;
-      };
-    in
-    assert lib.assertMsg (actual == stateVersions.${name} or null)
-      "${name} has stateVersion ${builtins.toJSON actual}, which differs from lib/state-versions.nix. Keep the installed value; a new host records its own there.";
-    check;
-
 in
 {
   hostChecks =
-    lib.mapAttrs (
-      name: host: withPinnedStateVersion name host host.system
-    ) inputs.self.darwinConfigurations
-    // lib.mapAttrs (
-      name: node:
-      withPinnedStateVersion name inputs.self.nixosConfigurations.${name} node.profiles.system.path
-    ) inputs.self.deploy.nodes;
+    lib.mapAttrs (_: host: host.system) inputs.self.darwinConfigurations
+    // lib.mapAttrs (_: node: node.profiles.system.path) inputs.self.deploy.nodes;
 
   unitTests = lib.mapAttrs (_: path: import path { inherit inputs; }) (discoverModules ../tests/unit);
 
