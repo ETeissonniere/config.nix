@@ -48,11 +48,6 @@ let
       }
     )
   ];
-  jobUsesNas =
-    job:
-    job.repository != null
-    && (job.repository == mountPoint || lib.hasPrefix "${mountPoint}/" job.repository);
-  nasJobs = lib.filterAttrs (_: jobUsesNas) cfg.jobs;
   stagedJobs = lib.filterAttrs (_: job: job.stopService != null) cfg.jobs;
   validSource =
     path:
@@ -88,13 +83,11 @@ in
 
   config = lib.mkIf (cfg.jobs != { }) {
     # mount.cifs resolves .local names through libc, which needs the Avahi NSS plugin.
-    services.avahi =
-      lib.mkIf (nasJobs != { } && builtins.match "//[^/]+\\.local/.*" cfg.nasShare != null)
-        {
-          enable = true;
-          nssmdns4 = true;
-        };
-    fileSystems.${mountPoint} = lib.mkIf (nasJobs != { }) {
+    services.avahi = lib.mkIf (builtins.match "//[^/]+\\.local/.*" cfg.nasShare != null) {
+      enable = true;
+      nssmdns4 = true;
+    };
+    fileSystems.${mountPoint} = {
       device = cfg.nasShare;
       fsType = "cifs";
       options = [
@@ -142,7 +135,6 @@ in
     systemd.services = lib.mapAttrs' (
       name: job:
       let
-        usesNas = jobUsesNas job;
         stage = lib.escapeShellArg "${backupRoot}/${name}";
         marker = ''"$RUNTIME_DIRECTORY/restart-service"'';
         systemctl = "${pkgs.systemd}/bin/systemctl";
@@ -168,14 +160,12 @@ in
             };
         };
         config = {
-          unitConfig.RequiresMountsFor = lib.mkIf usesNas [ mountPoint ];
+          unitConfig.RequiresMountsFor = [ mountPoint ];
           serviceConfig = {
             UMask = "0077";
-            ExecStartPre = lib.mkIf usesNas (
-              lib.mkBefore [
-                "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
-              ]
-            );
+            ExecStartPre = lib.mkBefore [
+              "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
+            ];
           };
           preStart = lib.mkIf (job.stopService != null) (
             lib.mkBefore ''

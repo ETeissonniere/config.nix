@@ -16,15 +16,45 @@
         text = "test-password";
         mode = "0400";
       };
-      systemd.tmpfiles.rules = [ "d /persist 0755 root root -" ];
+      environment.etc."test-nas-credentials" = {
+        text = ''
+          username=backup
+          password=test-password
+        '';
+        mode = "0400";
+      };
+      systemd.tmpfiles.rules = [
+        "d /persist 0755 root root -"
+        "d /srv/nas 0700 backup users -"
+      ];
+
+      # The test VM replaces the module's mount table, so the share is declared again here.
+      virtualisation.fileSystems."/mnt/nas-backups" = {
+        device = "//127.0.0.1/backups";
+        fsType = "cifs";
+        options = [
+          "credentials=/etc/test-nas-credentials"
+          "nofail"
+          "x-systemd.automount"
+        ];
+      };
+
+      # Stands in for the NAS so the jobs run against a real SMB mount.
+      users.users.backup.isNormalUser = true;
+      services.samba = {
+        enable = true;
+        settings.backups = {
+          path = "/srv/nas";
+          "read only" = "no";
+          "valid users" = "backup";
+        };
+      };
 
       services.nas-backups = {
+        nasShare = "//127.0.0.1/backups";
+        nasCredentials = "/etc/test-nas-credentials";
         encryptionKeyFile = "/etc/test-restic-password";
-        jobs.live.repository = "/var/lib/test-repo";
-        jobs.cold = {
-          repository = "/var/lib/test-repo";
-          backupPrepareCommand = "test ! -e /persist/backup-staging/cold/persist/cold/var/lib/db/cache";
-        };
+        jobs.cold.backupPrepareCommand = "test ! -e /persist/backup-staging/cold/persist/cold/var/lib/db/cache";
       };
 
       containers.live = {
@@ -108,6 +138,8 @@
     machine.start()
     wait_for_guest("live")
     wait_for_guest("cold")
+    machine.wait_for_unit("samba-smbd.service")
+    machine.succeed("printf 'test-password\\ntest-password\\n' | smbpasswd -s -a backup")
 
     in_guest(
         "live",
