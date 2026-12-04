@@ -33,5 +33,5 @@ afterwards what a guest runs:
 
 ```fish
 ssh chiba.local sudo nixos-container run coredns -- readlink /run/current-system
-nix eval --raw .#nixosConfigurations.coredns.config.system.build.toplevel
+nix eval --raw .#nixosConfigurations.chiba.config.containers.coredns.config.system.build.toplevel
 ```

@@ -1,16 +1,9 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
-let
-  t3code =
-    assert lib.assertMsg (lib.versionOlder pkgs.t3code.version "0.1.13")
-      "nixpkgs has t3code 0.1.13 or newer: drop the nixpkgs-t3code input.";
-    pkgs.callPackage "${inputs.nixpkgs-t3code}/pkgs/by-name/t3/t3code/package.nix" { };
-in
 {
   options.services.t3-remote-control.enable = lib.mkEnableOption "a loopback-only T3 Code server, for a reverse proxy to publish, through a Linux user service";
 
@@ -51,7 +44,7 @@ in
       ];
 
       # `t3 pair` prints the pairing token other devices need.
-      home.packages = [ t3code ];
+      home.packages = [ pkgs.t3code ];
 
       systemd.user.services.t3-remote-control = {
         Unit.Description = "T3 Code server";
@@ -59,7 +52,7 @@ in
           # What `t3 service install` runs, minus the launcher that downloads and swaps in new t3 versions.
           # T3 Connect is left off so T3's relay cannot grant access to this machine. T3 only serves
           # plain HTTP, so other devices reach it through a TLS reverse proxy instead of --lan.
-          ExecStart = "${t3code}/bin/t3 serve --host 127.0.0.1";
+          ExecStart = "${pkgs.t3code}/bin/t3 serve --host 127.0.0.1";
           WorkingDirectory = "%h";
           Environment = [
             "PATH=%h/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin"

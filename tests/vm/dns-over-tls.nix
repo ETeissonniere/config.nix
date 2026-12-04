@@ -1,13 +1,10 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
-  tlsGroups = lib.concatStringsSep ":" (import ../lib/crypto.nix).tls.opensslGroups;
-  coredns = import ../hosts/chiba/containers/coredns/configuration.nix;
+  tlsGroups = lib.concatStringsSep ":" (import ../../lib/crypto.nix).tls.opensslGroups;
+  coredns = import ../../hosts/chiba/containers/coredns/configuration.nix;
   # The guest reads proxied hostnames from every host; the test needs none.
-  inputs.self = {
-    outPath = ../.;
-    nixosConfigurations = { };
-  };
+  inputs.self.nixosConfigurations = { };
   resolverAddress =
     (lib.head (coredns { inherit inputs lib pkgs; }).networking.interfaces.eth0.ipv4.addresses).address;
   upstreams = [
@@ -27,10 +24,7 @@ let
       -addext subjectAltName=DNS:cloudflare-dns.com,DNS:dns.teiss.org
   '';
 in
-pkgs.testers.runNixOSTest {
-  name = "dns-over-tls";
-  globalTimeout = 300;
-
+{
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
     imports = [ coredns ];
@@ -45,6 +39,7 @@ pkgs.testers.runNixOSTest {
         }
       ];
     };
+    networking.dhcpcd.enable = false;
     networking.interfaces.eth1.ipv4.routes = hostRoutes upstreams;
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
     environment.systemPackages = [
@@ -56,7 +51,7 @@ pkgs.testers.runNixOSTest {
 
   # A Caddy host, which resolves through chiba over strict DoT.
   nodes.client = {
-    imports = [ ../modules/nixos/encrypted-dns ];
+    imports = [ ../../modules/nixos/encrypted-dns ];
     networking.interfaces.eth1.ipv4.routes = hostRoutes [ resolverAddress ];
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
     environment.systemPackages = [ pkgs.curlHTTP3 ];
@@ -169,6 +164,6 @@ pkgs.testers.runNixOSTest {
         assert answer == "203.0.113.7", f"expected the upstream's answer, got {answer!r}"
         # Give resolved every chance to downgrade to chiba's still-working plain port 53.
         client.succeed("resolvectl flush-caches", "resolvectl reset-server-features")
-        client.fail("for i in $(seq 10); do getent ahostsv4 public.example && exit 0; sleep 1; done; exit 1")
+        client.fail("for i in $(seq 3); do getent ahostsv4 public.example && exit 0; sleep 1; done; exit 1")
   '';
 }

@@ -1,7 +1,5 @@
 { pkgs, inputs }:
-pkgs.testers.runNixOSTest {
-  name = "container-deploys";
-
+{
   nodes.machine =
     {
       config,
@@ -18,7 +16,7 @@ pkgs.testers.runNixOSTest {
     in
     {
       imports = [
-        ../modules/nixos/container-host
+        ../../modules/nixos/container-host
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
       _module.args.inputs = inputs;

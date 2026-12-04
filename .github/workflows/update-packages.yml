@@ -1,0 +1,65 @@
+name: Update packages
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-packages
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      packages: ${{ steps.matrix.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - id: matrix
+        run: |
+          packages=$(nix eval --json .#apps.x86_64-linux --apply builtins.attrNames \
+            | jq -c 'map(select(startswith("update-")) | ltrimstr("update-"))')
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: discover
+    if: needs.discover.outputs.packages != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.discover.outputs.packages) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-gha-cache: true
+          use-flakehub: false
+      - name: Update package
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: nix shell --inputs-from . nixpkgs#just --command just update-package "$PACKAGE"
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          add-paths: packages/${{ matrix.package }}/
+          branch: automation/update-${{ matrix.package }}
+          commit-message: Update ${{ matrix.package }}
+          title: Update ${{ matrix.package }}
+          body: Nightly update of the pinned source and dependency hashes. Packages that opt out of CI builds were not built here; build them before deploying.

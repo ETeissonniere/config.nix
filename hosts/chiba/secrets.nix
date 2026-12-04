@@ -4,8 +4,8 @@
 }:
 {
   age.secrets = {
-    nas-backup-creds.rekeyFile = ../../secrets/chiba/nas-backup-creds.age;
-    restic-password.rekeyFile = ../../secrets/chiba/restic-password.age;
+    nas-backup-creds.rekeyFile = ../../secrets/shared/nas-backup-creds.age;
+    restic-password.rekeyFile = ../../secrets/shared/restic-password.age;
     caddy-environment.rekeyFile = ../../secrets/chiba/caddy-environment.age;
     fogline-environment = {
       rekeyFile = ../../secrets/chiba/fogline-environment.age;

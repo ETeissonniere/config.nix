@@ -16,14 +16,10 @@ let
       tls_servername cloudflare-dns.com
     }
   '';
-  # Guests appear in nixosConfigurations too, but only hosts serve their hostnames.
-  hostSystems = lib.filterAttrs (
-    name: _: builtins.pathExists (inputs.self + "/hosts/${name}/configuration.nix")
-  ) inputs.self.nixosConfigurations;
   proxiedHostnames = lib.concatMapAttrs (
     hostName: system:
     lib.genAttrs (lib.attrNames system.config.services.caddy.virtualHosts) (_: "${hostName}.local")
-  ) hostSystems;
+  ) inputs.self.nixosConfigurations;
   teissOrgZone = ''
     hosts {
       ${staticAddress} ${dotName}
@@ -109,6 +105,7 @@ in
   # TLS handshakes just fail.
   services.caddy = {
     enable = true;
+    # The DNS VM tests import this config with plain nixpkgs, without the flake overlay.
     package = pkgs.callPackage ../../../../packages/caddy-cloudflare { };
     environmentFile = "/run/secrets/caddy.env";
     settings.storage = {

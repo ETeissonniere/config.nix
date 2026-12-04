@@ -26,6 +26,7 @@ let
 in
 {
   imports = [
+    ./backup.nix
     ./limits.nix
     ./persistence.nix
     ./nvidia.nix

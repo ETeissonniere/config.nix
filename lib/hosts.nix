@@ -54,7 +54,18 @@ let
         inputs.agenix.nixosModules.default
         inputs.agenix-rekey.nixosModules.default
         inputs.self.lib.commonModules.profiles.base
+        { nixpkgs.overlays = [ inputs.self.overlays.default ]; }
         (hostDirectory + "/configuration.nix")
+        {
+          # Native containers evaluate a separate nixpkgs instance.
+          options.containers = lib.mkOption {
+            type = lib.types.attrsOf (
+              lib.types.submodule {
+                config.config.nixpkgs.overlays = [ inputs.self.overlays.default ];
+              }
+            );
+          };
+        }
         inputs.home-manager.nixosModules.home-manager
         { home-manager.users = discoverUsers hostDirectory; }
         inputs.self.lib.commonModules.secrets
@@ -89,6 +100,7 @@ assert lib.assertMsg (
         inputs.agenix.darwinModules.default
         inputs.agenix-rekey.darwinModules.default
         inputs.self.lib.commonModules.profiles.base
+        { nixpkgs.overlays = [ inputs.self.overlays.default ]; }
         inputs.self.darwinModules.profiles.base
         (hostDirectory + "/darwin-configuration.nix")
         inputs.home-manager.darwinModules.home-manager
@@ -98,15 +110,11 @@ assert lib.assertMsg (
     }
   ) darwinHosts;
 
-  nixosConfigurations =
-    hostSystems
-    // lib.mapAttrs (guestName: _: { inherit (guestContainer guestName) config; }) guestHosts;
+  nixosConfigurations = hostSystems;
 
   configurationPaths =
     lib.mapAttrs (_: host: host.system.drvPath) inputs.self.darwinConfigurations
-    // lib.mapAttrs (
-      _: system: system.config.system.build.toplevel.drvPath
-    ) inputs.self.nixosConfigurations;
+    // lib.mapAttrs (_: host: host.config.system.build.toplevel.drvPath) hostSystems;
 
   deploy.nodes =
     lib.mapAttrs (

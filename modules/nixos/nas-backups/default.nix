@@ -9,21 +9,44 @@ let
   cfg = config.services.nas-backups;
   mountPoint = "/mnt/nas-backups";
   backupRoot = "/persist/backup-staging";
-  # Serialize local copies so overlapping jobs cannot resume a service during another copy.
-  lock = ''
-    exec 9<${backupRoot}
-    ${pkgs.util-linux}/bin/flock 9
-  '';
   resticJobs = options.services.restic.backups.type;
   jobModules = [
-    (lib.mkAliasOptionModule [ "encryptionKeyFile" ] [ "passwordFile" ])
-    {
-      options.stopService = lib.mkOption {
-        type = lib.types.nullOr lib.types.nonEmptyStr;
-        default = null;
-        description = "Service to stop while copying the job's paths, then restart before uploading.";
-      };
-    }
+    (
+      { name, ... }:
+      {
+        options.stopService = lib.mkOption {
+          type = lib.types.nullOr lib.types.nonEmptyStr;
+          default = null;
+          description = "Service to stop while copying the job's paths, then restart before uploading.";
+        };
+        config = {
+          repository = lib.mkDefault "${mountPoint}/${config.networking.hostName}/restic";
+          passwordFile = lib.mkDefault cfg.encryptionKeyFile;
+          initialize = lib.mkDefault true;
+          timerConfig = lib.mkDefault {
+            OnCalendar = "*-*-* 03:00:00";
+            RandomizedDelaySec = "15min";
+            Persistent = true;
+          };
+          extraBackupArgs = [
+            "--retry-lock 30m"
+            "--tag ${name}"
+          ];
+          pruneOpts = lib.mkDefault [
+            "--retry-lock 30m"
+            "--group-by host,tags"
+            "--tag ${name}"
+            "--keep-daily 14"
+            "--keep-weekly 8"
+            "--keep-monthly 12"
+          ];
+          checkOpts = lib.mkDefault [
+            "--retry-lock 30m"
+            "--read-data-subset=5%"
+          ];
+        };
+      }
+    )
   ];
   stagedJobs = lib.filterAttrs (_: job: job.stopService != null) cfg.jobs;
   validSource =
@@ -46,6 +69,10 @@ in
     nasCredentials = lib.mkOption {
       type = lib.types.externalPath;
       description = "Runtime path to a mount.cifs credentials file.";
+    };
+    encryptionKeyFile = lib.mkOption {
+      type = lib.types.externalPath;
+      description = "Runtime path to the restic repository encryption key file.";
     };
     jobs = lib.mkOption {
       type = resticJobs.substSubModules (resticJobs.getSubModules ++ jobModules);
@@ -88,22 +115,9 @@ in
         imports = jobModules;
         # Restic sees the stable copy, while the host declares the actual source paths.
         options = lib.optionalAttrs (job.stopService != null) {
-          paths = lib.mkOption { apply = _: [ "${backupRoot}/${name}" ]; };
-        };
-        config = {
-          repository = lib.mkDefault "${mountPoint}/${config.networking.hostName}/restic";
-          initialize = lib.mkDefault true;
-          timerConfig = lib.mkDefault {
-            OnCalendar = "*-*-* 03:00:00";
-            RandomizedDelaySec = "15min";
-            Persistent = true;
+          paths = lib.mkOption {
+            apply = paths: if paths == null then null else map (p: "${backupRoot}/${name}${p}") paths;
           };
-          pruneOpts = lib.mkDefault [
-            "--keep-daily 14"
-            "--keep-weekly 8"
-            "--keep-monthly 12"
-          ];
-          checkOpts = lib.mkDefault [ "--read-data" ];
         };
       }) cfg.jobs)
     ];
@@ -129,47 +143,57 @@ in
           ${systemctl} start -- ${service} && rm -- ${marker}
         '';
       in
-      lib.nameValuePair "restic-backups-${name}" {
-        unitConfig.RequiresMountsFor = [ mountPoint ];
-        serviceConfig = {
-          UMask = "0077";
-          ExecStartPre = lib.mkBefore [
-            "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
-          ];
+      lib.nameValuePair "restic-backups-${name}" (_: {
+        # Hold the lock from staging and initialization through pruning and checks.
+        options.serviceConfig = lib.mkOption {
+          apply =
+            settings:
+            settings
+            // {
+              ExecStartPre = [ ];
+              ExecStart = [
+                "${pkgs.util-linux}/bin/flock /run/nas-backups.lock ${pkgs.writeShellScript "run-backup-${name}" ''
+                  set -e
+                  ${lib.concatLines ((settings.ExecStartPre or [ ]) ++ settings.ExecStart)}
+                ''}"
+              ];
+            };
         };
-        preStart = lib.mkIf (job.stopService != null) (
-          lib.mkBefore ''
-            (
-              ${lock}
-              ${systemctl} is-active --quiet -- ${service}
-              rm -rf -- ${stage}
-              mkdir -m 0700 -- ${stage}
-              touch -- ${marker}
-              resume() { ${restart} }
-              trap 'resume || exit 1' EXIT
-              ${systemctl} stop -- ${service}
-              set -- ${lib.escapeShellArgs job.paths}
-              if [ "$#" -eq 1 ] && [ -d "$1" ] && [ ! -L "$1" ]; then
-                cp -a -- "$1/." ${stage}/
-              else
-                cp -a --parents -- "$@" ${stage}/
-              fi
-            )
-          ''
-        );
-        # ExecStopPost also runs if stopping the service or copying its files failed.
-        postStop = lib.mkIf (job.stopService != null) (
-          lib.mkBefore ''
-            if [ -e ${marker} ]; then
+        config = {
+          unitConfig.RequiresMountsFor = [ mountPoint ];
+          serviceConfig = {
+            UMask = "0077";
+            ExecStartPre = lib.mkBefore [
+              "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
+            ];
+          };
+          preStart = lib.mkIf (job.stopService != null) (
+            lib.mkBefore ''
               (
-                ${lock}
-                ${restart}
+                ${systemctl} is-active --quiet -- ${service}
+                rm -rf -- ${stage}
+                mkdir -m 0700 -- ${stage}
+                touch -- ${marker}
+                resume() { ${restart} }
+                trap 'resume || exit 1' EXIT
+                ${systemctl} stop -- ${service}
+                ${lib.getExe pkgs.rsync} -aHAXR --numeric-ids \
+                  ${lib.escapeShellArgs (map (pattern: "--exclude=${pattern}") job.exclude)} \
+                  -- ${lib.escapeShellArgs job.paths} ${stage}/
               )
-            fi
-            rm -rf -- ${stage}
-          ''
-        );
-      }
+            ''
+          );
+          # ExecStopPost also runs if stopping the service or copying its files failed.
+          postStop = lib.mkIf (job.stopService != null) (
+            lib.mkBefore ''
+              if [ -e ${marker} ]; then
+                ${restart}
+              fi
+              rm -rf -- ${stage}
+            ''
+          );
+        };
+      })
     ) cfg.jobs;
   };
 }

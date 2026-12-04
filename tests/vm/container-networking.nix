@@ -24,9 +24,7 @@ let
   corefile =
     inputs.self.nixosConfigurations.chiba.config.containers.coredns.config.services.coredns.config;
 in
-pkgs.testers.runNixOSTest {
-  name = "container-networking";
-
+{
   nodes.lan =
     { config, ... }:
     {
@@ -54,7 +52,7 @@ pkgs.testers.runNixOSTest {
   nodes.host =
     { lib, ... }:
     {
-      imports = [ ../modules/nixos/container-host ];
+      imports = [ ../../modules/nixos/container-host ];
       _module.args.inputs = { };
       containerHost.network.mainNetworkInterface = "eth1";
       networking.interfaces.eth1 = {
