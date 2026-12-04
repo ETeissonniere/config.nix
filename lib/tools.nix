@@ -31,7 +31,6 @@ let
         ];
       }
     ) (discoverModules ../tests/vm)
-    # Sandbox tests run Linux scripts; a Mac builds them on its Linux builder.
     // lib.mapAttrs (_: path: import path { pkgs = pkgs.pkgsLinux; }) (discoverModules ../tests/sandbox)
   );
 

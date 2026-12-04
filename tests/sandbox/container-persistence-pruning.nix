@@ -23,7 +23,6 @@ let
         };
       };
     in
-    # systemd runs unit scripts with errexit.
     pkgs.writeShellScript "container-probe-pre-start" ''
       set -e
       ${system.config.systemd.services."container@probe".preStart}
@@ -66,16 +65,13 @@ pkgs.runCommand "container-persistence-pruning" { } ''
     fi
   }
 
-  # tmpfiles creates this on a real host.
   mkdir -p ${state}/etc
 
-  # Nothing is deleted when no earlier start recorded the directories.
   persist_more_directories
   rm ${state}/.persisted-directories
   ${start}
   expect_surviving "$(printf '%s\n' "''${files[@]}")" "without a record"
 
-  # Only the data of a directory that is no longer handed to the guest is deleted.
   persist_more_directories
   ${start}
   [ ! -e ${state}/var/lib/dropped ]
