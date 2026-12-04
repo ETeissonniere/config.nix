@@ -12,13 +12,12 @@ let
 in
 (llama-cpp.override { inherit cudaSupport; }).overrideAttrs (
   finalAttrs: old: {
-    # Inkling 2 Mini requires #32694, #32704, and DSpark from #32218 (all in b12720).
-    version = "b12720";
+    version = "b12949";
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       rev = finalAttrs.version;
-      hash = "sha256-cgoP9D9uIn0gBtRGI8yDRHClC8T1f2j+K88KmaO5ypU=";
+      hash = "sha256-9Vv906b9xziFrxWP+CWqX/J1cjfRKr1ZBkWEVcj9+d4=";
     };
 
     # Skip the chat UI: upstream moved it to ui/ (broken in nixpkgs) and Slopkiddy uses Open WebUI.

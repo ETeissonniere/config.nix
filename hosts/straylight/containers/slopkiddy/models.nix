@@ -11,6 +11,7 @@
       top-p = 1.0
       top-k = 0
       min-p = 0.0
+      flash-attn = on
       cache-type-k = q8_0
       cache-type-v = q8_0
       spec-type = draft-dspark
