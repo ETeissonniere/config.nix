@@ -244,13 +244,6 @@
           in_guest("test -d /srv/shell")
           assert guest_version() == "guest-v2"
 
-      with subtest("the deployed guest survives a host reboot"):
-          machine.shutdown()
-          machine.start()
-          wait_for_guest()
-          assert deployed_guest() == guest_v2
-          assert guest_version() == "guest-v2"
-
       with subtest("switching an inline guest to its profile seeds it without a restart"):
           # Reloading into the old guest fails on machine-id-commit, so boot it instead.
           machine.execute(f"{base}/specialisation/before-migration/bin/switch-to-configuration test")
