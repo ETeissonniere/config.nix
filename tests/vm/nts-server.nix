@@ -7,10 +7,6 @@ let
       inherit lib;
       config = throw "the test only uses the container's own config";
     }).containers.coredns.config;
-  hostRoutes = map (address: {
-    inherit address;
-    prefixLength = 32;
-  });
 
   certificate =
     name: names:
@@ -36,7 +32,12 @@ in
   # Straylight's time setup, which reaches chiba only.
   nodes.client = {
     imports = [ ../../modules/nixos/lan-time ];
-    networking.interfaces.eth1.ipv4.routes = hostRoutes [ dns.address ];
+    networking.interfaces.eth1.ipv4.routes = [
+      {
+        inherit (dns) address;
+        prefixLength = 32;
+      }
+    ];
     security.pki.certificateFiles = [
       "${chibaCertificate}/cert.pem"
       "${renewedCertificate}/cert.pem"
