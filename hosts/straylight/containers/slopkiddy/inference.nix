@@ -55,6 +55,7 @@ in
     fit = "on";
     fit-ctx = 32768;
     fit-target = 2048;
+    load-mode = "none";
   };
   services.llama-swap = {
     enable = true;
