@@ -12,7 +12,6 @@ let
 in
 (llama-cpp.override { inherit cudaSupport; }).overrideAttrs (
   finalAttrs: old: {
-    # Inkling 2 Mini requires #32694, #32704, and DSpark from #32218 (all in b12720).
     version = "b12949";
     src = fetchFromGitHub {
       owner = "ggml-org";
