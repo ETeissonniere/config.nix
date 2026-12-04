@@ -493,40 +493,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-antigravity": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796048681,
-        "narHash": "sha256-rocxZxzlQrbh5sJLikCOV3Gj4E9+1boRyk7HDXfgp5A=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "9e8b9ec557145737972d16b079bafcf9cf0efbdf",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "9e8b9ec557145737972d16b079bafcf9cf0efbdf",
-        "type": "github"
-      }
-    },
-    "nixpkgs-t3code": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795747032,
-        "narHash": "sha256-CfTs1DXLJm6Ip5jdfKqygvCP/SgsXQn0/L09U0xEbxA=",
-        "owner": "iamanaws",
-        "repo": "nixpkgs",
-        "rev": "d382a8a0f1252d4bb707bec9b5781881aba75e4d",
-        "type": "github"
-      },
-      "original": {
-        "owner": "iamanaws",
-        "repo": "nixpkgs",
-        "rev": "d382a8a0f1252d4bb707bec9b5781881aba75e4d",
-        "type": "github"
-      }
-    },
     "pre-commit": {
       "inputs": {
         "flake-compat": "flake-compat_4",
@@ -603,8 +569,6 @@
         "nixos-anywhere": "nixos-anywhere",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-antigravity": "nixpkgs-antigravity",
-        "nixpkgs-t3code": "nixpkgs-t3code",
         "preservation": "preservation",
         "scauth": "scauth"
       }

@@ -1,15 +1,8 @@
 {
-  inputs,
   lib,
   pkgs,
   ...
 }:
-let
-  antigravity-cli =
-    assert lib.assertMsg (lib.versionOlder pkgs.antigravity-cli.version "1.5.21")
-      "nixpkgs has antigravity-cli 1.5.21 or newer: drop the nixpkgs-antigravity input.";
-    pkgs.callPackage "${inputs.nixpkgs-antigravity}/pkgs/by-name/an/antigravity-cli/package.nix" { };
-in
 {
   imports = [
     ./t3.nix
@@ -43,7 +36,7 @@ in
     };
 
     programs.antigravity-cli = {
-      package = antigravity-cli;
+      package = pkgs.antigravity-cli;
       mutableSettings = true;
       settings = {
         enableTerminalSandbox = lib.mkDefault true;
