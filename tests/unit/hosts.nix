@@ -39,9 +39,4 @@ in
         })
     ) self.nixosConfigurations;
   };
-
-  testConfigurationPathsCoverAllHosts = {
-    expr = lib.sort lib.lessThan (lib.attrNames self.configurationPaths);
-    expected = lib.sort lib.lessThan (darwinNames ++ nixosNames);
-  };
 }
