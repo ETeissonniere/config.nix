@@ -149,7 +149,6 @@ in
           lan.fail(f"curl -sf --max-time 5 http://{dev_lan}:3000/")
           lan.succeed(f"ip route add {dev}/32 via {dev_lan}")
           lan.fail(f"curl -sf --max-time 5 http://{dev}:3000/")
-          # Private links are isolated from each other, not from the LAN.
           assert in_guest("app", f"curl -sf --max-time 5 http://{dev_lan}:4000/") == "devserver"
 
       with subtest("a LAN guest's proxied port stays off the LAN without its firewall"):

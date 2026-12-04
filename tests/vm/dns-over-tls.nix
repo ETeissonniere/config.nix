@@ -3,7 +3,6 @@ let
   inherit (pkgs) lib;
   tlsGroups = lib.concatStringsSep ":" (import ../../lib/crypto.nix).tls.opensslGroups;
   coredns = import ../../hosts/chiba/containers/coredns/configuration.nix;
-  # The guest reads proxied hostnames from every host; the test needs none.
   inputs.self.nixosConfigurations = { };
   resolverAddress =
     (lib.head (coredns { inherit inputs lib pkgs; }).networking.interfaces.eth0.ipv4.addresses).address;

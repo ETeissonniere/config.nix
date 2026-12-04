@@ -19,7 +19,6 @@ in
   # Chiba's real CoreDNS container config, without Caddy, which needs Let's Encrypt.
   nodes.chiba = {
     imports = [ coredns ];
-    # The guest reads proxied hostnames from every host; the test needs none.
     _module.args.inputs.self.nixosConfigurations = { };
     services.caddy.enable = lib.mkForce false;
     # The test network is not chiba's LAN.

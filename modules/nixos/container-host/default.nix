@@ -141,7 +141,6 @@ in
                 services.avahi = {
                   enable = lib.mkDefault true;
                   openFirewall = lib.mkDefault true;
-                  # The private link must never answer for the guest's LAN name.
                   settings.server.allow-interfaces = [ "eth0" ];
                   settings.publish = {
                     disable-publishing = lib.mkDefault false;
@@ -190,7 +189,6 @@ in
       useDHCP = lib.mkForce false;
       bridges.br-lan.interfaces = [ hostNetwork.mainNetworkInterface ];
       interfaces.br-lan.useDHCP = true;
-      # Private links get outbound LAN and internet access via the host, but no inbound or link-to-link traffic.
       nftables.enable = true;
       firewall.filterForward = true;
       nat = {
@@ -203,7 +201,6 @@ in
         443
       ];
     };
-    # The host's LAN name must never resolve to its end of a private link.
     services.avahi.settings.server.allow-interfaces = [ "br-lan" ];
     services.caddy = lib.mkIf (proxiedHosts != { }) {
       enable = true;

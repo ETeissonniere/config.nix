@@ -15,10 +15,6 @@ data. Secure Boot uses our own keys, with TPM-backed disk decryption :smile:!
 Containers use native NixOS containers. Manage them through systemd, for example
 `sudo systemctl restart container@slopcannon`.
 
-The host's Caddy terminates TLS for every guest hostname (`network.hostnames` in each
-guest's `default.nix`), and Chiba's CoreDNS points those names at `straylight.local`.
-Service guests sit on private links to the host and reach the LAN through its NAT.
-
 | Service | Purpose | Access and storage | Startup |
 | --- | --- | --- | --- |
 | `container@slopcannon` | Remote development in a native NixOS container. | Own LAN address and mDNS name: `ssh slopcannon.local`, or `ssh slopcannon.lan.teiss.org` over Tailscale. T3 Code at `t3.teiss.org`, through Straylight's Caddy. Home, SSH host keys, and credentials persist under `/data/slopcannon`. | Automatic |
