@@ -7,7 +7,7 @@ default:
 
 # Evaluate the configuration
 check target=host:
-    {{ nix }} eval "{{ flake }}#configurationPaths.{{ target }}"
+    {{ nix }} eval "{{ flake }}#hostChecks.{{ target }}.drvPath"
 
 # Evaluate the system every host deploys; `just test` covers the VM tests
 check-all workers=num_cpus() worker_memory="":
@@ -44,10 +44,10 @@ test *args: unit-test (vm-test args)
 
 # Build the deployment closure without activating (NixOS), or the Darwin system
 build target=host:
-    if [ -f "{{ justfile_directory() }}/hosts/{{ target }}/configuration.nix" ]; then \
-        {{ nix }} build "{{ flake }}#deploy.nodes.{{ target }}.profiles.system.path" --no-link; \
-    else \
+    if [ -f "{{ justfile_directory() }}/hosts/{{ target }}/darwin-configuration.nix" ]; then \
         nh darwin build "{{ flake }}" --hostname "{{ target }}"; \
+    else \
+        {{ nix }} build "{{ flake }}#deploy.nodes.{{ target }}.profiles.system.path" --no-link; \
     fi
 
 # Build and activate with nh

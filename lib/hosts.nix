@@ -112,10 +112,6 @@ assert lib.assertMsg (
 
   nixosConfigurations = hostSystems;
 
-  configurationPaths =
-    lib.mapAttrs (_: host: host.system.drvPath) inputs.self.darwinConfigurations
-    // lib.mapAttrs (_: host: host.config.system.build.toplevel.drvPath) hostSystems;
-
   deploy.nodes =
     lib.mapAttrs (
       hostName: host:
