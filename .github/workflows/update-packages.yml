@@ -47,10 +47,6 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: DeterminateSystems/magic-nix-cache-action@v15
-        with:
-          use-gha-cache: true
-          use-flakehub: false
       - name: Update package
         env:
           PACKAGE: ${{ matrix.package }}
