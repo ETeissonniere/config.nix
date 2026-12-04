@@ -31,6 +31,7 @@ let
         ];
       }
     ) (discoverModules ../tests/vm)
+    // lib.mapAttrs (_: path: import path { pkgs = pkgs.pkgsLinux; }) (discoverModules ../tests/sandbox)
   );
 
 in
