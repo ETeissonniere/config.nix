@@ -9,7 +9,6 @@ let
   hostConfig = config;
   hostNetwork = config.containerHost.network;
   hostAddress = "10.250.0.1";
-  # Derived from the name alone so guests never move; skips .0, .1 (the host) and .255.
   privateAddress =
     name:
     let
@@ -126,7 +125,6 @@ in
                 services.journald.settings.Journal.SystemMaxUse =
                   lib.mkDefault hostConfig.services.journald.settings.Journal.SystemMaxUse;
               }
-              # A host running systemd-resolved hands guests a resolv.conf naming its own loopback stub.
               (lib.mkIf (hostNetwork.enable && !lan && hostConfig.services.resolved.enable) (
                 lib.mkMerge [
                   (import ../encrypted-dns)
@@ -149,7 +147,6 @@ in
                 };
               })
               {
-                # Services may trust the proxy's forwarded headers, so only the host may reach these ports.
                 networking.firewall = {
                   allowedTCPPorts = ports;
                   extraCommands = lib.mkIf (ports != [ ]) (
@@ -214,7 +211,6 @@ in
         ip link set dev br-lan address "$macAddress"
       '';
     }
-    # Service containers copy resolv.conf at start; on a DHCP host it is complete only once leased.
     // lib.mapAttrs' (
       name: _:
       lib.nameValuePair "container@${name}" {

@@ -58,7 +58,6 @@ in
         ipv6.addresses = lib.mkForce [ ];
       };
       services.journald.settings.Journal.SystemMaxUse = "64M";
-      # privateUsers=pick cannot idmap /nix/store on virtiofs/overlay, and a read-only store image cannot run Nix.
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
       services.caddy.globalConfig = ''
