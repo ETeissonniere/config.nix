@@ -27,11 +27,14 @@ let
         slots ? 2,
         ...
       }@preset:
+      let
+        presetDraft = preset.draft or draft;
+      in
       ''
         [${name}-${toString context}K]
         model = ${file model}
         ${lib.optionalString (mmproj != null) "mmproj = ${file mmproj}"}
-        ${lib.optionalString (draft != null) "spec-draft-model = ${file draft}"}
+        ${lib.optionalString (presetDraft != null) "spec-draft-model = ${file presetDraft}"}
         parallel = ${toString slots}
         ctx-size = ${toString (context * 1024 * slots)}
         ${settings}${preset.settings or ""}
@@ -55,6 +58,7 @@ in
     fit = "on";
     fit-ctx = 32768;
     fit-target = 2048;
+    load-mode = "none";
   };
   services.llama-swap = {
     enable = true;

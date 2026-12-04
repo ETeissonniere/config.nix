@@ -5,6 +5,10 @@ let
 in
 {
   containers.slopcannon = {
+    network = {
+      role = "lan";
+      hostnames."t3.teiss.org" = 3773;
+    };
     # Also bounds in-place switches, and home-manager activation can outlast the default minute.
     timeoutStartSec = "5min";
     limits = {
@@ -25,7 +29,6 @@ in
       directories = [
         "/home"
         "/etc/ssh"
-        "/var/lib/caddy"
         "/var/log"
       ];
     };
@@ -39,7 +42,6 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/conversation_summaries.db"
       ];
       exclude = [
-        "/var/lib/caddy"
         "${home}/.ssh"
         "${home}/.aws"
         "${home}/.claude/.credentials.json"
@@ -97,6 +99,5 @@ in
         "${home}/.zed_server"
       ];
     };
-    secrets = [ config.age.secrets.slopcannon-caddy-environment ];
   };
 }

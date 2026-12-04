@@ -3,8 +3,9 @@ let
   inherit (pkgs) lib;
   tlsGroups = lib.concatStringsSep ":" (import ../../lib/crypto.nix).tls.opensslGroups;
   coredns = import ../../hosts/chiba/containers/coredns/configuration.nix;
+  inputs.self.nixosConfigurations = { };
   resolverAddress =
-    (lib.head (coredns { inherit lib pkgs; }).networking.interfaces.eth0.ipv4.addresses).address;
+    (lib.head (coredns { inherit inputs lib pkgs; }).networking.interfaces.eth0.ipv4.addresses).address;
   upstreams = [
     "1.1.1.1"
     "1.0.0.1"
@@ -26,6 +27,7 @@ in
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
     imports = [ coredns ];
+    _module.args.inputs = inputs;
     # The VM has no secrets and cannot reach Let's Encrypt, so Caddy serves the test certificate.
     services.caddy.environmentFile = lib.mkForce null;
     services.caddy.settings.apps.tls = lib.mkForce {

@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 {
   imports = [
     inputs.self.nixosModules.profiles.server
@@ -14,13 +14,13 @@
     inputs.disko.nixosModules.disko
 
     ./backup.nix
-    ./containers
     ./disko.nix
     ./persistence.nix
     ./secrets.nix
   ];
 
   containerHost.network.mainNetworkInterface = "enp12s0";
+  services.caddy.environmentFile = config.age.secrets.slopkiddy-caddy-environment.path;
 
   hardware.cpu.amd.updateMicrocode = true;
   boot.initrd.availableKernelModules = [

@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
   dns = import ../../../../lib/dns.nix;
   inherit (import ../../../../lib/crypto.nix) tls;
@@ -11,25 +16,22 @@ let
       tls_servername cloudflare-dns.com
     }
   '';
+  proxiedHostnames = lib.concatMapAttrs (
+    hostName: system:
+    lib.genAttrs (lib.attrNames system.config.services.caddy.virtualHosts) (_: "${hostName}.local")
+  ) inputs.self.nixosConfigurations;
   teissOrgZone = ''
     hosts {
       ${staticAddress} ${dotName}
       fallthrough
     }
-    rewrite stop {
-      name regex ^(${lib.concatStringsSep "|" slopkiddyAliases})[.]teiss[.]org[.]$ slopkiddy.local.
-      answer auto
-    }
-    rewrite stop {
-      name regex ^(${lib.concatStringsSep "|" slopcannonAliases})[.]teiss[.]org[.]$ slopcannon.local.
-      answer auto
-    }
+    ${lib.concatMapAttrsStringSep "\n" (hostname: target: ''
+      rewrite stop {
+        name exact ${hostname} ${target}
+        answer auto
+      }'') proxiedHostnames}
     rewrite stop {
       name regex ^(${lib.concatStringsSep "|" nasAliases})[.]teiss[.]org[.]$ gollum.local.
-      answer auto
-    }
-    rewrite stop {
-      name exact auth.teiss.org reverse-proxy.local
       answer auto
     }
     rewrite stop {
@@ -46,8 +48,6 @@ let
     cache 30
     log
   '';
-  slopkiddyAliases = [ "openwebui" ];
-  slopcannonAliases = [ "t3" ];
   nasAliases = [
     "grimmory"
     "shelfmark"

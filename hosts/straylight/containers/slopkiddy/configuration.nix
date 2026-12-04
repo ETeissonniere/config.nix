@@ -4,7 +4,6 @@
     ./services/stable-diffusion-cpp
     ./services/llama-cpp
     ./services/llama-swap
-    ./auth.nix
     ./inference.nix
     ./webui.nix
   ];

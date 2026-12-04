@@ -1,16 +1,5 @@
+{ pkgs, ... }:
 {
-  config,
-  inputs,
-  pkgs,
-  ...
-}:
-{
-  imports = [ inputs.self.nixosModules.encrypted-dns ];
-  networking.firewall.interfaces.pocket-backend.allowedTCPPorts = [
-    config.services.pocket-id.settings.PORT
-  ];
-  services.avahi.settings.server.allow-interfaces = [ "eth0" ];
-
   services.pocket-id = {
     enable = true;
     credentials.ENCRYPTION_KEY = "/run/secrets/encryption-key";

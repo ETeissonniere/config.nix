@@ -1,10 +1,10 @@
-{ ... }:
+{ inputs, ... }:
 {
   nodes.machine =
     { config, lib, ... }:
     {
       imports = [ ../../modules/nixos/container-host ];
-      _module.args.inputs = { };
+      _module.args.inputs = inputs;
       containerHost.network.enable = false;
       services.journald.settings.Journal.SystemMaxUse = "64M";
       # privateUsers=pick cannot idmap /nix/store on virtiofs/overlay, and a read-only store image cannot run Nix.
@@ -41,7 +41,6 @@
       };
 
       specialisation = {
-        guest-change.configuration.containers.probe.config.environment.etc.probe-version.text = "guest-v2";
         shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath = "/srv/shell";
         secret-change.configuration.environment.etc."container-secrets/token".text = "secret-v2";
       };
@@ -69,17 +68,6 @@
       base = "${system}"
       machine.start()
       wait_for_guest()
-
-      with subtest("guest-only change is applied without restarting the container"):
-          invocation = container_invocation()
-          bystander = in_guest("systemctl show -P MainPID bystander")
-          switch(f"{base}/specialisation/guest-change")
-          assert container_invocation() == invocation, "container restarted"
-          assert in_guest("systemctl show -P MainPID bystander") == bystander, "bystander restarted"
-          assert in_guest("cat /etc/probe-version") == "guest-v2"
-          switch(base)
-          assert container_invocation() == invocation, "container restarted"
-          assert in_guest("cat /etc/probe-version") == "guest-v1"
 
       with subtest("host-side change restarts the container so it takes effect, keeping persisted data"):
           invocation = container_invocation()

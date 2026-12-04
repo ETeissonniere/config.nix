@@ -28,15 +28,27 @@ in
     }) self.deploy.nodes;
     expected = lib.concatMapAttrs (
       name: host:
-      lib.genAttrs
-        (
-          [ name ] ++ lib.attrNames (lib.filterAttrs (_: guest: guest.separateDeploy) host.config.containers)
-        )
-        (_: {
-          hostname = "${name}.lan.teiss.org";
-          sshUser = host.config.me.username;
-          profileUser = "root";
-        })
+      lib.genAttrs ([ name ] ++ lib.attrNames host.config.containers) (_: {
+        hostname = "${name}.lan.teiss.org";
+        sshUser = host.config.me.username;
+        profileUser = "root";
+      })
     ) self.nixosConfigurations;
   };
+
+  testChibaDnsAnswersProxiedHostnamesWithTheirHostsLanName = {
+    expr =
+      lib.filter
+        (
+          rewrite:
+          !lib.hasInfix "name exact ${rewrite}" self.nixosConfigurations.chiba.config.containers.coredns.config.services.coredns.config
+        )
+        [
+          "auth.teiss.org chiba.local"
+          "openwebui.teiss.org straylight.local"
+          "t3.teiss.org straylight.local"
+        ];
+    expected = [ ];
+  };
+
 }

@@ -31,7 +31,6 @@
       };
 
       containers.probe = {
-        separateDeploy = true;
         # Deploys need the writable overlay store, where privateUsers=pick cannot idmap /nix/store.
         privateUsers = "no";
         persistence = {
@@ -55,19 +54,16 @@
           };
       };
 
-      specialisation = {
-        before-migration.configuration.containers.probe = {
-          separateDeploy = lib.mkForce false;
-          config.systemd.suppressedSystemUnits = lib.mkForce [ ];
-        };
-        inline.configuration.containers.probe.separateDeploy = lib.mkForce false;
-        shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath = "/srv";
-      };
+      specialisation.shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath =
+        "/srv";
 
       virtualisation.additionalPaths = lib.attrValues config.deployables;
       deployables = {
         guest-v2 = guestVariant { environment.etc.probe-version.text = "guest-v2"; };
         guest-v3 = guestVariant { environment.etc.probe-version.text = "guest-v3"; };
+        stranger =
+          (extendModules { modules = [ { containers.stranger.config = { }; } ]; })
+          .config.containers.stranger.activatable;
         guest-broken = guestVariant (
           { pkgs, ... }:
           {
@@ -105,6 +101,7 @@
       guest_v2 = "${host.deployables.guest-v2}"
       guest_v3 = "${host.deployables.guest-v3}"
       guest_broken = "${host.deployables.guest-broken}"
+      stranger = "${host.deployables.stranger}"
       host_v2 = "${host.deployables.host-v2}"
       guest_profile = "/nix/var/nix/profiles/per-container/probe/system"
 
@@ -117,9 +114,9 @@
           )
 
 
-      def failing_activation(closure):
+      def failing_activation(closure, profile=guest_profile):
           """Activates a guest without waiting for confirmation, which must fail; returns its log."""
-          status, output = machine.execute(f"{activation(closure, guest_profile)} 2>&1")
+          status, output = machine.execute(f"{activation(closure, profile)} 2>&1")
           assert status != 0, output
           return output
 
@@ -199,14 +196,10 @@
           assert deployed_guest() == guest_v2
           assert guest_version() == "guest-v2"
 
-      with subtest("a guest deploy fails while the host runs the guest inline"):
-          switch(f"{base}/specialisation/inline")
-          assert guest_version() == "guest-v1"
-          assert "deploy the host first" in failing_activation(guest_v3)
-          assert deployed_guest() == guest_v2
-          assert guest_version() == "guest-v1"
-          switch(base)
-          assert guest_version() == "guest-v2"
+      with subtest("a guest the host does not run cannot be deployed"):
+          profile = "/nix/var/nix/profiles/per-container/stranger/system"
+          failing_activation(stranger, profile)
+          machine.fail("systemctl is-active container@stranger")
 
       with subtest("a reload that leaves the guest on another system is rolled back"):
           machine.succeed(
@@ -225,6 +218,7 @@
           assert guest_version() == "guest-v3"
           machine.wait_until_succeeds("test -s /tmp/activate.status", timeout=60)
           assert machine.succeed("cat /tmp/activate.status").strip() != "0"
+          machine.succeed("rm /tmp/deploy-rs-canary-*")
           assert deployed_guest() == guest_v2
           assert guest_version() == "guest-v2"
 
@@ -244,28 +238,10 @@
           in_guest("test -d /srv/shell")
           assert guest_version() == "guest-v2"
 
-      with subtest("switching an inline guest to its profile seeds it without a restart"):
-          # Reloading into the old guest fails on machine-id-commit, so boot it instead.
-          machine.execute(f"{base}/specialisation/before-migration/bin/switch-to-configuration test")
-          machine.succeed("systemctl restart container@probe")
-          wait_for_guest()
-          assert in_guest("systemctl is-failed systemd-machine-id-commit") == "failed"
-          assert guest_version() == "guest-v1"
-          machine.succeed("rm /nix/var/nix/profiles/per-container/probe/system*")
-          assert "deploy the host first" in failing_activation(guest_v3)
-          assert deployed_guest() == guest_v3
-          assert guest_version() == "guest-v1"
-          machine.succeed("rm /nix/var/nix/profiles/per-container/probe/system*")
-          invocation = container_invocation()
-          switch(base)
-          assert container_invocation() == invocation, "container restarted"
-          assert deployed_guest() == guest_v1
-          assert guest_version() == "guest-v1"
-
       with subtest("deploying a stopped guest starts it on the deployed system"):
           machine.succeed("systemctl stop container@probe")
-          deploy(guest_v2, guest_profile)
-          assert deployed_guest() == guest_v2
-          assert guest_version() == "guest-v2"
+          deploy(guest_v3, guest_profile)
+          assert deployed_guest() == guest_v3
+          assert guest_version() == "guest-v3"
     '';
 }
