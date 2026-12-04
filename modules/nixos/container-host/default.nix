@@ -10,7 +10,7 @@ let
   hostNetwork = config.containerHost.network;
   # Picked to avoid conflict with LAN
   hostAddress = "10.250.0.1";
-  privateAddress =
+  containerAddress =
     name:
     let
       hash = builtins.hashString "sha256" name;
@@ -20,7 +20,7 @@ let
   proxiedHosts = lib.concatMapAttrs (
     name: container:
     lib.mapAttrs (_: port: {
-      extraConfig = "reverse_proxy ${privateAddress name}:${toString port}";
+      extraConfig = "reverse_proxy ${containerAddress name}:${toString port}";
     }) container.network.hostnames
   ) config.containers;
 in
@@ -55,7 +55,7 @@ in
           network = config.network;
           lan = network.role == "lan";
           ports = builtins.attrValues network.hostnames;
-          address = privateAddress name;
+          address = containerAddress name;
           perPort =
             unit: lib.genAttrs' ports (port: lib.nameValuePair "proxied-${toString port}" (unit port));
         in
@@ -168,7 +168,7 @@ in
   config = lib.mkIf hostNetwork.enable {
     assertions = [
       {
-        assertion = lib.allUnique (map privateAddress (lib.attrNames config.containers));
+        assertion = lib.allUnique (map containerAddress (lib.attrNames config.containers));
         message = "Two container names hash to the same private link address; rename one.";
       }
       {
