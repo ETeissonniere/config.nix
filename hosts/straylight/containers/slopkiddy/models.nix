@@ -61,27 +61,11 @@
     '';
     presets = [
       {
-        context = 32;
-        slots = 2;
-        settings = ''
-          moe-cache-mib = 8192
-          ubatch-size = 2048
-        '';
-      }
-      {
         context = 128;
         slots = 1;
         settings = ''
           moe-cache-mib = 6656
           ubatch-size = 2048
-        '';
-      }
-      {
-        context = 256;
-        slots = 1;
-        settings = ''
-          moe-cache-mib = 4608
-          ubatch-size = 1024
         '';
       }
       {
