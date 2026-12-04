@@ -18,6 +18,10 @@
       systemd.tmpfiles.rules = [ "d /srv/shell 0755 root root -" ];
 
       containers.probe = {
+        persistence = {
+          directory = "/var/lib/probe-state";
+          directories = [ "/var/lib/kept" ];
+        };
         secrets = [
           {
             path = "/etc/container-secrets/token";
@@ -77,12 +81,14 @@
           assert container_invocation() == invocation, "container restarted"
           assert in_guest("cat /etc/probe-version") == "guest-v1"
 
-      with subtest("host-side change restarts the container so it takes effect"):
+      with subtest("host-side change restarts the container so it takes effect, keeping persisted data"):
           invocation = container_invocation()
+          in_guest("touch /var/lib/kept/file /root/discarded")
           switch(f"{base}/specialisation/shell-change")
           wait_for_guest()
           assert container_invocation() != invocation, "container kept running"
           in_guest("test -d /srv/shell")
+          in_guest("test -e /var/lib/kept/file -a ! -e /root/discarded")
           switch(base)
           wait_for_guest()
 

@@ -31,6 +31,13 @@ let
         ];
       }
     ) (discoverModules ../tests/vm)
+    # Sandbox tests run Linux scripts; a Mac builds them on its Linux builder.
+    // lib.mapAttrs (
+      _: path:
+      import path {
+        pkgs = inputs.nixpkgs.legacyPackages.${lib.replaceStrings [ "darwin" ] [ "linux" ] system};
+      }
+    ) (discoverModules ../tests/sandbox)
   );
 
 in
