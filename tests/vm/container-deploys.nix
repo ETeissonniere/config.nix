@@ -20,7 +20,6 @@
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
       _module.args.inputs = inputs;
-      # The VM boots its kernel directly; host deploys must not install a bootloader.
       boot.loader.grub.enable = false;
       containerHost.network.enable = false;
       services.journald.settings.Journal.SystemMaxUse = "64M";
@@ -113,7 +112,6 @@
       def activation(closure, profile):
           """The activation deploy-rs runs on the target."""
           return (
-              # The system PATH a login shell has, where activate-rs finds nix-env.
               f"PATH=/run/current-system/sw/bin:$PATH {closure}/activate-rs activate '{closure}' --profile-path '{profile}'"
               " --temp-path '/tmp' --confirm-timeout 15 --auto-rollback"
           )
@@ -130,7 +128,6 @@
           """Activates with magic rollback, as deploy-rs does by default."""
           command = activation(closure, profile) + " --magic-rollback"
           machine.succeed("rm -f /tmp/activate.status")
-          # Like deploy-rs, keep activating in the background while waiting and confirming.
           background = f"{command} >/tmp/activate.log 2>&1; echo $? > /tmp/activate.status"
           machine.succeed(f"systemd-run --collect --unit=deploy-activate sh -c {shlex.quote(background)}")
           status, _ = machine.execute(
@@ -261,9 +258,7 @@
           wait_for_guest()
           assert in_guest("systemctl is-failed systemd-machine-id-commit") == "failed"
           assert guest_version() == "guest-v1"
-          # Keep the directory: the running container binds it.
           machine.succeed("rm /nix/var/nix/profiles/per-container/probe/system*")
-          # With no older generation to roll back to, the refused deploy stays in the profile.
           assert "deploy the host first" in failing_activation(guest_v3)
           assert deployed_guest() == guest_v3
           assert guest_version() == "guest-v1"
