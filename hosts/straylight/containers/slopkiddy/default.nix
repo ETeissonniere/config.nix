@@ -13,18 +13,6 @@ in
         "/var/lib/open-webui"
       ];
     };
-    backup = {
-      enable = true;
-      stopWhileCopying = true;
-      exclude = [
-        "/var/lib/caddy"
-        "/var/lib/slopkiddy"
-        "/var/lib/open-webui/.cache"
-        "/var/lib/open-webui/data/cache"
-        "/var/lib/open-webui/hf_home"
-        "/var/lib/open-webui/transformers_home"
-      ];
-    };
     secrets = [
       config.age.secrets.webui-environment
       config.age.secrets.slopkiddy-caddy-environment
