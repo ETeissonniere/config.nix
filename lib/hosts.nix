@@ -24,6 +24,7 @@ let
   discoverGuests = hostDirectory: directoriesWith "configuration.nix" (hostDirectory + "/containers");
 
   guestsModule = hostDirectory: {
+    imports = lib.attrValues (discoverGuests hostDirectory);
     containers = lib.mapAttrs (
       _: directory:
       let
