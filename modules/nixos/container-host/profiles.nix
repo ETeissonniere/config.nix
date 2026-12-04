@@ -14,7 +14,6 @@ let
   lockFile = "/run/container-profiles.lock";
   separatelyDeployed = lib.filterAttrs (_: container: container.separateDeploy) config.containers;
 
-  # Also runs for the previous generation on rollback; failing here makes deploy-rs roll back.
   activateGuest =
     name: container:
     let
@@ -24,7 +23,6 @@ let
     ''
       exec 9>${lockFile}
       ${flock} 9
-      # Otherwise the reload would re-apply the host's built-in guest and pass.
       if ! grep -qxF SYSTEM_PATH=/nix/var/nix/profiles/system /etc/nixos-containers/${name}.conf; then
         echo "The host does not run ${name} from ${profileDirectory name}; deploy the host first." >&2
         exit 1
@@ -86,7 +84,6 @@ in
       lib.mapAttrsToList (name: container: ''
         if [ ! -e ${profileDirectory name}/system ]; then
           mkdir -p ${profileDirectory name}
-          # The generation links nix-env would create, without needing the Nix database.
           ln -sfn ${container.activatable} ${profileDirectory name}/system-1-link
           ln -sfn system-1-link ${profileDirectory name}/system
         fi
