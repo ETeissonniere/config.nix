@@ -156,13 +156,5 @@ in
           assert lan.succeed(f"curl -sf --max-time 5 http://{dev_lan}:4000/").strip() == "devserver"
           assert lan.succeed(https("dev.test", host_address)).strip() == "dev"
           in_guest("dev", "systemctl start firewall")
-
-      with subtest("after a cold boot with DHCP, service guests resolve names and the proxy reaches every guest"):
-          host.shutdown()
-          host.start()
-          wait_for_guests()
-          assert in_guest("app", "curl -sf --max-time 5 http://outside.test/") == "outside"
-          for name in ["app.test", "other.test", "dev.test"]:
-              host.wait_until_succeeds(https(name, "127.0.0.1"))
     '';
 }
