@@ -91,11 +91,7 @@ in
 
   agenix-rekey = inputs.agenix-rekey.configure {
     userFlake = inputs.self;
-    inherit (inputs.self) darwinConfigurations;
-    # Guests have no age identity; their host decrypts their secrets.
-    nixosConfigurations = lib.filterAttrs (
-      _: system: system.config ? age
-    ) inputs.self.nixosConfigurations;
+    inherit (inputs.self) nixosConfigurations darwinConfigurations;
     # Use Go age for the post-quantum recipients used throughout this repo.
     agePackage = pkgs: pkgs.age;
     # Rekeying runs on a Mac as its primary user, with that Mac's Secure Enclave identity.

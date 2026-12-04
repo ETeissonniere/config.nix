@@ -110,15 +110,11 @@ assert lib.assertMsg (
     }
   ) darwinHosts;
 
-  nixosConfigurations =
-    hostSystems
-    // lib.mapAttrs (guestName: _: { inherit (guestContainer guestName) config; }) guestHosts;
+  nixosConfigurations = hostSystems;
 
   configurationPaths =
     lib.mapAttrs (_: host: host.system.drvPath) inputs.self.darwinConfigurations
-    // lib.mapAttrs (
-      _: system: system.config.system.build.toplevel.drvPath
-    ) inputs.self.nixosConfigurations;
+    // lib.mapAttrs (_: host: host.config.system.build.toplevel.drvPath) hostSystems;
 
   deploy.nodes =
     lib.mapAttrs (
