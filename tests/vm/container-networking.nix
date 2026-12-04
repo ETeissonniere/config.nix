@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, inputs }:
 let
   serveOn = bind: name: port: body: {
     "serve-${name}" = {
@@ -51,7 +51,7 @@ in
     { lib, ... }:
     {
       imports = [ ../../modules/nixos/container-host ];
-      _module.args.inputs = { };
+      _module.args.inputs = inputs;
       containerHost.network.mainNetworkInterface = "eth1";
       networking.interfaces.eth1 = {
         ipv4.addresses = lib.mkForce [ ];

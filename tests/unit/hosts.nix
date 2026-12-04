@@ -28,15 +28,11 @@ in
     }) self.deploy.nodes;
     expected = lib.concatMapAttrs (
       name: host:
-      lib.genAttrs
-        (
-          [ name ] ++ lib.attrNames (lib.filterAttrs (_: guest: guest.separateDeploy) host.config.containers)
-        )
-        (_: {
-          hostname = "${name}.lan.teiss.org";
-          sshUser = host.config.me.username;
-          profileUser = "root";
-        })
+      lib.genAttrs ([ name ] ++ lib.attrNames host.config.containers) (_: {
+        hostname = "${name}.lan.teiss.org";
+        sshUser = host.config.me.username;
+        profileUser = "root";
+      })
     ) self.nixosConfigurations;
   };
 
