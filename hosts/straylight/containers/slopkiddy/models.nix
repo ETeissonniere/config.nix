@@ -25,8 +25,7 @@
         context = 32;
         slots = 2;
       }
-      # Sized before flash attention, when a 128K batch-512 compute buffer outgrew the GPU;
-      # not yet remeasured with it on.
+      # Without flash attention, a 128K batch-512 compute buffer outgrows the GPU.
       {
         context = 128;
         slots = 1;
