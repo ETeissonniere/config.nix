@@ -8,6 +8,7 @@
 let
   hostConfig = config;
   hostNetwork = config.containerHost.network;
+  # Picked to avoid conflict with LAN
   hostAddress = "10.250.0.1";
   privateAddress =
     name:
