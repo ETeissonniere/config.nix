@@ -1,28 +1,13 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, ... }:
 {
   age.secrets = {
     nas-backup-creds.rekeyFile = ../../secrets/shared/nas-backup-creds.age;
     restic-password.rekeyFile = ../../secrets/shared/restic-password.age;
-    # Straylight's Cloudflare token, decrypted again so slopcannon gets none of slopkiddy's secrets.
-    slopcannon-caddy-environment = {
-      rekeyFile = ../../secrets/straylight/slopkiddy-caddy-environment.age;
-      path = "${config.age.secretsMountPoint}/services/slopcannon/slopcannon-caddy-environment";
+    slopkiddy-caddy-environment.rekeyFile = ../../secrets/straylight/slopkiddy-caddy-environment.age;
+    webui-environment = {
+      rekeyFile = ../../secrets/straylight/webui-environment.age;
+      path = "${config.age.secretsMountPoint}/services/slopkiddy/webui-environment";
       symlink = false;
     };
-  }
-  //
-    lib.genAttrs
-      [
-        "webui-environment"
-        "slopkiddy-caddy-environment"
-      ]
-      (name: {
-        rekeyFile = ../../secrets + "/straylight/${name}.age";
-        path = "${config.age.secretsMountPoint}/services/slopkiddy/${name}";
-        symlink = false;
-      });
+  };
 }

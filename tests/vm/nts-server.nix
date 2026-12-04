@@ -19,6 +19,7 @@ in
   # Chiba's real CoreDNS container config, without Caddy, which needs Let's Encrypt.
   nodes.chiba = {
     imports = [ coredns ];
+    _module.args.inputs.self.nixosConfigurations = { };
     services.caddy.enable = lib.mkForce false;
     # The test network is not chiba's LAN.
     services.chrony.extraConfig = "allow 192.168.1.0/24";

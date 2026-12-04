@@ -1,6 +1,8 @@
 { config, ... }:
 {
   containers.pocket-id = {
+    network.hostnames."auth.teiss.org" =
+      config.containers.pocket-id.config.services.pocket-id.settings.PORT;
     limits = {
       MemoryMax = "384M";
       TasksMax = 128;

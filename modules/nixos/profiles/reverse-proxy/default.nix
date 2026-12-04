@@ -23,11 +23,6 @@ in
   };
 
   config = {
-    networking.firewall.allowedTCPPorts = [
-      80
-      443
-    ];
-
     services.caddy = {
       enable = true;
       package = pkgs.caddy-cloudflare;
@@ -40,5 +35,13 @@ in
         }
       '';
     };
+    preservation.preserveAt."/persist".directories = [
+      {
+        directory = "/var/lib/caddy";
+        user = "caddy";
+        group = "caddy";
+        mode = "0700";
+      }
+    ];
   };
 }

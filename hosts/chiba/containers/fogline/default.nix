@@ -1,6 +1,7 @@
 { config, ... }:
 {
   containers.fogline = {
+    network.role = "lan";
     limits = {
       MemoryMax = "256M";
       TasksMax = 128;
