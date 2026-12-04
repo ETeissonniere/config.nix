@@ -3,9 +3,11 @@
   inputs,
   lib,
   options,
+  pkgs,
   ...
 }:
 let
+  inherit (import ../../../lib/crypto.nix) tls;
   hostConfig = config;
   hostNetwork = config.containerHost.network;
   # Picked to avoid conflict with LAN
@@ -20,7 +22,12 @@ let
   proxiedHosts = lib.concatMapAttrs (
     name: container:
     lib.mapAttrs (_: port: {
-      extraConfig = "reverse_proxy ${containerAddress name}:${toString port}";
+      extraConfig = ''
+        tls {
+          protocols ${tls.caddyProtocols}
+        }
+
+        reverse_proxy ${containerAddress name}:${toString port}'';
     }) container.network.hostnames
   ) config.containers;
 in
@@ -165,59 +172,80 @@ in
     );
   };
 
-  config = lib.mkIf hostNetwork.enable {
-    assertions = [
-      {
-        assertion = lib.allUnique (map containerAddress (lib.attrNames config.containers));
-        message = "Two container names hash to the same private link address; rename one.";
-      }
-      {
-        assertion = lib.allUnique (
-          lib.concatMap (container: lib.attrNames container.network.hostnames) (
-            lib.attrValues config.containers
-          )
-        );
-        message = "Two containers declare the same network.hostnames entry.";
-      }
-    ];
-
-    networking = {
-      # Disable global DHCP and enable it only on the LAN bridge below.
-      # The host gets its lease on br-lan; LAN-role containers request their own leases.
-      useDHCP = lib.mkForce false;
-      bridges.br-lan.interfaces = [ hostNetwork.mainNetworkInterface ];
-      interfaces.br-lan.useDHCP = true;
-      nftables.enable = true;
-      firewall.filterForward = true;
-      nat = {
-        enable = true;
-        internalInterfaces = [ "ve-*" ];
-        externalInterface = "br-lan";
-      };
-      firewall.allowedTCPPorts = lib.mkIf (proxiedHosts != { }) [
-        80
-        443
+  config = lib.mkIf hostNetwork.enable (
+    {
+      assertions = [
+        {
+          assertion = lib.allUnique (map containerAddress (lib.attrNames config.containers));
+          message = "Two container names hash to the same private link address; rename one.";
+        }
+        {
+          assertion = lib.allUnique (
+            lib.concatMap (container: lib.attrNames container.network.hostnames) (
+              lib.attrValues config.containers
+            )
+          );
+          message = "Two containers declare the same network.hostnames entry.";
+        }
       ];
-    };
-    services.avahi.settings.server.allow-interfaces = [ "br-lan" ];
-    services.caddy = lib.mkIf (proxiedHosts != { }) {
-      enable = true;
-      virtualHosts = proxiedHosts;
-    };
 
-    systemd.services = {
-      # Keep container interfaces from changing the bridge's DHCP identity.
-      br-lan-netdev.postStart = ''
-        read -r macAddress < "/sys/class/net/${hostNetwork.mainNetworkInterface}/address"
-        ip link set dev br-lan address "$macAddress"
-      '';
-    }
-    // lib.mapAttrs' (
-      name: _:
-      lib.nameValuePair "container@${name}" {
-        wants = [ "network-online.target" ];
-        after = [ "network-online.target" ];
+      networking = {
+        # Disable global DHCP and enable it only on the LAN bridge below.
+        # The host gets its lease on br-lan; LAN-role containers request their own leases.
+        useDHCP = lib.mkForce false;
+        bridges.br-lan.interfaces = [ hostNetwork.mainNetworkInterface ];
+        interfaces.br-lan.useDHCP = true;
+        nftables.enable = true;
+        firewall.filterForward = true;
+        nat = {
+          enable = true;
+          internalInterfaces = [ "ve-*" ];
+          externalInterface = "br-lan";
+        };
+        firewall.allowedTCPPorts = lib.mkIf (proxiedHosts != { }) [
+          80
+          443
+        ];
+      };
+      services.avahi.settings.server.allow-interfaces = [ "br-lan" ];
+      services.caddy = lib.mkIf (proxiedHosts != { }) {
+        enable = true;
+        package = pkgs.callPackage ../../../packages/caddy-cloudflare { };
+        globalConfig = ''
+          email {$ACME_EMAIL}
+          cert_issuer acme {
+            dns cloudflare {env.CF_API_TOKEN}
+            # Internal DNS shadows teiss.org; ACME must query public DNS.
+            resolvers 1.1.1.1 1.0.0.1
+          }
+        '';
+        virtualHosts = proxiedHosts;
+      };
+
+      systemd.services = {
+        # Keep container interfaces from changing the bridge's DHCP identity.
+        br-lan-netdev.postStart = ''
+          read -r macAddress < "/sys/class/net/${hostNetwork.mainNetworkInterface}/address"
+          ip link set dev br-lan address "$macAddress"
+        '';
       }
-    ) (lib.filterAttrs (_: container: container.network.role == "service") config.containers);
-  };
+      // lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair "container@${name}" {
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+        }
+      ) (lib.filterAttrs (_: container: container.network.role == "service") config.containers);
+    }
+    // lib.optionalAttrs (options ? preservation) {
+      preservation.preserveAt."/persist".directories = lib.mkIf (proxiedHosts != { }) [
+        {
+          directory = "/var/lib/caddy";
+          user = "caddy";
+          group = "caddy";
+          mode = "0700";
+        }
+      ];
+    }
+  );
 }

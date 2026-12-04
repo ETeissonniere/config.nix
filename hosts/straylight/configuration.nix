@@ -8,7 +8,6 @@
     inputs.self.nixosModules.lan-time
     inputs.self.nixosModules.nix-builder
     inputs.self.nixosModules.nvidia
-    inputs.self.nixosModules.profiles.reverse-proxy
     inputs.self.nixosModules.secure-boot
     inputs.self.nixosModules.wake-on-lan
 

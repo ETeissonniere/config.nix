@@ -60,7 +60,7 @@ in
       services.journald.settings.Journal.SystemMaxUse = "64M";
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
-      services.caddy.globalConfig = ''
+      services.caddy.globalConfig = lib.mkForce ''
         local_certs
         skip_install_trust
       '';
