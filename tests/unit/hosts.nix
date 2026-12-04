@@ -40,6 +40,21 @@ in
     ) self.nixosConfigurations;
   };
 
+  testChibaDnsAnswersProxiedHostnamesWithTheirHostsLanName = {
+    expr =
+      lib.filter
+        (
+          rewrite:
+          !lib.hasInfix "name exact ${rewrite}" self.nixosConfigurations.chiba.config.containers.coredns.config.services.coredns.config
+        )
+        [
+          "auth.teiss.org chiba.local"
+          "openwebui.teiss.org straylight.local"
+          "t3.teiss.org straylight.local"
+        ];
+    expected = [ ];
+  };
+
   testConfigurationPathsCoverAllHosts = {
     expr = lib.sort lib.lessThan (lib.attrNames self.configurationPaths);
     expected = lib.sort lib.lessThan (darwinNames ++ nixosNames);
