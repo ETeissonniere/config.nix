@@ -89,7 +89,6 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/builtin"
         "${t3Root}/providers/antigravity/*/antigravity-acp/cache"
         "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
-        # Projects live on GitHub and the local Gitea mirror.
         "${home}/Developer"
         "${home}/.cache"
         "${home}/.cargo/advisory-db"
