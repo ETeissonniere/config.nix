@@ -52,6 +52,16 @@ in
         inputs.self.lib.commonModules.profiles.base
         { nixpkgs.overlays = [ inputs.self.overlays.default ]; }
         (../hosts + "/${hostName}/configuration.nix")
+        {
+          # Native containers evaluate a separate nixpkgs instance.
+          options.containers = lib.mkOption {
+            type = lib.types.attrsOf (
+              lib.types.submodule {
+                config.config.nixpkgs.overlays = [ inputs.self.overlays.default ];
+              }
+            );
+          };
+        }
         inputs.home-manager.nixosModules.home-manager
         { home-manager.users = discoverUsers hostName; }
         inputs.self.lib.commonModules.secrets
@@ -68,6 +78,8 @@ in
   deploy.nodes = lib.mapAttrs (hostName: host: {
     hostname = "${hostName}.lan.teiss.org";
     sshUser = host.config.me.username;
+    # Activation waits for in-place guest switches, which may take up to five minutes.
+    activationTimeout = 600;
     profiles.system = {
       # System activation requires sudo; SSH still uses the primary user's account.
       user = "root";

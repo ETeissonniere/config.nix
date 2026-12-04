@@ -31,9 +31,16 @@ check-all workers=num_cpus() worker_memory="":
     # nix-eval-jobs reports evaluation errors in its output and still exits 0.
     ! grep -qv ': ok$' <<< "$results"
 
+# Run fast eval-time unit tests with nix-unit
+unit-test *args:
+    {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-unit --command nix-unit --flake "{{ flake }}#unitTests" {{ args }}
+
 # Run discovered VM tests on this platform
-test *args:
+vm-test *args:
     {{ nix }} build "{{ flake }}#tests" --no-link -L {{ args }}
+
+# Run unit tests and VM tests
+test *args: unit-test (vm-test args)
 
 # Build the deployment closure without activating (NixOS), or the Darwin system
 build target=host:

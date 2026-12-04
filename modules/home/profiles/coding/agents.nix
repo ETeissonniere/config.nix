@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   pkgs,
   ...
@@ -10,8 +9,13 @@
   ];
 
   config = {
+    programs.ai = {
+      claude-code.enable = true;
+      codex.enable = true;
+      antigravity-cli.enable = true;
+    };
+
     programs.claude-code = {
-      enable = true;
       mutableSettings = true;
       settings.attribution = {
         commit = "";
@@ -21,7 +25,6 @@
     };
 
     programs.codex = {
-      enable = true;
       mutableSettings = true;
       settings = {
         approval_policy = lib.mkDefault "on-request";
@@ -33,7 +36,6 @@
     };
 
     programs.antigravity-cli = {
-      enable = true;
       package = pkgs.antigravity-cli;
       mutableSettings = true;
       settings = {

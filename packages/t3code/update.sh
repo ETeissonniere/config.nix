@@ -7,8 +7,5 @@ if [[ $(nix eval --raw .#t3code.version) == "$version" ]]; then
   exit 0
 fi
 
-nix-update --flake --version "$version" t3code.unwrapped
+nix-update --flake --version "$version" t3code
 nix-update --flake --version=skip --no-src t3code.resourceMonitor
-for backend in kde hyprland; do
-  nix-update --flake --version=skip --no-src "t3code.unwrapped.captureHelpers.$backend"
-done

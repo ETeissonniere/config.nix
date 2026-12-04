@@ -9,11 +9,7 @@ let
 in
 {
   options.services.stable-diffusion-cpp = {
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = pkgs.stable-diffusion-cpp;
-      description = "The stable-diffusion.cpp package to use.";
-    };
+    package = lib.mkPackageOption pkgs "stable-diffusion-cpp" { };
     settings = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.oneOf [

@@ -69,16 +69,14 @@ in
       MemoryMax = "256M";
       TasksMax = 128;
     };
-    ephemeral = true;
     # Keeps Caddy's ACME account and certificate so restarts don't reissue.
     persistence = {
       directory = "/persist/coredns";
       directories = [ "/var/lib/caddy" ];
     };
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.caddy-environment.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.caddy-environment ];
     config = { pkgs, ... }: {
+      imports = [ ./nts-server.nix ];
       networking = {
         interfaces.eth0 = {
           useDHCP = false;
@@ -119,8 +117,14 @@ in
       # TLS handshakes just fail.
       services.caddy = {
         enable = true;
+        # The DNS VM tests import this config with plain nixpkgs, without the flake overlay.
         package = pkgs.callPackage ../../../../packages/caddy-cloudflare { };
         environmentFile = "/run/secrets/caddy.env";
+        settings.storage = {
+          module = "file_system";
+          # Caddy's default, pinned because chrony reads the certificate from it.
+          root = "/var/lib/caddy/.local/share/caddy";
+        };
         settings.apps = {
           tls = {
             certificates.automate = [ dotName ];
@@ -130,6 +134,8 @@ in
                 issuers = [
                   {
                     module = "acme";
+                    # Also names the storage directory chrony reads the certificate from.
+                    ca = "https://acme-v02.api.letsencrypt.org/directory";
                     email = "{env.ACME_EMAIL}";
                     challenges.dns = {
                       provider = {
@@ -236,10 +242,6 @@ in
           ];
         };
       };
-      system.stateVersion = "26.05";
     };
   };
-  systemd.services."container@coredns".restartTriggers = [
-    config.age.secrets.caddy-environment.file
-  ];
 }

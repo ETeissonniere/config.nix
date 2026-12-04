@@ -8,12 +8,13 @@ let
 in
 {
   containers.slopcannon = {
+    # Also bounds in-place switches, and home-manager activation can outlast the default minute.
+    timeoutStartSec = "5min";
     limits = {
       MemoryMax = "48G";
       CPUQuota = "800%";
       TasksMax = 4096;
     };
-    ephemeral = true;
     nvidia.enable = true;
     allowedDevices = [
       {
@@ -31,10 +32,7 @@ in
         "/var/log"
       ];
     };
-    # Match the container's private UID mapping, including root-owned secret files.
-    extraFlags = [
-      "--bind-ro=${builtins.dirOf config.age.secrets.slopcannon-caddy-environment.path}:/run/secrets:idmap"
-    ];
+    secrets = [ config.age.secrets.slopcannon-caddy-environment ];
     config = {
       imports = [
         inputs.self.lib.commonModules.profiles.base
@@ -77,10 +75,6 @@ in
         services.t3-remote-control.enable = true;
         home.stateVersion = "26.05";
       };
-      system.stateVersion = "26.05";
     };
   };
-  systemd.services."container@slopcannon".restartTriggers = [
-    config.age.secrets.slopcannon-caddy-environment.file
-  ];
 }

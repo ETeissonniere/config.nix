@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -15,7 +14,6 @@ in
   };
 
   config.services.llama-cpp = {
-    package = lib.mkDefault pkgs.llama-cpp;
     command = lib.escapeShellArgs (
       [ (lib.getExe' cfg.package "llama-server") ]
       ++ (lib.cli.toCommandLine (name: {

@@ -15,9 +15,22 @@ let
 
   tests = lib.genAttrs systems (
     system:
-    lib.mapAttrs (_: path: import path { pkgs = inputs.nixpkgs.legacyPackages.${system}; }) (
-      discoverModules ../tests
-    )
+    let
+      pkgs = inputs.nixpkgs.legacyPackages.${system};
+    in
+    lib.mapAttrs (
+      name: path:
+      pkgs.testers.runNixOSTest {
+        imports = [
+          {
+            name = lib.mkDefault name;
+            globalTimeout = lib.mkDefault 300;
+            defaults.virtualisation.memorySize = lib.mkDefault 512;
+          }
+          (import path { inherit pkgs; })
+        ];
+      }
+    ) (discoverModules ../tests/vm)
   );
 
 in
@@ -25,6 +38,8 @@ in
   hostChecks =
     lib.mapAttrs (_: host: host.system) inputs.self.darwinConfigurations
     // lib.mapAttrs (_: node: node.profiles.system.path) inputs.self.deploy.nodes;
+
+  unitTests = lib.mapAttrs (_: path: import path { inherit inputs; }) (discoverModules ../tests/unit);
 
   checks = lib.genAttrs systems (
     system:
