@@ -80,6 +80,7 @@ let
         containerStub
         ../../modules/nixos/container-host/limits.nix
         ../../modules/nixos/container-host/persistence.nix
+        ../../modules/nixos/container-host/secrets.nix
         extraModule
       ];
     };
@@ -230,6 +231,30 @@ in
       expected = {
         MemoryMax = "2G";
         TasksMax = 256;
+      };
+    };
+
+  testSecretsRejectAgenixSharedDirectory =
+    let
+      evalWithSecretPath =
+        path:
+        evalContainerHost {
+          options.age.secretsDir = lib.mkOption { default = "/run/agenix"; };
+          config.containers.app.secrets = [ { inherit path; } ];
+        };
+      failedMessages =
+        path: map (a: a.message) (lib.filter (a: !a.assertion) (evalWithSecretPath path).config.assertions);
+    in
+    {
+      expr = {
+        shared = failedMessages "/run/agenix/app.env";
+        dedicated = failedMessages "/run/agenix.d/services/app/app.env";
+      };
+      expected = {
+        shared = [
+          "containers.app.secrets must not live in /run/agenix, which would expose every host secret; give them a dedicated path under age.secretsMountPoint."
+        ];
+        dedicated = [ ];
       };
     };
 }
