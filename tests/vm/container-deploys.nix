@@ -109,11 +109,11 @@
       guest_profile = "/nix/var/nix/profiles/per-container/probe/system"
 
 
-      def activation(closure, profile):
+      def activation(closure, profile, confirm_timeout=15):
           """The activation deploy-rs runs on the target."""
           return (
               f"PATH=/run/current-system/sw/bin:$PATH {closure}/activate-rs activate '{closure}' --profile-path '{profile}'"
-              " --temp-path '/tmp' --confirm-timeout 15 --auto-rollback"
+              f" --temp-path '/tmp' --confirm-timeout {confirm_timeout} --auto-rollback"
           )
 
 
@@ -124,9 +124,9 @@
           return output
 
 
-      def activate(closure, profile):
+      def activate(closure, profile, confirm_timeout=15):
           """Activates with magic rollback, as deploy-rs does by default."""
-          command = activation(closure, profile) + " --magic-rollback"
+          command = activation(closure, profile, confirm_timeout) + " --magic-rollback"
           machine.succeed("rm -f /tmp/activate.status")
           background = f"{command} >/tmp/activate.log 2>&1; echo $? > /tmp/activate.status"
           machine.succeed(f"systemd-run --collect --unit=deploy-activate sh -c {shlex.quote(background)}")
@@ -221,7 +221,7 @@
           machine.succeed("rm -r /run/systemd/system/container@probe.service.d", "systemctl daemon-reload")
 
       with subtest("an unconfirmed guest deploy is rolled back"):
-          activate(guest_v3, guest_profile)
+          activate(guest_v3, guest_profile, confirm_timeout=5)
           assert guest_version() == "guest-v3"
           machine.wait_until_succeeds("test -s /tmp/activate.status", timeout=60)
           assert machine.succeed("cat /tmp/activate.status").strip() != "0"
