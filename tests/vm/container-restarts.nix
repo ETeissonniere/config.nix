@@ -45,6 +45,7 @@
           config.environment.etc.guest-version.text = "guest-v2";
         });
         shell-change.configuration.containers = bothContainers (_: {
+          config.environment.etc.guest-version.text = "guest-v2";
           bindMounts."/srv/shell".hostPath = "/srv/shell";
         });
       };

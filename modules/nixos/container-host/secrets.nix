@@ -51,13 +51,15 @@ in
       ) config.containers
     );
 
-    systemd.services = lib.mapAttrs' (
-      name: container:
-      lib.nameValuePair "container@${name}" {
-        restartTriggers = lib.mapAttrsToList (
-          file: source: "${file}=${config.age.secrets.${secretName source}.file}"
-        ) container.secrets;
-      }
-    ) config.containers;
+    systemd.services = lib.mkIf config.boot.enableContainers (
+      lib.mapAttrs' (
+        name: container:
+        lib.nameValuePair "container@${name}" {
+          restartTriggers = lib.mapAttrsToList (
+            file: source: "${file}=${config.age.secrets.${secretName source}.file}"
+          ) container.secrets;
+        }
+      ) config.containers
+    );
   };
 }
