@@ -34,6 +34,7 @@ in
 {
   imports = [
     ./backup.nix
+    ./home-persistence.nix
     ./limits.nix
     ./persistence.nix
     ./nvidia.nix

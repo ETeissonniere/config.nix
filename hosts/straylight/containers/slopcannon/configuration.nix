@@ -23,19 +23,6 @@ in
     # So the T3 Code server runs even without an SSH session.
     linger = true;
   };
-  systemd.tmpfiles.rules =
-    let
-      home = config.users.users.${username}.home;
-    in
-    [
-      # nspawn creates the parents of persisted directories as root.
-      "d ${home}/.local 0755 ${username} users -"
-      "d ${home}/.local/share 0755 ${username} users -"
-      # Claude Code follows the link, so its global config lives in the persisted ~/.claude.
-      "L ${home}/.claude.json - - - - ${home}/.claude/.claude.json"
-      # Caches go here: on disk, never backed up, and cleared on every restart.
-      "d /var/tmp/${username} 0700 ${username} users -"
-    ];
   # Home is wiped on restart, so Ghostty's ssh-terminfo copy would not last.
   environment.systemPackages = [ pkgs.ghostty.terminfo ];
   # Agents do not need sudo; change the environment through a Nix deploy.

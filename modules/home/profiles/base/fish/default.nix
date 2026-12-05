@@ -18,6 +18,12 @@
     };
   };
 
+  home.persistence = {
+    directories = [ ".local/share/fish" ];
+    # Shell history can hold pasted secrets.
+    backup.exclude = [ ".local/share/fish" ];
+  };
+
   programs.eza = {
     enable = true;
     enableFishIntegration = false;

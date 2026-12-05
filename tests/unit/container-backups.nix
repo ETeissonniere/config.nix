@@ -21,18 +21,37 @@ in
       straylight.slopcannon = {
         paths = [
           "/data/slopcannon/var/lib/nixos"
+          "${home}/.t3/userdata"
+          "${home}/Developer"
           "${home}/.claude"
           "${home}/.codex"
-          "${home}/.t3/userdata"
           "${home}/.gemini/antigravity-cli"
           "${home}/.config"
-          "${home}/Developer"
           "/data/slopcannon/etc/ssh"
           "/run/restic-backups-slopcannon/sqlite"
         ];
         stopService = null;
       };
     };
+  };
+
+  # Tools declare home folders everywhere; only homes that enable home.persistence get them.
+  testOnlyEphemeralHomesPersistTheirToolsFolders = {
+    expr = lib.filterAttrs (_: directories: directories != [ ]) (
+      lib.mapAttrs (_: container: lib.filter (lib.hasPrefix "/home/") container.persistence.directories) (
+        hosts.straylight.config.containers // hosts.chiba.config.containers
+      )
+    );
+    expected.slopcannon = map (path: "/home/${hosts.straylight.config.me.username}/${path}") [
+      ".t3"
+      ".ssh"
+      "Developer"
+      ".claude"
+      ".codex"
+      ".gemini"
+      ".local/share/fish"
+      ".config"
+    ];
   };
 
   testLiveBackupSkipsCredentialsSnapshottedDatabasesAndBuildOutput = {

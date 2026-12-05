@@ -4,5 +4,6 @@
     ./fish
     ./neovim.nix
     ./ssh.nix
+    ../../persistence.nix
   ];
 }

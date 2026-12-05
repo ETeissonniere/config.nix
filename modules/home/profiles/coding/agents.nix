@@ -65,6 +65,63 @@
       done
     '';
 
+    home.persistence = lib.mkMerge [
+      (lib.mkIf config.programs.claude-code.enable {
+        directories = [ ".claude" ];
+        backup.exclude = map (path: ".claude/${path}") [
+          ".credentials.json"
+          "sessions/*.key"
+          "backups"
+          "bridge-spawn"
+          "cache"
+          "plugins"
+          "shell-snapshots"
+          "telemetry"
+        ];
+      })
+      (lib.mkIf config.programs.codex.enable {
+        directories = [ ".codex" ];
+        backup = {
+          sqlite = [ ".codex/*.sqlite" ];
+          exclude = map (path: ".codex/${path}") [
+            "auth.json"
+            "auth.json.lock"
+            "auth.lock"
+            "logs_*.sqlite*"
+            ".tmp"
+            "app-server-*"
+            "cache"
+            "plugins"
+            "shell_snapshots"
+            "tmp"
+            "worktrees"
+          ];
+        };
+      })
+      (lib.mkIf config.programs.antigravity-cli.enable {
+        directories = [ ".gemini" ];
+        backup = {
+          paths = [ ".gemini/antigravity-cli" ];
+          sqlite = [
+            ".gemini/antigravity-cli/conversation_summaries.db"
+            ".gemini/antigravity-cli/conversations/*.db"
+          ];
+          exclude = map (path: ".gemini/antigravity-cli/${path}") [
+            "antigravity-oauth-token"
+            "bin"
+            "builtin"
+            "cache"
+            "crashes"
+            "log"
+          ];
+        };
+      })
+    ];
+    # Claude Code writes through the link, so its global config lives in the persisted ~/.claude.
+    systemd.user.tmpfiles.rules = lib.mkIf (
+      config.programs.claude-code.enable && config.home.persistence.enable
+    ) [ "L %h/.claude.json - - - - %h/.claude/.claude.json" ];
+
     home.file =
       let
         linkTo =
