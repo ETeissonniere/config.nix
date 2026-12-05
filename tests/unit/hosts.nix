@@ -51,4 +51,8 @@ in
     expected = [ ];
   };
 
+  testTargetsCoverEveryCheckableTarget = {
+    expr = lib.attrNames self.targets;
+    expected = lib.attrNames self.hostChecks;
+  };
 }

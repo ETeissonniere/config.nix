@@ -112,6 +112,12 @@ assert lib.assertMsg (
 
   nixosConfigurations = hostSystems;
 
+  # Every target `just check`, `just build` and `just deploy` accept, with what it is.
+  targets =
+    lib.mapAttrs (_: _: "darwin host") darwinHosts
+    // lib.mapAttrs (_: _: "nixos host") nixosHosts
+    // lib.mapAttrs (_: hostName: "guest on ${hostName}") guestHosts;
+
   deploy.nodes =
     lib.mapAttrs (
       hostName: host:

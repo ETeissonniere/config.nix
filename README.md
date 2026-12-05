@@ -56,6 +56,7 @@ becomes `wintermute`); override it before the recipe: `just host=wintermute chec
 
 | Command | Purpose |
 | --- | --- |
+| `just targets` | List every host and container guest that `check`, `build` and `deploy` accept |
 | `just check [host]` | Evaluate a host; defaults to this machine |
 | `just build [host]` | Build a host without applying; defaults to this machine |
 | `just switch` | Build and apply this Mac's configuration with `nh` |
