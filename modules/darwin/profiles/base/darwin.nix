@@ -59,6 +59,14 @@ in
     };
   };
 
+  # fseventsd skips volumes with .fseventsd/ignore, which stops Finder burning a core on every
+  # /nix/store change. A no_log marker takes precedence and does not stop live events.
+  system.activationScripts.postActivation.text = ''
+    mkdir -p /nix/.fseventsd
+    rm -f /nix/.fseventsd/no_log
+    touch /nix/.fseventsd/ignore
+  '';
+
   home-manager = {
     backupFileExtension = "before-nix";
   };
