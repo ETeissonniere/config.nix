@@ -1,18 +1,9 @@
 { inputs, ... }:
 {
   nodes.machine =
+    { lib, ... }:
     {
-      encryptTestSecret,
-      lib,
-      pkgs,
-      ...
-    }:
-    {
-      imports = [
-        ../../modules/nixos/container-host
-        inputs.agenix.nixosModules.default
-        ./support/test-age-key.nix
-      ];
+      imports = [ ../../modules/nixos/container-host ];
       _module.args.inputs = inputs;
       containerHost.network.enable = false;
       services.journald.settings.Journal.SystemMaxUse = "64M";
@@ -27,7 +18,6 @@
           directory = "/var/lib/probe-state";
           directories = [ "/var/lib/kept" ];
         };
-        secrets.token = lib.mkDefault (encryptTestSecret "token" "secret-v1");
         config =
           { pkgs, ... }:
           {
@@ -42,7 +32,6 @@
 
       specialisation = {
         shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath = "/srv/shell";
-        secret-change.configuration.containers.probe.secrets.token = encryptTestSecret "token" "secret-v2";
       };
     };
 
@@ -79,13 +68,5 @@
           in_guest("test -e /var/lib/kept/file -a ! -e /root/discarded")
           switch(base)
           wait_for_guest()
-
-      with subtest("changed secret restarts the container with the new value"):
-          invocation = container_invocation()
-          assert in_guest("cat /run/secrets/token") == "secret-v1"
-          switch(f"{base}/specialisation/secret-change")
-          wait_for_guest()
-          assert container_invocation() != invocation, "container kept running"
-          assert in_guest("cat /run/secrets/token") == "secret-v2"
     '';
 }

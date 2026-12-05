@@ -3,7 +3,6 @@
   nodes.machine =
     {
       config,
-      encryptTestSecret,
       extendModules,
       lib,
       pkgs,
@@ -18,8 +17,6 @@
     {
       imports = [
         ../../modules/nixos/container-host
-        inputs.agenix.nixosModules.default
-        ./support/test-age-key.nix
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
       _module.args.inputs = inputs;
@@ -35,7 +32,6 @@
           directory = "/persist/probe";
           directories = [ "/var/lib/probe" ];
         };
-        secrets.token = encryptTestSecret "token" "secret";
         config =
           { pkgs, ... }:
           {

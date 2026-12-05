@@ -87,7 +87,7 @@ in
   };
 
   config = lib.mkIf (cfg.jobs != { }) (
-    lib.optionalAttrs (options ? age) {
+    lib.optionalAttrs (options ? age.rekey) {
       age.secrets = {
         nas-backup-creds.rekeyFile = inputs.self.lib.secrets.shared.nas-backup-creds;
         restic-password.rekeyFile = inputs.self.lib.secrets.shared.restic-password;
