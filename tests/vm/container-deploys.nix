@@ -3,6 +3,7 @@
   nodes.machine =
     {
       config,
+      encryptTestSecret,
       extendModules,
       lib,
       pkgs,
@@ -17,6 +18,8 @@
     {
       imports = [
         ../../modules/nixos/container-host
+        inputs.agenix.nixosModules.default
+        ./support/test-age-key.nix
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
       _module.args.inputs = inputs;
@@ -25,10 +28,7 @@
       services.journald.settings.Journal.SystemMaxUse = "64M";
       virtualisation.memorySize = 2048;
 
-      environment.etc."container-secrets/token" = {
-        text = "secret";
-        mode = "0400";
-      };
+      age.secrets.token.file = encryptTestSecret "token" "secret";
 
       containers.probe = {
         # Deploys need the writable overlay store, where privateUsers=pick cannot idmap /nix/store.
@@ -37,12 +37,7 @@
           directory = "/persist/probe";
           directories = [ "/var/lib/probe" ];
         };
-        secrets = [
-          {
-            path = "/etc/container-secrets/token";
-            file = config.environment.etc."container-secrets/token".source;
-          }
-        ];
+        secrets.token = "token";
         config =
           { pkgs, ... }:
           {

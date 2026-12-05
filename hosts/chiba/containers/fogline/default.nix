@@ -1,4 +1,3 @@
-{ config, ... }:
 {
   containers.fogline = {
     network.role = "lan";
@@ -10,6 +9,6 @@
       directory = "/persist/fogline";
       directories = [ "/var/lib/fogline" ];
     };
-    secrets = [ config.age.secrets.fogline-environment ];
+    secrets."calendar.env" = "fogline-environment";
   };
 }

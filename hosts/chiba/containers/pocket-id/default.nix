@@ -18,6 +18,6 @@
       stopWhileCopying = true;
       exclude = [ "/var/lib/nixos" ];
     };
-    secrets = [ config.age.secrets.pocket-id-encryption-key ];
+    secrets.encryption-key = "pocket-id-encryption-key";
   };
 }

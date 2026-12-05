@@ -14,7 +14,12 @@
       lib.nameValuePair "container@${name}" (
         lib.mkIf container.autoStart {
           # mkForce drops upstream's guest-path triggers and all other restartTriggers, so secrets are listed here.
-          restartTriggers = lib.mkForce ([ shellSettings ] ++ map (secret: secret.file) container.secrets);
+          restartTriggers = lib.mkForce (
+            [ shellSettings ]
+            ++ lib.mapAttrsToList (
+              file: secret: "${file}=${config.age.secrets.${secret}.file}"
+            ) container.secrets
+          );
         }
       )
     ) config.containers;

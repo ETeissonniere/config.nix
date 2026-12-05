@@ -15,7 +15,7 @@ in
         "/var/lib/open-webui"
       ];
     };
-    secrets = [ config.age.secrets.webui-environment ];
+    secrets.webui-environment = "webui-environment";
     # Manually populated SSD storage; model weights never enter the Nix store.
     bindMounts."/models" = {
       hostPath = models;

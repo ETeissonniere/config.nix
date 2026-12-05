@@ -72,6 +72,35 @@ let
     };
   };
 
+  ageStub = {
+    options.age = {
+      secretsMountPoint = lib.mkOption {
+        type = lib.types.str;
+        default = "/run/agenix.d";
+      };
+      secrets = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule (
+            { name, ... }:
+            {
+              options = {
+                path = lib.mkOption {
+                  type = lib.types.str;
+                  default = "/run/agenix/${name}";
+                };
+                symlink = lib.mkOption {
+                  type = lib.types.bool;
+                  default = true;
+                };
+              };
+            }
+          )
+        );
+        default = { };
+      };
+    };
+  };
+
   evalContainerHost =
     extraModule:
     lib.evalModules {
@@ -167,60 +196,78 @@ in
       ];
     };
 
-  testSecretsRejectDirectoryHoldingOtherHostSecrets =
+  testSecretsGetContainerPrivatePathsAndBind =
     let
-      hostSecrets = {
-        caddy = {
-          path = "/run/agenix/caddy";
-          symlink = true;
-        };
-        backup = {
-          path = "/run/agenix/backup";
-          symlink = true;
-        };
-      };
       eval = evalContainerHost {
-        options.age.secrets = lib.mkOption { type = lib.types.attrs; };
-        config = {
-          age.secrets = hostSecrets;
-          containers.app.secrets = [ hostSecrets.caddy ];
+        imports = [ ageStub ];
+        age.secrets.backup = { };
+        containers.app.secrets = {
+          "caddy.env" = "caddy-environment";
+          token = "app-token";
         };
-      };
-    in
-    {
-      expr = map (a: a.message) (lib.filter (a: !a.assertion) eval.config.assertions);
-      expected = [
-        "containers.app.secrets binds /run/agenix, which also holds host secrets it does not list."
-        "containers.app.secrets must set symlink = false."
-      ];
-    };
-
-  testSecretsAcceptOwnDirectory =
-    let
-      caddy = {
-        path = "/run/agenix.d/services/app/caddy.env";
-        symlink = false;
-      };
-      eval = evalContainerHost {
-        options.age.secrets = lib.mkOption { type = lib.types.attrs; };
-        config = {
-          age.secrets = {
-            inherit caddy;
-            backup.path = "/run/agenix/backup";
-          };
-          containers.app.secrets = [ caddy ];
+        containers.other = {
+          privateUsers = "no";
+          secrets.key = "other-key";
         };
       };
     in
     {
       expr = {
         assertionsOk = lib.all (a: a.assertion) eval.config.assertions;
-        bind = lib.last eval.config.containers.app.extraFlags;
+        secrets = eval.config.age.secrets;
+        appBind = lib.last eval.config.containers.app.extraFlags;
+        otherBind = lib.last eval.config.containers.other.extraFlags;
       };
       expected = {
         assertionsOk = true;
-        bind = "--bind-ro=/run/agenix.d/services/app:/run/secrets:idmap";
+        secrets = {
+          backup = {
+            path = "/run/agenix/backup";
+            symlink = true;
+          };
+          caddy-environment = {
+            path = "/run/agenix.d/containers/app/caddy.env";
+            symlink = false;
+          };
+          app-token = {
+            path = "/run/agenix.d/containers/app/token";
+            symlink = false;
+          };
+          other-key = {
+            path = "/run/agenix.d/containers/other/key";
+            symlink = false;
+          };
+        };
+        appBind = "--bind-ro=/run/agenix.d/containers/app:/run/secrets:idmap";
+        otherBind = "--bind-ro=/run/agenix.d/containers/other:/run/secrets";
       };
+    };
+
+  testSecretsRejectSecretClaimedTwice =
+    let
+      eval = evalContainerHost {
+        imports = [ ageStub ];
+        containers.app.secrets."caddy.env" = "caddy-environment";
+        containers.other.secrets."proxy.env" = "caddy-environment";
+      };
+    in
+    {
+      expr = map (a: a.message) (lib.filter (a: !a.assertion) eval.config.assertions);
+      expected = [
+        "containers.*.secrets: caddy-environment is claimed more than once, but a secret has one path, so it can be only one file of one container."
+      ];
+    };
+
+  testSecretsRejectFileNameOutsideContainerDirectory =
+    let
+      eval = evalContainerHost {
+        imports = [ ageStub ];
+        containers.app.secrets."../other/key" = "backup";
+      };
+    in
+    {
+      expr = map (a: a.message) (lib.filter (a: !a.assertion) eval.config.assertions);
+      expected = [ "containers.app.secrets.\"../other/key\" must be a plain file name." ];
     };
 
   testPersistenceDisabledLeavesNoFlagsOrTmpfiles =
