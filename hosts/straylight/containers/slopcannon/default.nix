@@ -95,7 +95,6 @@ in
         "${home}/.local/share/Trash"
         "${home}/.local/share/uv"
         "${home}/.local/share/zed"
-        "${home}/.local/state/monk-sandbox-vm"
         "${home}/.local/state/nix"
         "${home}/.npm"
         "${home}/.zed_server"
