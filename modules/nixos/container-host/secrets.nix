@@ -1,6 +1,5 @@
 { config, lib, ... }:
 let
-  hostConfig = config;
   secretDirectory = name: "${config.age.secretsMountPoint}/containers/${name}";
   secretName =
     source: lib.removeSuffix ".age" (builtins.unsafeDiscardStringContext (baseNameOf source));
@@ -22,16 +21,6 @@ in
               decrypted into a directory only this container sees.
             '';
           };
-
-          options.secretRestartTriggers = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            internal = true;
-            readOnly = true;
-            description = "Each guest file with the decrypted file behind it, so a change restarts the container.";
-          };
-          config.secretRestartTriggers = lib.mapAttrsToList (
-            file: source: "${file}=${hostConfig.age.secrets.${secretName source}.file}"
-          ) config.secrets;
 
           config.extraFlags = lib.mkIf (config.secrets != { }) (
             lib.mkAfter [
@@ -59,6 +48,17 @@ in
             symlink = false;
           }
         ) container.secrets
+      ) config.containers
+    );
+
+    systemd.services = lib.mkIf config.boot.enableContainers (
+      lib.mapAttrs' (
+        name: container:
+        lib.nameValuePair "container@${name}" {
+          restartTriggers = lib.mapAttrsToList (
+            file: source: "${file}=${config.age.secrets.${secretName source}.file}"
+          ) container.secrets;
+        }
       ) config.containers
     );
   };

@@ -4,6 +4,8 @@ let
   t3Root = "${home}/.t3/userdata";
 in
 {
+  systemd.services."container@slopcannon".reloadIfChanged = true;
+
   containers.slopcannon = {
     network = {
       role = "lan";
