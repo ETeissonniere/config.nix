@@ -5,9 +5,9 @@ nix := "nix --extra-experimental-features 'nix-command flakes'"
 default:
     @just --list
 
-# List the hosts and container guests that check, build and deploy accept
+# Show every host and container guest, and whether it runs this checkout
 targets:
-    @{{ nix }} eval --raw "{{ flake }}#targets" --apply 'targets: builtins.concatStringsSep "" (builtins.attrValues (builtins.mapAttrs (name: kind: name + "\t" + kind + "\n") targets))' | column -t -s "$(printf '\t')"
+    @bash "{{ justfile_directory() }}/scripts/targets.sh" "{{ flake }}"
 
 # Evaluate the configuration
 check target=host:

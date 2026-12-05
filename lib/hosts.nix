@@ -112,11 +112,22 @@ assert lib.assertMsg (
 
   nixosConfigurations = hostSystems;
 
-  # Every target `just check`, `just build` and `just deploy` accept, with what it is.
+  # Every target `just check`, `just build` and `just deploy` accept, and where it is deployed.
   targets =
-    lib.mapAttrs (_: _: "darwin host") darwinHosts
-    // lib.mapAttrs (_: _: "nixos host") nixosHosts
-    // lib.mapAttrs (_: hostName: "guest on ${hostName}") guestHosts;
+    lib.mapAttrs (name: host: {
+      kind = "darwin";
+      host = name;
+      address = "${name}.local";
+      profile = "/run/current-system";
+      system = host.system;
+    }) inputs.self.darwinConfigurations
+    // lib.mapAttrs (name: node: {
+      kind = if guestHosts ? ${name} then "guest" else "nixos";
+      host = guestHosts.${name} or name;
+      address = node.hostname;
+      profile = node.profiles.system.profilePath or "/nix/var/nix/profiles/system";
+      system = node.profiles.system.path;
+    }) inputs.self.deploy.nodes;
 
   deploy.nodes =
     lib.mapAttrs (
