@@ -34,6 +34,16 @@ in
     };
     backup = {
       enable = true;
+      # Listing what to keep stops new tool caches and model downloads in home from growing the backup.
+      subpaths = [
+        "${home}/.claude"
+        "${home}/.claude.json"
+        "${home}/.codex"
+        "${t3Root}"
+        "${home}/.gemini/antigravity-cli"
+        "${home}/.config"
+        "${home}/Developer"
+      ];
       # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
       sqlite = [
         "${home}/.codex/*.sqlite"
@@ -55,11 +65,6 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/antigravity-oauth-token"
         "${t3Root}/secrets"
         "${home}/.codex/logs_*.sqlite*"
-        "${home}/.local/share/claude"
-        "${home}/.t3/tools"
-        "${home}/.t3/runtime"
-        "${home}/.t3/scratch"
-        "${home}/.kani"
         "${home}/.claude/backups"
         "${home}/.claude/bridge-spawn"
         "${home}/.claude/cache"
@@ -77,7 +82,6 @@ in
         "${home}/.gemini/antigravity-cli/builtin"
         "${home}/.gemini/antigravity-cli/cache"
         "${home}/.gemini/antigravity-cli/crashes"
-        "${home}/.t3/worktrees"
         "${t3Root}/antigravity-tmp"
         "${t3Root}/caches"
         "${t3Root}/provider-processes"
@@ -86,17 +90,11 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/builtin"
         "${t3Root}/providers/antigravity/*/antigravity-acp/cache"
         "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
-        "${home}/Developer"
-        "${home}/.cache"
-        "${home}/.cargo/advisory-db"
-        "${home}/.cargo/git"
-        "${home}/.cargo/registry"
-        "${home}/.local/share/Trash"
-        "${home}/.local/share/uv"
-        "${home}/.local/share/zed"
-        "${home}/.local/state/nix"
-        "${home}/.npm"
-        "${home}/.zed_server"
+        "${home}/Developer/**/.direnv"
+        "${home}/Developer/**/.venv"
+        "${home}/Developer/**/node_modules"
+        "${home}/Developer/**/result"
+        "${home}/Developer/**/target"
       ];
     };
   };
