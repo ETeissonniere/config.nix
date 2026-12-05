@@ -59,6 +59,13 @@ in
     };
   };
 
+  # https://sandydoo.me/writing/2026-12-finder-on-macos-is-slowing-down-your-nix-builds/
+  system.activationScripts.postActivation.text = ''
+    mkdir -p /nix/.fseventsd
+    rm -f /nix/.fseventsd/no_log
+    touch /nix/.fseventsd/ignore
+  '';
+
   home-manager = {
     backupFileExtension = "before-nix";
   };
