@@ -3,15 +3,10 @@
   nodes.machine =
     { lib, ... }:
     let
-      guest =
-        { pkgs, ... }:
-        {
-          nix.enable = false;
-          systemd.services.bystander = {
-            wantedBy = [ "multi-user.target" ];
-            serviceConfig.ExecStart = "${pkgs.coreutils}/bin/sleep infinity";
-          };
-        };
+      bothContainers = lib.genAttrs [
+        "probe"
+        "in-place"
+      ];
     in
     {
       imports = [
@@ -26,24 +21,33 @@
       nix.enable = false;
 
       systemd.tmpfiles.rules = [ "d /srv/shell 0755 root root -" ];
+      systemd.services."container@in-place".reloadIfChanged = true;
 
-      containers = {
-        probe = {
-          persistence = {
-            directory = "/var/lib/probe-state";
-            directories = [ "/var/lib/kept" ];
+      containers = bothContainers (name: {
+        persistence = lib.mkIf (name == "probe") {
+          directory = "/var/lib/probe-state";
+          directories = [ "/var/lib/kept" ];
+        };
+        config =
+          { pkgs, ... }:
+          {
+            nix.enable = false;
+            environment.etc.guest-version.text = lib.mkDefault "guest-v1";
+            systemd.services.bystander = {
+              wantedBy = [ "multi-user.target" ];
+              serviceConfig.ExecStart = "${pkgs.coreutils}/bin/sleep infinity";
+            };
           };
-          config = guest;
-        };
-        pinned = {
-          restartIfChanged = false;
-          config = guest;
-        };
-      };
-
-      specialisation.shell-change.configuration.containers = lib.genAttrs [ "probe" "pinned" ] (_: {
-        bindMounts."/srv/shell".hostPath = "/srv/shell";
       });
+
+      specialisation = {
+        guest-change.configuration.containers = bothContainers (_: {
+          config.environment.etc.guest-version.text = "guest-v2";
+        });
+        shell-change.configuration.containers = bothContainers (_: {
+          bindMounts."/srv/shell".hostPath = "/srv/shell";
+        });
+      };
     };
 
   testScript =
@@ -61,6 +65,9 @@
       def container_invocation(name):
           return machine.succeed(f"systemctl show -P InvocationID container@{name}").strip()
 
+      def bystander(name):
+          return in_guest(name, "systemctl show -P MainPID bystander")
+
       def wait_for_guest(name):
           machine.wait_for_unit(f"container@{name}.service")
           machine.wait_until_succeeds(f"nixos-container run {name} -- systemctl is-active bystander")
@@ -68,23 +75,34 @@
       base = "${system}"
       machine.start()
       wait_for_guest("probe")
-      wait_for_guest("pinned")
+      wait_for_guest("in-place")
 
-      with subtest("host-side change restarts the container so it takes effect, keeping persisted data"):
-          invocation = container_invocation("probe")
-          pinned_invocation = container_invocation("pinned")
+      with subtest("a guest change restarts a container, and switches a reloading one in place"):
+          probe_invocation = container_invocation("probe")
+          in_place_invocation = container_invocation("in-place")
+          in_place_bystander = bystander("in-place")
+          switch(f"{base}/specialisation/guest-change")
+          wait_for_guest("probe")
+          assert container_invocation("probe") != probe_invocation, "container kept running"
+          assert in_guest("probe", "cat /etc/guest-version") == "guest-v2"
+          assert container_invocation("in-place") == in_place_invocation, "container restarted"
+          assert bystander("in-place") == in_place_bystander, "bystander restarted"
+          assert in_guest("in-place", "cat /etc/guest-version") == "guest-v2"
+
+      with subtest("a host-side change restarts a container, keeping persisted data"):
+          probe_invocation = container_invocation("probe")
           in_guest("probe", "touch /var/lib/kept/file /root/discarded")
           switch(f"{base}/specialisation/shell-change")
           wait_for_guest("probe")
-          assert container_invocation("probe") != invocation, "container kept running"
+          assert container_invocation("probe") != probe_invocation, "container kept running"
           in_guest("probe", "test -d /srv/shell")
           in_guest("probe", "test -e /var/lib/kept/file -a ! -e /root/discarded")
 
-      with subtest("a container that opts out keeps running until restarted by hand"):
-          assert container_invocation("pinned") == pinned_invocation, "container restarted"
-          in_guest("pinned", "test ! -e /srv/shell")
-          machine.succeed("systemctl restart container@pinned")
-          wait_for_guest("pinned")
-          in_guest("pinned", "test -d /srv/shell")
+      with subtest("a reloading container takes a host-side change only when restarted by hand"):
+          assert container_invocation("in-place") == in_place_invocation, "container restarted"
+          in_guest("in-place", "test ! -e /srv/shell")
+          machine.succeed("systemctl restart container@in-place")
+          wait_for_guest("in-place")
+          in_guest("in-place", "test -d /srv/shell")
     '';
 }

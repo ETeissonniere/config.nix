@@ -38,7 +38,6 @@ in
     ./persistence.nix
     ./nvidia.nix
     ./secrets.nix
-    ./profiles.nix
   ];
 
   options.containerHost.network = {

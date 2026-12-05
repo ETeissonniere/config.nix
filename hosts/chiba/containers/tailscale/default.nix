@@ -1,6 +1,7 @@
 {
+  systemd.services."container@tailscale".reloadIfChanged = true;
+
   containers.tailscale = {
-    restartIfChanged = false;
     network.role = "lan";
     limits = {
       MemoryMax = "256M";

@@ -4,8 +4,9 @@ let
   t3Root = "${home}/.t3/userdata";
 in
 {
+  systemd.services."container@slopcannon".reloadIfChanged = true;
+
   containers.slopcannon = {
-    restartIfChanged = false;
     network = {
       role = "lan";
       hostnames."t3.teiss.org" = 3773;
