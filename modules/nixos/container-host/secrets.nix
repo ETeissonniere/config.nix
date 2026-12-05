@@ -58,6 +58,6 @@ in
           file: source: "${file}=${config.age.secrets.${secretName source}.file}"
         ) container.secrets;
       }
-    ) (lib.filterAttrs (_: container: container.secrets != { }) config.containers);
+    ) config.containers;
   };
 }

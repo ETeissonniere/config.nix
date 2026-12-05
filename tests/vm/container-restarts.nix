@@ -24,8 +24,8 @@
       systemd.services."container@in-place".reloadIfChanged = true;
 
       containers = bothContainers (name: {
-        persistence = lib.mkIf (name == "probe") {
-          directory = "/var/lib/probe-state";
+        persistence = {
+          directory = "/var/lib/${name}-state";
           directories = [ "/var/lib/kept" ];
         };
         config =

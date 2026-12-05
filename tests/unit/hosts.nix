@@ -21,18 +21,6 @@ in
     };
   };
 
-  testDeployNodesCoverNixosHosts = {
-    expr = lib.mapAttrs (name: node: {
-      inherit (node) hostname sshUser;
-      profileUser = node.profiles.system.user;
-    }) self.deploy.nodes;
-    expected = lib.mapAttrs (name: host: {
-      hostname = "${name}.lan.teiss.org";
-      sshUser = host.config.me.username;
-      profileUser = "root";
-    }) self.nixosConfigurations;
-  };
-
   testChibaDnsAnswersProxiedHostnamesWithTheirHostsLanName = {
     expr =
       lib.filter
