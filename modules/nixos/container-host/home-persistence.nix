@@ -28,13 +28,17 @@ in
             config =
               { config, ... }:
               {
-                # nspawn creates the missing parents of bind mounts as root, which locks the user out of them.
+                # The host creates new persisted directories, and nspawn their missing parents, as root.
                 systemd.tmpfiles.rules = lib.concatLists (
                   lib.mapAttrsToList (
                     name: user:
-                    map (
-                      parent: "d ${user.home.homeDirectory}/${parent} 0755 ${name} ${config.users.users.${name}.group} -"
-                    ) (lib.unique (lib.concatMap parents user.home.persistence.directories))
+                    let
+                      owner = "${name} ${config.users.users.${name}.group}";
+                      path = directory: "${user.home.homeDirectory}/${directory}";
+                      directories = user.home.persistence.directories;
+                    in
+                    map (parent: "d ${path parent} 0755 ${owner} -") (lib.unique (lib.concatMap parents directories))
+                    ++ map (directory: "d ${path directory} :0700 ${owner} -") directories
                   ) (ephemeralHomes config)
                 );
               };

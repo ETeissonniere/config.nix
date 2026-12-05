@@ -31,7 +31,7 @@
           inherit directory;
           mode = "0700";
         }) (user.home.persistence.directories ++ [ ".cache" ]);
-      }) config.home-manager.users;
+      }) (lib.filterAttrs (_: user: user.home.persistence.enable) config.home-manager.users);
       directories = [
         {
           directory = "/etc/ssh";
