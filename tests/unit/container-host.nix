@@ -80,6 +80,7 @@ let
         containerStub
         ../../modules/nixos/container-host/limits.nix
         ../../modules/nixos/container-host/persistence.nix
+        ../../modules/nixos/container-host/secrets.nix
         extraModule
       ];
     };
@@ -230,6 +231,28 @@ in
       expected = {
         MemoryMax = "2G";
         TasksMax = 256;
+      };
+    };
+
+  testSecretsRejectsWholeAgenixDirectory =
+    let
+      agenixStub.options.age.secretsDir = lib.mkOption { default = "/run/agenix"; };
+      bindsSecretAt =
+        path:
+        lib.all (a: a.assertion)
+          (evalContainerHost {
+            imports = [ agenixStub ];
+            containers.app.secrets = [ { inherit path; } ];
+          }).config.assertions;
+    in
+    {
+      expr = {
+        agenixRoot = bindsSecretAt "/run/agenix/caddy-environment";
+        dedicatedDirectory = bindsSecretAt "/run/agenix/services/app/caddy.env";
+      };
+      expected = {
+        agenixRoot = false;
+        dedicatedDirectory = true;
       };
     };
 }

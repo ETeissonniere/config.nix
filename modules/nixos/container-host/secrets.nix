@@ -31,8 +31,16 @@ in
     );
   };
 
-  config.assertions = lib.mapAttrsToList (name: container: {
-    assertion = lib.all (secret: dirOf secret.path == secretDirectory container) container.secrets;
-    message = "containers.${name}.secrets must share one host directory, which is bound whole.";
-  }) (lib.filterAttrs (_: container: container.secrets != [ ]) config.containers);
+  config.assertions = lib.concatLists (
+    lib.mapAttrsToList (name: container: [
+      {
+        assertion = lib.all (secret: dirOf secret.path == secretDirectory container) container.secrets;
+        message = "containers.${name}.secrets must share one host directory, which is bound whole.";
+      }
+      {
+        assertion = !(config ? age) || secretDirectory container != config.age.secretsDir;
+        message = "containers.${name}.secrets would expose every agenix secret; give them a dedicated `path`.";
+      }
+    ]) (lib.filterAttrs (_: container: container.secrets != [ ]) config.containers)
+  );
 }
