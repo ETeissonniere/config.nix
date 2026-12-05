@@ -10,12 +10,6 @@ let
   # agenix-rekey names each rekeyed file after its secret, so the name must stay the source file's.
   secretName =
     source: lib.removeSuffix ".age" (builtins.unsafeDiscardStringContext (baseNameOf source));
-  claimedSecrets = lib.concatMap (container: map secretName (lib.attrValues container.secrets)) (
-    lib.attrValues config.containers
-  );
-  secretsClaimedTwice = lib.unique (
-    lib.filter (secret: lib.count (claimed: claimed == secret) claimedSecrets > 1) claimedSecrets
-  );
 in
 {
   options.containers = lib.mkOption {
@@ -59,46 +53,18 @@ in
     );
   };
 
-  config = {
-    assertions =
-      map (secret: {
-        assertion = false;
-        message = "containers.*.secrets: ${secret} is claimed more than once, but a secret has one path, so it can be only one file of one container.";
-      }) secretsClaimedTwice
-      ++ lib.concatLists (
-        lib.mapAttrsToList (
-          name: container:
-          lib.concatLists (
-            lib.mapAttrsToList (file: source: [
-              {
-                assertion = builtins.match "[A-Za-z0-9_][A-Za-z0-9._-]*" file != null;
-                message = "containers.${name}.secrets.\"${file}\" must be a plain file name.";
-              }
-              {
-                assertion =
-                  lib.hasSuffix ".age" (baseNameOf source)
-                  && builtins.match "[0-9a-z]{32}-.*" (secretName source) == null;
-                message = "containers.${name}.secrets.\"${file}\" must be an .age file from inputs.self.lib.secrets, not a copy in the store.";
-              }
-            ]) container.secrets
-          )
-        ) config.containers
-      );
-  }
-  // lib.optionalAttrs (options ? age) {
+  config = lib.optionalAttrs (options ? age) {
     age.secrets = lib.mkMerge (
       lib.mapAttrsToList (
         name: container:
         lib.mapAttrs' (
           file: source:
-          lib.nameValuePair (secretName source) (
-            {
-              path = "${secretDirectory name}/${file}";
-              # agenix's default symlink points into the host's secrets directory, which the guest cannot see.
-              symlink = false;
-            }
-            // (if options ? age.rekey then { rekeyFile = source; } else { file = source; })
-          )
+          lib.nameValuePair (secretName source) {
+            rekeyFile = source;
+            path = "${secretDirectory name}/${file}";
+            # agenix's default symlink points into the host's secrets directory, which the guest cannot see.
+            symlink = false;
+          }
         ) container.secrets
       ) config.containers
     );

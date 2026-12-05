@@ -16,9 +16,10 @@ let
     lib.head (
       lib.concatMap (
         flag:
-        lib.optionals (builtins.match "--bind-ro=([^:]+):/run/secrets.*" flag != null) (
-          builtins.match "--bind-ro=([^:]+):/run/secrets.*" flag
-        )
+        let
+          match = builtins.match "--bind-ro=([^:]+):/run/secrets.*" flag;
+        in
+        lib.optionals (match != null) match
       ) container.extraFlags
     );
   restartTriggers = host: name: host.config.systemd.services."container@${name}".restartTriggers;

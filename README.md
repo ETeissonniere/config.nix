@@ -72,9 +72,7 @@ Automatic Nix garbage collection runs weekly with 30-day retention. Keep
 Each host declares every secret under `secrets/<host>/` automatically, and
 modules declare the shared ones they use from `secrets/shared/`. Hosts decrypt
 them with the age key at `/persist/agenix/<host>.key`; the public recipient
-lives in `secrets/recipients/<host>.pub`. Containers receive secrets through
-`containers.<name>.secrets."<file>" = inputs.self.lib.secrets.<host>.<secret>;`,
-which decrypts them into a directory only that container sees. See `hosts/<host>/README.md` for the host itself.
+lives in `secrets/recipients/<host>.pub`. See `hosts/<host>/README.md` for the host itself.
 
 - Straylight installs with `just install straylight <user@address>`. Disko
   reads the disk password from `/tmp/straylight-disk-password` on the target

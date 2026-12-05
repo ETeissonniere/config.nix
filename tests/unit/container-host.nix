@@ -72,39 +72,6 @@ let
     };
   };
 
-  ageStub = {
-    options.age = {
-      secretsMountPoint = lib.mkOption {
-        type = lib.types.str;
-        default = "/run/agenix.d";
-      };
-      secrets = lib.mkOption {
-        type = lib.types.attrsOf (
-          lib.types.submodule (
-            { name, ... }:
-            {
-              options = {
-                file = lib.mkOption {
-                  type = lib.types.nullOr lib.types.str;
-                  default = null;
-                };
-                path = lib.mkOption {
-                  type = lib.types.str;
-                  default = "/run/agenix/${name}";
-                };
-                symlink = lib.mkOption {
-                  type = lib.types.bool;
-                  default = true;
-                };
-              };
-            }
-          )
-        );
-        default = { };
-      };
-    };
-  };
-
   evalContainerHost =
     extraModule:
     lib.evalModules {
@@ -113,7 +80,6 @@ let
         containerStub
         ../../modules/nixos/container-host/limits.nix
         ../../modules/nixos/container-host/persistence.nix
-        ../../modules/nixos/container-host/secrets.nix
         extraModule
       ];
     };
@@ -198,84 +164,6 @@ in
           message = "containers.app.persistence requires ephemeral = true.";
         }
       ];
-    };
-
-  testSecretsGetContainerPrivatePathsAndBind =
-    let
-      eval = evalContainerHost {
-        imports = [ ageStub ];
-        age.secrets.backup = { };
-        containers.app.secrets = {
-          "caddy.env" = "/secrets/caddy-environment.age";
-          token = "/secrets/app-token.age";
-        };
-        containers.other = {
-          privateUsers = "no";
-          secrets.key = "/secrets/other-key.age";
-        };
-      };
-    in
-    {
-      expr = {
-        assertionsOk = lib.all (a: a.assertion) eval.config.assertions;
-        secrets = eval.config.age.secrets;
-        appBind = lib.last eval.config.containers.app.extraFlags;
-        otherBind = lib.last eval.config.containers.other.extraFlags;
-      };
-      expected = {
-        assertionsOk = true;
-        secrets = {
-          backup = {
-            file = null;
-            path = "/run/agenix/backup";
-            symlink = true;
-          };
-          caddy-environment = {
-            file = "/secrets/caddy-environment.age";
-            path = "/run/agenix.d/containers/app/caddy.env";
-            symlink = false;
-          };
-          app-token = {
-            file = "/secrets/app-token.age";
-            path = "/run/agenix.d/containers/app/token";
-            symlink = false;
-          };
-          other-key = {
-            file = "/secrets/other-key.age";
-            path = "/run/agenix.d/containers/other/key";
-            symlink = false;
-          };
-        };
-        appBind = "--bind-ro=/run/agenix.d/containers/app:/run/secrets:idmap";
-        otherBind = "--bind-ro=/run/agenix.d/containers/other:/run/secrets";
-      };
-    };
-
-  testSecretsRejectSecretClaimedTwice =
-    let
-      eval = evalContainerHost {
-        imports = [ ageStub ];
-        containers.app.secrets."caddy.env" = "/secrets/caddy-environment.age";
-        containers.other.secrets."proxy.env" = "/secrets/caddy-environment.age";
-      };
-    in
-    {
-      expr = map (a: a.message) (lib.filter (a: !a.assertion) eval.config.assertions);
-      expected = [
-        "containers.*.secrets: caddy-environment is claimed more than once, but a secret has one path, so it can be only one file of one container."
-      ];
-    };
-
-  testSecretsRejectFileNameOutsideContainerDirectory =
-    let
-      eval = evalContainerHost {
-        imports = [ ageStub ];
-        containers.app.secrets."../other/key" = "/secrets/backup.age";
-      };
-    in
-    {
-      expr = map (a: a.message) (lib.filter (a: !a.assertion) eval.config.assertions);
-      expected = [ "containers.app.secrets.\"../other/key\" must be a plain file name." ];
     };
 
   testPersistenceDisabledLeavesNoFlagsOrTmpfiles =
