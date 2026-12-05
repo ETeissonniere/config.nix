@@ -1,3 +1,4 @@
+{ config, ... }:
 {
   systemd.services."container@slopcannon".reloadIfChanged = true;
 
