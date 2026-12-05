@@ -16,9 +16,9 @@ let
   resolveBackup =
     container:
     let
-      persisted = lib.unique container.persistence.directories;
-      dropped = lib.filter (dir: isTransient dir || lib.elem dir container.backup.exclude) persisted;
-      included = lib.filter (dir: !(lib.elem dir dropped)) persisted;
+      included = lib.filter (dir: !(isTransient dir || lib.elem dir container.backup.exclude)) (
+        lib.unique container.persistence.directories
+      );
       selected = lib.concatMap (
         dir:
         let
@@ -94,11 +94,9 @@ in
           message = "containers.${name}.backup has no persisted directories left to back up.";
         }
         {
-          assertion =
-            container.persistence.directory == null
-            || lib.all (
-              subpath: lib.any (dir: lib.hasPrefix "${dir}/" subpath) (resolveBackup container).included
-            ) container.backup.subpaths;
+          assertion = lib.all (
+            subpath: lib.any (dir: lib.hasPrefix "${dir}/" subpath) (resolveBackup container).included
+          ) container.backup.subpaths;
           message = "containers.${name}.backup.subpaths must lie inside backed-up persisted directories.";
         }
       ]) backedUpContainers

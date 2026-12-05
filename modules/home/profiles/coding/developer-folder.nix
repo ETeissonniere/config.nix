@@ -2,7 +2,6 @@
 {
   home.persistence = {
     directories = [ "Developer" ];
-    # Rebuildable output and agent worktrees, at any depth.
     backup.exclude = map (name: "Developer/**/${name}") [
       ".claude/worktrees"
       ".direnv"

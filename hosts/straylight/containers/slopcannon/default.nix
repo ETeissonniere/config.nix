@@ -21,16 +21,12 @@
     bindMounts."/dev/kvm".isReadOnly = false;
     persistence = {
       directory = "/data/slopcannon";
-      # Users' home.persistence adds the home directories that survive restarts.
       directories = [
         "/etc/ssh"
         "/var/log"
       ];
     };
-    backup = {
-      enable = true;
-      # Backed up live: stopping slopcannon would kill long-lived agent sessions and T3 Code.
-      # Users' home.persistence adds home paths, excludes and SQLite snapshots.
-    };
+    # Backed up live: stopping slopcannon would kill long-lived agent sessions and T3 Code.
+    backup.enable = true;
   };
 }

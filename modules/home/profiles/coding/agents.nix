@@ -65,25 +65,31 @@
       done
     '';
 
-    home.persistence = lib.mkMerge [
-      (lib.mkIf config.programs.claude-code.enable {
-        directories = [ ".claude" ];
-        backup.exclude = map (path: ".claude/${path}") [
-          ".credentials.json"
-          "sessions/*.key"
-          "backups"
-          "bridge-spawn"
-          "cache"
-          "plugins"
-          "shell-snapshots"
-          "telemetry"
+    home.persistence = {
+      directories = [
+        ".claude"
+        ".codex"
+        ".gemini"
+      ];
+      backup = {
+        subpaths = [ ".gemini/antigravity-cli" ];
+        sqlite = [
+          ".codex/*.sqlite"
+          ".gemini/antigravity-cli/conversation_summaries.db"
+          ".gemini/antigravity-cli/conversations/*.db"
         ];
-      })
-      (lib.mkIf config.programs.codex.enable {
-        directories = [ ".codex" ];
-        backup = {
-          sqlite = [ ".codex/*.sqlite" ];
-          exclude = map (path: ".codex/${path}") [
+        exclude =
+          map (path: ".claude/${path}") [
+            ".credentials.json"
+            "sessions/*.key"
+            "backups"
+            "bridge-spawn"
+            "cache"
+            "plugins"
+            "shell-snapshots"
+            "telemetry"
+          ]
+          ++ map (path: ".codex/${path}") [
             "auth.json"
             "auth.json.lock"
             "auth.lock"
@@ -95,18 +101,8 @@
             "shell_snapshots"
             "tmp"
             "worktrees"
-          ];
-        };
-      })
-      (lib.mkIf config.programs.antigravity-cli.enable {
-        directories = [ ".gemini" ];
-        backup = {
-          paths = [ ".gemini/antigravity-cli" ];
-          sqlite = [
-            ".gemini/antigravity-cli/conversation_summaries.db"
-            ".gemini/antigravity-cli/conversations/*.db"
-          ];
-          exclude = map (path: ".gemini/antigravity-cli/${path}") [
+          ]
+          ++ map (path: ".gemini/antigravity-cli/${path}") [
             "antigravity-oauth-token"
             "bin"
             "builtin"
@@ -114,13 +110,12 @@
             "crashes"
             "log"
           ];
-        };
-      })
-    ];
+      };
+    };
     # Claude Code writes through the link, so its global config lives in the persisted ~/.claude.
-    systemd.user.tmpfiles.rules = lib.mkIf (
-      config.programs.claude-code.enable && config.home.persistence.enable
-    ) [ "L %h/.claude.json - - - - %h/.claude/.claude.json" ];
+    systemd.user.tmpfiles.rules = lib.mkIf config.home.persistence.enable [
+      "L %h/.claude.json - - - - %h/.claude/.claude.json"
+    ];
 
     home.file =
       let

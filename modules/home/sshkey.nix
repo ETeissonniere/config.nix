@@ -30,7 +30,7 @@ in
           -C ${lib.escapeShellArg config.home.username} -f ${lib.escapeShellArg cfg.path}
       fi
     '';
-    # Persisted because activation replaces a lost key, which breaks signing and SSH access; never backed up.
+    # Activation replaces a lost key, which breaks signing and SSH access.
     home.persistence = lib.mkIf (homeRelativeDirectory != directory) {
       directories = [ homeRelativeDirectory ];
       backup.exclude = [ homeRelativeDirectory ];

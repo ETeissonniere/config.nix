@@ -17,7 +17,7 @@
         {
           directories = [ ".t3" ];
           backup = {
-            paths = [ userdata ];
+            subpaths = [ userdata ];
             sqlite = [
               "${userdata}/state*.sqlite"
               "${antigravity}/conversation_summaries.db"
