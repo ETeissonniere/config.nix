@@ -23,7 +23,10 @@ in
         modifier = "rw";
       }
     ];
-    bindMounts."/dev/kvm".isReadOnly = false;
+    bindMounts = {
+      "/dev/kvm".isReadOnly = false;
+      "/models" = config.containers.slopkiddy.bindMounts."/models";
+    };
     persistence = {
       directory = "/data/slopcannon";
       directories = [
