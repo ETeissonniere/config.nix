@@ -4,6 +4,8 @@ let
   cacheVariables = {
     XDG_CACHE_HOME = "/var/tmp/${config.home.username}/cache";
     CARGO_HOME = "/var/tmp/${config.home.username}/cargo";
+    CUDA_CACHE_PATH = "/var/tmp/${config.home.username}/cache/nv";
+    KANI_HOME = "/var/tmp/${config.home.username}/kani";
   };
 in
 {

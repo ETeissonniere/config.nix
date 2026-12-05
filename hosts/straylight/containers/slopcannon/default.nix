@@ -51,8 +51,10 @@ in
       sqlite = [
         "${home}/.codex/*.sqlite"
         "${home}/.gemini/antigravity-cli/conversation_summaries.db"
+        "${home}/.gemini/antigravity-cli/conversations/*.db"
         "${t3Root}/state*.sqlite"
         "${t3Root}/providers/antigravity/*/antigravity-acp/conversation_summaries.db"
+        "${t3Root}/providers/antigravity/*/antigravity-acp/conversations/*.db"
       ];
       exclude = [
         "${home}/.ssh"
@@ -95,6 +97,11 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/builtin"
         "${t3Root}/providers/antigravity/*/antigravity-acp/cache"
         "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
+        "${t3Root}/providers/antigravity/*/antigravity-acp/log"
+        "${t3Root}/providers/antigravity/*/antigravity-acp/worktrees"
+        "${t3Root}/logs"
+        "${home}/.gemini/antigravity-cli/log"
+        "${home}/Developer/**/.claude/worktrees"
         "${home}/Developer/**/.direnv"
         "${home}/Developer/**/.venv"
         "${home}/Developer/**/node_modules"

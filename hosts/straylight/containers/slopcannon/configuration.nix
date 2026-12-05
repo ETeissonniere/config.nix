@@ -1,4 +1,9 @@
-{ config, inputs, ... }:
+{
+  config,
+  inputs,
+  pkgs,
+  ...
+}:
 let
   inherit (config.me) username;
 in
@@ -31,6 +36,8 @@ in
       # Caches go here: on disk, never backed up, and cleared on every restart.
       "d /var/tmp/${username} 0700 ${username} users -"
     ];
+  # Home is wiped on restart, so Ghostty's ssh-terminfo copy would not last.
+  environment.systemPackages = [ pkgs.ghostty.terminfo ];
   # Agents do not need sudo; change the environment through a Nix deploy.
   security.sudo.enable = false;
   # Let LAN clients reach development servers without per-project port rules.
