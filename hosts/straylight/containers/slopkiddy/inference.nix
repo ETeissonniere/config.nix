@@ -11,7 +11,6 @@ let
       directory,
       model,
       mmproj ? null,
-      draft ? null,
       settings ? "",
       presets ? [
         { context = 32; }
@@ -27,14 +26,10 @@ let
         slots ? 2,
         ...
       }@preset:
-      let
-        presetDraft = preset.draft or draft;
-      in
       ''
         [${name}-${toString context}K]
         model = ${file model}
         ${lib.optionalString (mmproj != null) "mmproj = ${file mmproj}"}
-        ${lib.optionalString (presetDraft != null) "spec-draft-model = ${file presetDraft}"}
         parallel = ${toString slots}
         ctx-size = ${toString (context * 1024 * slots)}
         ${settings}${preset.settings or ""}
