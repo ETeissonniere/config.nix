@@ -51,7 +51,6 @@ in
       ) config.containers
     );
 
-    # The bind is the same whatever a secret holds, so only this makes a changed secret restart its container.
     systemd.services = lib.mapAttrs' (
       name: container:
       lib.nameValuePair "container@${name}" {
