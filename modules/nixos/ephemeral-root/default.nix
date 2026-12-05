@@ -1,6 +1,7 @@
 {
   config,
   inputs,
+  lib,
   ...
 }:
 {
@@ -25,17 +26,12 @@
   preservation = {
     enable = true;
     preserveAt."/persist" = {
-      users.${config.me.username}.directories = [
-        {
-          # Fish replaces its history file atomically, so preserve the directory.
-          directory = ".local/share/fish";
+      users = lib.mapAttrs (_: user: {
+        directories = map (directory: {
+          inherit directory;
           mode = "0700";
-        }
-        {
-          directory = ".cache";
-          mode = "0700";
-        }
-      ];
+        }) (user.home.persistence.directories ++ [ ".cache" ]);
+      }) (lib.filterAttrs (_: user: user.home.persistence.enable) config.home-manager.users);
       directories = [
         {
           directory = "/etc/ssh";

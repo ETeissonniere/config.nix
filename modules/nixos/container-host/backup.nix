@@ -16,12 +16,20 @@ let
   resolveBackup =
     container:
     let
-      persisted = lib.unique container.persistence.directories;
-      dropped = lib.filter (dir: isTransient dir || lib.elem dir container.backup.exclude) persisted;
-      included = lib.filter (dir: !(lib.elem dir dropped)) persisted;
+      included = lib.filter (dir: !(isTransient dir || lib.elem dir container.backup.exclude)) (
+        lib.unique container.persistence.directories
+      );
+      selected = lib.concatMap (
+        dir:
+        let
+          subpaths = lib.filter (lib.hasPrefix "${dir}/") container.backup.subpaths;
+        in
+        if subpaths == [ ] then [ dir ] else subpaths
+      ) included;
     in
     {
-      paths = map (dir: "${container.persistence.directory}${dir}") included;
+      inherit included;
+      paths = map (path: "${container.persistence.directory}${path}") selected;
       exclude = map (
         pattern:
         if lib.hasPrefix "/" pattern then "${container.persistence.directory}${pattern}" else pattern
@@ -42,6 +50,14 @@ in
             description = ''
               Guest paths or restic exclude patterns to omit from backups.
               Paths starting with `/` are anchored to the container's persistence directory.
+            '';
+          };
+          subpaths = lib.mkOption {
+            type = lib.types.listOf lib.types.nonEmptyStr;
+            default = [ ];
+            description = ''
+              Absolute guest paths inside persisted directories to back up.
+              A persisted directory containing any of them is backed up only through them; others stay whole.
             '';
           };
           sqlite = lib.mkOption {
@@ -76,6 +92,12 @@ in
         {
           assertion = container.persistence.directory == null || (resolveBackup container).paths != [ ];
           message = "containers.${name}.backup has no persisted directories left to back up.";
+        }
+        {
+          assertion = lib.all (
+            subpath: lib.any (dir: lib.hasPrefix "${dir}/" subpath) (resolveBackup container).included
+          ) container.backup.subpaths;
+          message = "containers.${name}.backup.subpaths must lie inside backed-up persisted directories.";
         }
       ]) backedUpContainers
     );

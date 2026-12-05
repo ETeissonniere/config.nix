@@ -9,6 +9,40 @@
 
   config = lib.mkMerge [
     {
+      home.persistence =
+        let
+          userdata = ".t3/userdata";
+          antigravity = "${userdata}/providers/antigravity/*/antigravity-acp";
+        in
+        {
+          directories = [ ".t3" ];
+          backup = {
+            subpaths = [ userdata ];
+            sqlite = [
+              "${userdata}/state*.sqlite"
+              "${antigravity}/conversation_summaries.db"
+              "${antigravity}/conversations/*.db"
+            ];
+            exclude =
+              map (path: "${userdata}/${path}") [
+                "secrets"
+                "antigravity-tmp"
+                "caches"
+                "logs"
+                "provider-processes"
+                "server-browser"
+              ]
+              ++ map (path: "${antigravity}/${path}") [
+                "antigravity-oauth-token"
+                "bin"
+                "builtin"
+                "cache"
+                "crashes"
+                "log"
+                "worktrees"
+              ];
+          };
+        };
       home.activation.t3StorageCleanup = lib.hm.dag.entryAfter [ "writeBoundary" ] (
         "("
         + lib.hm.generators.mkImpureConfigMerger {
