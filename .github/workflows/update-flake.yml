@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 concurrency: update-flake
 
@@ -26,7 +27,6 @@ jobs:
         run: nix shell --inputs-from . nixpkgs#just --command just update
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
           add-paths: |
             flake.lock
             packages/

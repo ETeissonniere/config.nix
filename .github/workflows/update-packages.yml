@@ -39,6 +39,9 @@ jobs:
         package: ${{ fromJSON(needs.discover.outputs.packages) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -53,7 +56,6 @@ jobs:
         run: nix shell --inputs-from . nixpkgs#just --command just update-package "$PACKAGE"
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
           add-paths: packages/${{ matrix.package }}/
           branch: automation/update-${{ matrix.package }}
           commit-message: Update ${{ matrix.package }}
