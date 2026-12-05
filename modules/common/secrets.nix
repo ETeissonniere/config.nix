@@ -23,7 +23,6 @@ in
 {
   config = {
     age = {
-      # Every secret under secrets/<host> is declared under its file name.
       secrets = lib.mapAttrs (_: file: { rekeyFile = file; }) (
         inputs.self.lib.secrets.${hostName} or { }
       );

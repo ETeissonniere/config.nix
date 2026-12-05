@@ -3,7 +3,10 @@
   nodes.machine =
     { lib, ... }:
     {
-      imports = [ ../../modules/nixos/container-host ];
+      imports = [
+        ../../modules/nixos/container-host
+        inputs.agenix.nixosModules.default
+      ];
       _module.args.inputs = inputs;
       containerHost.network.enable = false;
       services.journald.settings.Journal.SystemMaxUse = "64M";

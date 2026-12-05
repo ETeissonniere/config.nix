@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   options,
   pkgs,
@@ -60,11 +61,10 @@ let
     && !(lib.path.hasPrefix source staging || lib.path.hasPrefix staging source);
 in
 {
-  imports = [ ./secrets.nix ];
-
   options.services.nas-backups = {
     nasShare = lib.mkOption {
       type = lib.types.nonEmptyStr;
+      default = "//nas.teiss.org/personal_folder";
       description = "SMB share where the host's restic repository is stored.";
       example = "//nas.local/backups";
     };
@@ -88,6 +88,10 @@ in
   };
 
   config = lib.mkIf (cfg.jobs != { }) {
+    age.secrets = {
+      nas-backup-creds.rekeyFile = inputs.self.lib.secrets.shared.nas-backup-creds;
+      restic-password.rekeyFile = inputs.self.lib.secrets.shared.restic-password;
+    };
     # mount.cifs resolves .local names through libc, which needs the Avahi NSS plugin.
     services.avahi = lib.mkIf (builtins.match "//[^/]+\\.local/.*" cfg.nasShare != null) {
       enable = true;

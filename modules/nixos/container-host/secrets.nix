@@ -1,13 +1,7 @@
-{
-  config,
-  lib,
-  options,
-  ...
-}:
+{ config, lib, ... }:
 let
   hostConfig = config;
   secretDirectory = name: "${config.age.secretsMountPoint}/containers/${name}";
-  # agenix-rekey names each rekeyed file after its secret, so the name must stay the source file's.
   secretName =
     source: lib.removeSuffix ".age" (builtins.unsafeDiscardStringContext (baseNameOf source));
 in
@@ -41,7 +35,6 @@ in
 
           config.extraFlags = lib.mkIf (config.secrets != { }) (
             lib.mkAfter [
-              # ID mapping keeps root-owned secret files readable under privateUsers=pick.
               (
                 "--bind-ro=${secretDirectory name}:/run/secrets"
                 + lib.optionalString (config.privateUsers != "no") ":idmap"
@@ -53,7 +46,7 @@ in
     );
   };
 
-  config = lib.optionalAttrs (options ? age) {
+  config = {
     age.secrets = lib.mkMerge (
       lib.mapAttrsToList (
         name: container:

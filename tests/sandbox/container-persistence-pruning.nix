@@ -1,4 +1,4 @@
-{ pkgs }:
+{ inputs, pkgs }:
 let
   # The build sandbox's working directory: the one writable path known at evaluation time.
   state = "/build/state";
@@ -7,8 +7,11 @@ let
     extraDirectories:
     let
       system = pkgs.nixos {
-        imports = [ ../../modules/nixos/container-host ];
-        _module.args.inputs = { };
+        imports = [
+          ../../modules/nixos/container-host
+          inputs.agenix.nixosModules.default
+        ];
+        _module.args.inputs = inputs;
         containerHost.network.enable = false;
         containers.probe = {
           persistence = {

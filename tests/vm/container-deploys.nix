@@ -17,6 +17,7 @@
     {
       imports = [
         ../../modules/nixos/container-host
+        inputs.agenix.nixosModules.default
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
       _module.args.inputs = inputs;

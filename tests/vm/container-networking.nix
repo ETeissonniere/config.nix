@@ -50,7 +50,10 @@ in
   nodes.host =
     { lib, ... }:
     {
-      imports = [ ../../modules/nixos/container-host ];
+      imports = [
+        ../../modules/nixos/container-host
+        inputs.agenix.nixosModules.default
+      ];
       _module.args.inputs = inputs;
       containerHost.network.mainNetworkInterface = "eth1";
       networking.interfaces.eth1 = {

@@ -16,7 +16,6 @@ in
       ];
     };
     secrets.webui-environment = inputs.self.lib.secrets.straylight.webui-environment;
-    # Manually populated SSD storage; model weights never enter the Nix store.
     bindMounts."/models" = {
       hostPath = models;
       isReadOnly = true;

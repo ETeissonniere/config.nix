@@ -13,7 +13,6 @@
 
     inputs.disko.nixosModules.disko
 
-    ./backup.nix
     ./disko.nix
     ./persistence.nix
   ];

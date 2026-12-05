@@ -21,7 +21,6 @@
   # Chiba has no TPM; the Pi kernel does not provide the default TPM CRB driver.
   boot.initrd.systemd.tpm2.enable = false;
   containerHost.network.mainNetworkInterface = "eth0";
-  # Shares the coredns container's Caddy credentials, so this reads that container's copy.
   services.caddy.environmentFile = config.age.secrets.caddy-environment.path;
   networking = {
     usePredictableInterfaceNames = false;
