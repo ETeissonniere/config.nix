@@ -47,7 +47,10 @@
       home.packages = [ pkgs.t3code ];
 
       systemd.user.services.t3-remote-control = {
-        Unit.Description = "T3 Code server";
+        Unit = {
+          Description = "T3 Code server";
+          X-SwitchMethod = "keep-old";
+        };
         Service = {
           # What `t3 service install` runs, minus the launcher that downloads and swaps in new t3 versions.
           # T3 Connect is left off so T3's relay cannot grant access to this machine. T3 only serves
