@@ -1,4 +1,6 @@
 {
+  systemd.services."container@tailscale".reloadIfChanged = true;
+
   containers.tailscale = {
     network.role = "lan";
     limits = {

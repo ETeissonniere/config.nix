@@ -42,10 +42,6 @@ let
     ) (discoverGuests hostDirectory);
   };
 
-  guestHosts = lib.concatMapAttrs (
-    hostName: hostDirectory: lib.mapAttrs (_: _: hostName) (discoverGuests hostDirectory)
-  ) nixosHosts;
-
   hostSystems = lib.mapAttrs (
     hostName: hostDirectory:
     inputs.nixpkgs.lib.nixosSystem {
@@ -74,23 +70,7 @@ let
     }
   ) nixosHosts;
 
-  guestContainer = guestName: hostSystems.${guestHosts.${guestName}}.config.containers.${guestName};
-
-  deployNode = hostName: profile: {
-    hostname = "${hostName}.lan.teiss.org";
-    sshUser = hostSystems.${hostName}.config.me.username;
-    # Activation waits for in-place guest switches, which may take up to five minutes.
-    activationTimeout = 600;
-    # System activation requires sudo; SSH still uses the primary user's account.
-    profiles.system = profile // {
-      user = "root";
-    };
-  };
-
 in
-assert lib.assertMsg (
-  lib.intersectAttrs nixosHosts guestHosts == { }
-) "Guest names must differ from host names; both are deploy targets.";
 {
   darwinConfigurations = lib.mapAttrs (
     hostName: hostDirectory:
@@ -112,18 +92,15 @@ assert lib.assertMsg (
 
   nixosConfigurations = hostSystems;
 
-  deploy.nodes =
-    lib.mapAttrs (
-      hostName: host:
-      deployNode hostName {
-        path = inputs.deploy-rs.lib.${host.pkgs.stdenv.hostPlatform.system}.activate.nixos host;
-      }
-    ) hostSystems
-    // lib.mapAttrs (
-      guestName: hostName:
-      deployNode hostName {
-        profilePath = "/nix/var/nix/profiles/per-container/${guestName}/system";
-        path = (guestContainer guestName).activatable;
-      }
-    ) guestHosts;
+  deploy.nodes = lib.mapAttrs (hostName: host: {
+    hostname = "${hostName}.lan.teiss.org";
+    sshUser = host.config.me.username;
+    # Activation waits for in-place guest switches, which may take up to five minutes.
+    activationTimeout = 600;
+    # System activation requires sudo; SSH still uses the primary user's account.
+    profiles.system = {
+      user = "root";
+      path = inputs.deploy-rs.lib.${host.pkgs.stdenv.hostPlatform.system}.activate.nixos host;
+    };
+  }) hostSystems;
 }
