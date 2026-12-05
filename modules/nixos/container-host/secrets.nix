@@ -1,27 +1,42 @@
 { config, lib, ... }:
 let
-  secretDirectory = container: dirOf (lib.head container.secrets).path;
+  hostConfig = config;
+  secretDirectory = name: "${config.age.secretsMountPoint}/containers/${name}";
+  secretName =
+    source: lib.removeSuffix ".age" (builtins.unsafeDiscardStringContext (baseNameOf source));
 in
 {
   options.containers = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule (
-        { config, ... }:
+        { name, config, ... }:
         {
           options.secrets = lib.mkOption {
-            type = lib.types.listOf lib.types.attrs;
-            default = [ ];
+            type = lib.types.attrsOf lib.types.path;
+            default = { };
+            example = lib.literalExpression ''{ "caddy.env" = inputs.self.lib.secrets.chiba.caddy-environment; }'';
             description = ''
-              agenix secrets (entries of `age.secrets`) to expose read-only at
-              /run/secrets/<file name>. They must share one host directory.
+              Files to expose read-only at /run/secrets/<file name>, each mapped
+              to an encrypted secret file from `inputs.self.lib.secrets`. The
+              secret is declared under that file's base name without `.age`, and
+              decrypted into a directory only this container sees.
             '';
           };
 
-          config.extraFlags = lib.mkIf (config.secrets != [ ]) (
+          options.secretRestartTriggers = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            internal = true;
+            readOnly = true;
+            description = "Each guest file with the decrypted file behind it, so a change restarts the container.";
+          };
+          config.secretRestartTriggers = lib.mapAttrsToList (
+            file: source: "${file}=${hostConfig.age.secrets.${secretName source}.file}"
+          ) config.secrets;
+
+          config.extraFlags = lib.mkIf (config.secrets != { }) (
             lib.mkAfter [
-              # ID mapping keeps root-owned secret files readable under privateUsers=pick.
               (
-                "--bind-ro=${secretDirectory config}:/run/secrets"
+                "--bind-ro=${secretDirectory name}:/run/secrets"
                 + lib.optionalString (config.privateUsers != "no") ":idmap"
               )
             ]
@@ -31,8 +46,20 @@ in
     );
   };
 
-  config.assertions = lib.mapAttrsToList (name: container: {
-    assertion = lib.all (secret: dirOf secret.path == secretDirectory container) container.secrets;
-    message = "containers.${name}.secrets must share one host directory, which is bound whole.";
-  }) (lib.filterAttrs (_: container: container.secrets != [ ]) config.containers);
+  config = {
+    age.secrets = lib.mkMerge (
+      lib.mapAttrsToList (
+        name: container:
+        lib.mapAttrs' (
+          file: source:
+          lib.nameValuePair (secretName source) {
+            rekeyFile = source;
+            path = "${secretDirectory name}/${file}";
+            # agenix's default symlink points into the host's secrets directory, which the guest cannot see.
+            symlink = false;
+          }
+        ) container.secrets
+      ) config.containers
+    );
+  };
 }

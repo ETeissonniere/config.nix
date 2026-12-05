@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   models = "/data/models";
   owner = "${config.me.username} users";
@@ -15,8 +15,7 @@ in
         "/var/lib/open-webui"
       ];
     };
-    secrets = [ config.age.secrets.webui-environment ];
-    # Manually populated SSD storage; model weights never enter the Nix store.
+    secrets.webui-environment = inputs.self.lib.secrets.straylight.webui-environment;
     bindMounts."/models" = {
       hostPath = models;
       isReadOnly = true;

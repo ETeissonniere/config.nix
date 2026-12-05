@@ -40,6 +40,7 @@ in
       });
     };
   lib.keys = import ./keys.nix;
+  lib.secrets = import ./secrets.nix { inherit lib; };
   lib.darwin.decryptAgeSePassword = import ./darwin/decrypt-age-se-password.nix;
   lib.commonModules = discoverModules ../modules/common // {
     profiles = discoverModules ../modules/common/profiles;

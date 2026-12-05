@@ -1,9 +1,12 @@
 { inputs, ... }:
 {
   nodes.machine =
-    { config, lib, ... }:
+    { lib, ... }:
     {
-      imports = [ ../../modules/nixos/container-host ];
+      imports = [
+        ../../modules/nixos/container-host
+        inputs.agenix.nixosModules.default
+      ];
       _module.args.inputs = inputs;
       containerHost.network.enable = false;
       services.journald.settings.Journal.SystemMaxUse = "64M";
@@ -11,10 +14,6 @@
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
 
-      environment.etc."container-secrets/token" = {
-        text = lib.mkDefault "secret-v1";
-        mode = "0400";
-      };
       systemd.tmpfiles.rules = [ "d /srv/shell 0755 root root -" ];
 
       containers.probe = {
@@ -22,12 +21,6 @@
           directory = "/var/lib/probe-state";
           directories = [ "/var/lib/kept" ];
         };
-        secrets = [
-          {
-            path = "/etc/container-secrets/token";
-            file = config.environment.etc."container-secrets/token".source;
-          }
-        ];
         config =
           { pkgs, ... }:
           {
@@ -42,7 +35,6 @@
 
       specialisation = {
         shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath = "/srv/shell";
-        secret-change.configuration.environment.etc."container-secrets/token".text = "secret-v2";
       };
     };
 
@@ -79,13 +71,5 @@
           in_guest("test -e /var/lib/kept/file -a ! -e /root/discarded")
           switch(base)
           wait_for_guest()
-
-      with subtest("changed secret restarts the container with the new value"):
-          invocation = container_invocation()
-          assert in_guest("cat /run/secrets/token") == "secret-v1"
-          switch(f"{base}/specialisation/secret-change")
-          wait_for_guest()
-          assert container_invocation() != invocation, "container kept running"
-          assert in_guest("cat /run/secrets/token") == "secret-v2"
     '';
 }

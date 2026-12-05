@@ -17,6 +17,7 @@
     {
       imports = [
         ../../modules/nixos/container-host
+        inputs.agenix.nixosModules.default
         { options.deployables = lib.mkOption { type = lib.types.attrsOf lib.types.package; }; }
       ];
       _module.args.inputs = inputs;
@@ -25,11 +26,6 @@
       services.journald.settings.Journal.SystemMaxUse = "64M";
       virtualisation.memorySize = 2048;
 
-      environment.etc."container-secrets/token" = {
-        text = "secret";
-        mode = "0400";
-      };
-
       containers.probe = {
         # Deploys need the writable overlay store, where privateUsers=pick cannot idmap /nix/store.
         privateUsers = "no";
@@ -37,12 +33,6 @@
           directory = "/persist/probe";
           directories = [ "/var/lib/probe" ];
         };
-        secrets = [
-          {
-            path = "/etc/container-secrets/token";
-            file = config.environment.etc."container-secrets/token".source;
-          }
-        ];
         config =
           { pkgs, ... }:
           {

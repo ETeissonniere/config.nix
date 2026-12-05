@@ -12,7 +12,6 @@
     inputs.nixos-hardware.nixosModules.raspberry-pi-5
     ./backup.nix
     ./sd-image.nix
-    ./secrets.nix
     ./time.nix
   ];
 

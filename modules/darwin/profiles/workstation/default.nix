@@ -63,7 +63,7 @@ in
       # NAS setup decrypts the host ciphertext as the user with its Secure Enclave key.
       enable = false;
       secrets.personal-nas-password = lib.mkIf cfg.nas.enable {
-        rekeyFile = ../../../../secrets/shared/personal-nas-password.age;
+        rekeyFile = inputs.self.lib.secrets.shared.personal-nas-password;
       };
     };
     services.nas = {
