@@ -6,7 +6,10 @@
 }:
 let
   secretDirectory = name: "${config.age.secretsMountPoint}/containers/${name}";
-  claimedSecrets = lib.concatMap (container: lib.attrValues container.secrets) (
+  # agenix-rekey names each rekeyed file after its secret, so the name must stay the source file's.
+  secretName =
+    source: lib.removeSuffix ".age" (builtins.unsafeDiscardStringContext (baseNameOf source));
+  claimedSecrets = lib.concatMap (container: map secretName (lib.attrValues container.secrets)) (
     lib.attrValues config.containers
   );
   secretsClaimedTwice = lib.unique (
@@ -20,15 +23,14 @@ in
         { name, config, ... }:
         {
           options.secrets = lib.mkOption {
-            type = lib.types.attrsOf lib.types.str;
+            type = lib.types.attrsOf lib.types.path;
             default = { };
-            example = {
-              "caddy.env" = "caddy-environment";
-            };
+            example = lib.literalExpression ''{ "caddy.env" = inputs.self.lib.secrets.chiba.caddy-environment; }'';
             description = ''
               Files to expose read-only at /run/secrets/<file name>, each mapped
-              to the name of the `age.secrets` entry holding its content. That
-              secret's `path` moves into a directory only this container sees.
+              to an encrypted secret file, usually from `inputs.self.lib.secrets`.
+              The secret is declared under the file's name and decrypted into a
+              directory only this container sees.
             '';
           };
 
@@ -67,12 +69,15 @@ in
       lib.mapAttrsToList (
         name: container:
         lib.mapAttrs' (
-          file: secret:
-          lib.nameValuePair secret {
-            path = "${secretDirectory name}/${file}";
-            # agenix's default symlink points into the host's secrets directory, which the guest cannot see.
-            symlink = false;
-          }
+          file: source:
+          lib.nameValuePair (secretName source) (
+            {
+              path = "${secretDirectory name}/${file}";
+              # agenix's default symlink points into the host's secrets directory, which the guest cannot see.
+              symlink = false;
+            }
+            // (if options ? age.rekey then { rekeyFile = source; } else { file = source; })
+          )
         ) container.secrets
       ) config.containers
     );

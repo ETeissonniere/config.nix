@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   containers.fogline = {
     network.role = "lan";
@@ -9,6 +10,6 @@
       directory = "/persist/fogline";
       directories = [ "/var/lib/fogline" ];
     };
-    secrets."calendar.env" = "fogline-environment";
+    secrets."calendar.env" = inputs.self.lib.secrets.chiba.fogline-environment;
   };
 }

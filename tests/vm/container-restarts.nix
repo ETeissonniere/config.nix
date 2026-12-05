@@ -20,7 +20,6 @@
       virtualisation.useNixStoreImage = true;
       nix.enable = false;
 
-      age.secrets.token.file = lib.mkDefault (encryptTestSecret "token" "secret-v1");
       systemd.tmpfiles.rules = [ "d /srv/shell 0755 root root -" ];
 
       containers.probe = {
@@ -28,7 +27,7 @@
           directory = "/var/lib/probe-state";
           directories = [ "/var/lib/kept" ];
         };
-        secrets.token = "token";
+        secrets.token = lib.mkDefault (encryptTestSecret "token" "secret-v1");
         config =
           { pkgs, ... }:
           {
@@ -43,7 +42,7 @@
 
       specialisation = {
         shell-change.configuration.containers.probe.bindMounts."/srv/shell".hostPath = "/srv/shell";
-        secret-change.configuration.age.secrets.token.file = encryptTestSecret "token" "secret-v2";
+        secret-change.configuration.containers.probe.secrets.token = encryptTestSecret "token" "secret-v2";
       };
     };
 

@@ -17,7 +17,10 @@
           restartTriggers = lib.mkForce (
             [ shellSettings ]
             ++ lib.mapAttrsToList (
-              file: secret: "${file}=${config.age.secrets.${secret}.file}"
+              file: source:
+              "${file}=${
+                config.age.secrets.${lib.removeSuffix ".age" (builtins.unsafeDiscardStringContext (baseNameOf source))}.file
+              }"
             ) container.secrets
           );
         }

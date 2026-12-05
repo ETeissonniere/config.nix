@@ -9,7 +9,11 @@ in
   age.identityPaths = [ "${identity}" ];
   _module.args.encryptTestSecret =
     name: text:
-    pkgs.runCommand "${name}.age" { nativeBuildInputs = [ pkgs.age ]; } ''
-      printf %s ${lib.escapeShellArg text} | age -r "$(age-keygen -y ${identity})" -o $out
-    '';
+    # Container secrets are named after the file, so keep it as the store path's last component.
+    "${
+      pkgs.runCommand "test-secret" { nativeBuildInputs = [ pkgs.age ]; } ''
+        mkdir $out
+        printf %s ${lib.escapeShellArg text} | age -r "$(age-keygen -y ${identity})" -o $out/${name}.age
+      ''
+    }/${name}.age";
 }

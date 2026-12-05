@@ -84,6 +84,10 @@ let
             { name, ... }:
             {
               options = {
+                file = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                };
                 path = lib.mkOption {
                   type = lib.types.str;
                   default = "/run/agenix/${name}";
@@ -202,12 +206,12 @@ in
         imports = [ ageStub ];
         age.secrets.backup = { };
         containers.app.secrets = {
-          "caddy.env" = "caddy-environment";
-          token = "app-token";
+          "caddy.env" = "/secrets/caddy-environment.age";
+          token = "/secrets/app-token.age";
         };
         containers.other = {
           privateUsers = "no";
-          secrets.key = "other-key";
+          secrets.key = "/secrets/other-key.age";
         };
       };
     in
@@ -222,18 +226,22 @@ in
         assertionsOk = true;
         secrets = {
           backup = {
+            file = null;
             path = "/run/agenix/backup";
             symlink = true;
           };
           caddy-environment = {
+            file = "/secrets/caddy-environment.age";
             path = "/run/agenix.d/containers/app/caddy.env";
             symlink = false;
           };
           app-token = {
+            file = "/secrets/app-token.age";
             path = "/run/agenix.d/containers/app/token";
             symlink = false;
           };
           other-key = {
+            file = "/secrets/other-key.age";
             path = "/run/agenix.d/containers/other/key";
             symlink = false;
           };
@@ -247,8 +255,8 @@ in
     let
       eval = evalContainerHost {
         imports = [ ageStub ];
-        containers.app.secrets."caddy.env" = "caddy-environment";
-        containers.other.secrets."proxy.env" = "caddy-environment";
+        containers.app.secrets."caddy.env" = "/secrets/caddy-environment.age";
+        containers.other.secrets."proxy.env" = "/secrets/caddy-environment.age";
       };
     in
     {
@@ -262,7 +270,7 @@ in
     let
       eval = evalContainerHost {
         imports = [ ageStub ];
-        containers.app.secrets."../other/key" = "backup";
+        containers.app.secrets."../other/key" = "/secrets/backup.age";
       };
     in
     {

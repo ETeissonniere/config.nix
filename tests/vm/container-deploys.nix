@@ -28,8 +28,6 @@
       services.journald.settings.Journal.SystemMaxUse = "64M";
       virtualisation.memorySize = 2048;
 
-      age.secrets.token.file = encryptTestSecret "token" "secret";
-
       containers.probe = {
         # Deploys need the writable overlay store, where privateUsers=pick cannot idmap /nix/store.
         privateUsers = "no";
@@ -37,7 +35,7 @@
           directory = "/persist/probe";
           directories = [ "/var/lib/probe" ];
         };
-        secrets.token = "token";
+        secrets.token = encryptTestSecret "token" "secret";
         config =
           { pkgs, ... }:
           {

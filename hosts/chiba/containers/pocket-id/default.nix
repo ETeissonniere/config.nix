@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 {
   containers.pocket-id = {
     network.hostnames."auth.teiss.org" =
@@ -18,6 +18,6 @@
       stopWhileCopying = true;
       exclude = [ "/var/lib/nixos" ];
     };
-    secrets.encryption-key = "pocket-id-encryption-key";
+    secrets.encryption-key = inputs.self.lib.secrets.chiba.pocket-id-encryption-key;
   };
 }

@@ -23,6 +23,10 @@ in
 {
   config = {
     age = {
+      # Every secret under secrets/<host> is declared under its file name.
+      secrets = lib.mapAttrs (_: file: { rekeyFile = file; }) (
+        inputs.self.lib.secrets.${hostName} or { }
+      );
       rekey = {
         # A first activation without secrets does not need a registered recipient.
         hostPubkey = lib.mkIf (config.age.secrets != { }) (readRecipient hostName);

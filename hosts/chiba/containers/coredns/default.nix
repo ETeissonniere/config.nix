@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   containers.coredns = {
     network.role = "lan";
@@ -10,6 +11,6 @@
       directory = "/persist/coredns";
       directories = [ "/var/lib/caddy" ];
     };
-    secrets."caddy.env" = "caddy-environment";
+    secrets."caddy.env" = inputs.self.lib.secrets.chiba.caddy-environment;
   };
 }
