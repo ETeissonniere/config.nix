@@ -5,6 +5,8 @@ let
 in
 {
   containers.slopcannon = {
+    # A restart would kill long-lived agent sessions; restart by hand to apply host-side changes.
+    restartIfChanged = false;
     network = {
       role = "lan";
       hostnames."t3.teiss.org" = 3773;

@@ -15,6 +15,11 @@ data. Secure Boot uses our own keys, with TPM-backed disk decryption :smile:!
 Containers use native NixOS containers. Manage them through systemd, for example
 `sudo systemctl restart container@slopcannon`.
 
+Deploying Straylight restarts a container whose host-side definition changed,
+which a package update alone can cause. `slopcannon` is the exception:
+restarting it would end long-lived agent sessions, so changes to its mounts,
+devices, limits, or secrets wait for a manual restart.
+
 | Service | Purpose | Access and storage | Startup |
 | --- | --- | --- | --- |
 | `container@slopcannon` | Remote development in a native NixOS container. | Own LAN address and mDNS name: `ssh slopcannon.local`, or `ssh slopcannon.lan.teiss.org` over Tailscale. T3 Code at `t3.teiss.org`, through Straylight's Caddy. Home, SSH host keys, and credentials persist under `/data/slopcannon`. | Automatic |
