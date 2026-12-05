@@ -17,7 +17,6 @@ in
         paths = [ "/persist/backup-staging/pocket-id/persist/pocket-id/var/lib/pocket-id" ];
         stopService = "container@pocket-id.service";
       };
-      # Persisted /var/log, /tmp, /var/tmp and the excluded ~/.ssh and fish history are left out; .t3 and .gemini only through their listed subpaths.
       straylight.slopcannon = {
         paths = [
           "/data/slopcannon/var/lib/nixos"

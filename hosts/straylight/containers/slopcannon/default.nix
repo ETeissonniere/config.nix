@@ -26,7 +26,6 @@ in
     bindMounts."/dev/kvm".isReadOnly = false;
     persistence = {
       directory = "/data/slopcannon";
-      # The rest of home lives on the guest's RAM-backed root and is wiped on restart.
       directories = [
         "${home}/.claude"
         "${home}/.codex"
@@ -34,7 +33,7 @@ in
         "${home}/.gemini"
         "${home}/.config"
         "${home}/Developer"
-        # The home-manager activation regenerates a lost key, which breaks Git signing and GitHub access.
+        # Activation replaces a lost key, which breaks signing and SSH access.
         "${home}/.ssh"
         "${home}/.local/share/fish"
         "/etc/ssh"
