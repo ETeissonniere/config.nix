@@ -26,20 +26,35 @@ in
     bindMounts."/dev/kvm".isReadOnly = false;
     persistence = {
       directory = "/data/slopcannon";
+      # The rest of home lives on the guest's RAM-backed root and is wiped on restart.
       directories = [
-        "/home"
+        "${home}/.claude"
+        "${home}/.codex"
+        "${home}/.t3"
+        "${home}/.gemini"
+        "${home}/.config"
+        "${home}/Developer"
+        # The home-manager activation regenerates a lost key, which breaks Git signing and GitHub access.
+        "${home}/.ssh"
+        "${home}/.local/share/fish"
         "/etc/ssh"
         "/var/log"
       ];
     };
     backup = {
       enable = true;
+      subpaths = [
+        t3Root
+        "${home}/.gemini/antigravity-cli"
+      ];
       # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
       sqlite = [
         "${home}/.codex/*.sqlite"
         "${home}/.gemini/antigravity-cli/conversation_summaries.db"
+        "${home}/.gemini/antigravity-cli/conversations/*.db"
         "${t3Root}/state*.sqlite"
         "${t3Root}/providers/antigravity/*/antigravity-acp/conversation_summaries.db"
+        "${t3Root}/providers/antigravity/*/antigravity-acp/conversations/*.db"
       ];
       exclude = [
         "${home}/.ssh"
@@ -52,14 +67,11 @@ in
         "${home}/.config/gh/hosts.yml"
         "${home}/.gemini/antigravity-cli/antigravity-oauth-token"
         "${home}/.git-credentials"
+        # Shell history can hold pasted secrets.
+        "${home}/.local/share/fish"
         "${t3Root}/providers/antigravity/*/antigravity-acp/antigravity-oauth-token"
         "${t3Root}/secrets"
         "${home}/.codex/logs_*.sqlite*"
-        "${home}/.local/share/claude"
-        "${home}/.t3/tools"
-        "${home}/.t3/runtime"
-        "${home}/.t3/scratch"
-        "${home}/.kani"
         "${home}/.claude/backups"
         "${home}/.claude/bridge-spawn"
         "${home}/.claude/cache"
@@ -77,7 +89,6 @@ in
         "${home}/.gemini/antigravity-cli/builtin"
         "${home}/.gemini/antigravity-cli/cache"
         "${home}/.gemini/antigravity-cli/crashes"
-        "${home}/.t3/worktrees"
         "${t3Root}/antigravity-tmp"
         "${t3Root}/caches"
         "${t3Root}/provider-processes"
@@ -86,17 +97,16 @@ in
         "${t3Root}/providers/antigravity/*/antigravity-acp/builtin"
         "${t3Root}/providers/antigravity/*/antigravity-acp/cache"
         "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
-        "${home}/Developer"
-        "${home}/.cache"
-        "${home}/.cargo/advisory-db"
-        "${home}/.cargo/git"
-        "${home}/.cargo/registry"
-        "${home}/.local/share/Trash"
-        "${home}/.local/share/uv"
-        "${home}/.local/share/zed"
-        "${home}/.local/state/nix"
-        "${home}/.npm"
-        "${home}/.zed_server"
+        "${t3Root}/providers/antigravity/*/antigravity-acp/log"
+        "${t3Root}/providers/antigravity/*/antigravity-acp/worktrees"
+        "${t3Root}/logs"
+        "${home}/.gemini/antigravity-cli/log"
+        "${home}/Developer/**/.claude/worktrees"
+        "${home}/Developer/**/.direnv"
+        "${home}/Developer/**/.venv"
+        "${home}/Developer/**/node_modules"
+        "${home}/Developer/**/result"
+        "${home}/Developer/**/target"
       ];
     };
   };

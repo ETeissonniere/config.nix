@@ -17,11 +17,16 @@ in
         paths = [ "/persist/backup-staging/pocket-id/persist/pocket-id/var/lib/pocket-id" ];
         stopService = "container@pocket-id.service";
       };
-      # Persisted /var/log, /tmp, /var/tmp, and the excluded /var/lib/caddy are left out.
+      # Persisted /var/log, /tmp, /var/tmp and the excluded ~/.ssh and fish history are left out; .t3 and .gemini only through their listed subpaths.
       straylight.slopcannon = {
         paths = [
           "/data/slopcannon/var/lib/nixos"
-          "/data/slopcannon/home"
+          "${home}/.claude"
+          "${home}/.codex"
+          "${home}/.t3/userdata"
+          "${home}/.gemini/antigravity-cli"
+          "${home}/.config"
+          "${home}/Developer"
           "/data/slopcannon/etc/ssh"
           "/run/restic-backups-slopcannon/sqlite"
         ];
@@ -30,7 +35,7 @@ in
     };
   };
 
-  testLiveBackupSkipsCredentialsAndTheDatabasesItSnapshots = {
+  testLiveBackupSkipsCredentialsSnapshottedDatabasesAndBuildOutput = {
     expr = lib.subtractLists slopcannon.exclude [
       "${home}/.ssh"
       "${home}/.codex/auth.json"
@@ -38,6 +43,8 @@ in
       "${home}/.codex/*.sqlite-wal"
       "${home}/.codex/*.sqlite-shm"
       "${home}/.codex/*.sqlite-journal"
+      "${home}/Developer/**/node_modules"
+      "${home}/Developer/**/target"
     ];
     expected = [ ];
   };
