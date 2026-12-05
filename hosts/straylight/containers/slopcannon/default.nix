@@ -26,23 +26,26 @@ in
     bindMounts."/dev/kvm".isReadOnly = false;
     persistence = {
       directory = "/data/slopcannon";
+      # The rest of home lives on the guest's RAM-backed root and is wiped on restart.
       directories = [
-        "/home"
+        "${home}/.claude"
+        "${home}/.codex"
+        "${home}/.t3"
+        "${home}/.gemini"
+        "${home}/.config"
+        "${home}/Developer"
+        # The home-manager activation regenerates a lost key, which breaks Git signing and GitHub access.
+        "${home}/.ssh"
+        "${home}/.local/share/fish"
         "/etc/ssh"
         "/var/log"
       ];
     };
     backup = {
       enable = true;
-      # Listing what to keep stops new tool caches and model downloads in home from growing the backup.
       subpaths = [
-        "${home}/.claude"
-        "${home}/.claude.json"
-        "${home}/.codex"
-        "${t3Root}"
+        t3Root
         "${home}/.gemini/antigravity-cli"
-        "${home}/.config"
-        "${home}/Developer"
       ];
       # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
       sqlite = [
@@ -62,6 +65,8 @@ in
         "${home}/.config/gh/hosts.yml"
         "${home}/.gemini/antigravity-cli/antigravity-oauth-token"
         "${home}/.git-credentials"
+        # Shell history can hold pasted secrets.
+        "${home}/.local/share/fish"
         "${t3Root}/providers/antigravity/*/antigravity-acp/antigravity-oauth-token"
         "${t3Root}/secrets"
         "${home}/.codex/logs_*.sqlite*"
