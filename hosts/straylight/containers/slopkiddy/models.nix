@@ -78,38 +78,6 @@
       }
     ];
   };
-  "Qwen3.8-27B-Q3" = {
-    directory = "Qwen3.8-27B-Uncensored-Q3_K_M";
-    model = "Qwen3.8-27B-Uncensored-Q3_K_M.gguf";
-    mmproj = "mmproj-f16.gguf";
-    settings = ''
-      cache-type-k = q4_0
-      cache-type-v = q4_0
-      spec-type = draft-mtp
-      spec-draft-n-max = 2
-      spec-draft-n-ubatch = 128
-    '';
-    presets = [
-      {
-        context = 32;
-        slots = 1;
-        settings = "n-gpu-layers = 66";
-      }
-      {
-        context = 128;
-        slots = 1;
-        settings = "n-gpu-layers = 53";
-      }
-      {
-        context = 256;
-        slots = 1;
-        settings = ''
-          n-gpu-layers = 40
-          ubatch-size = 256
-        '';
-      }
-    ];
-  };
   "Qwen4-35B-A3B" = {
     directory = "Qwen4-35B-A3B-UD-Q4_K_XL";
     model = "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
@@ -142,6 +110,46 @@
           cache-type-k = q4_0
           cache-type-v = q4_0
           n-cpu-moe = 41
+          spec-type = none
+          moe-cache-mib = 4096
+          ubatch-size = 1024
+        '';
+      }
+    ];
+  };
+  "Qwen4-35B-A3B-Heretic" = {
+    directory = "Qwen4-35B-A3B-Heretic-Q4_K_M";
+    model = "Qwen4-35B-A3B-Heretic-Q4_K_M.gguf";
+    mmproj = "mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf";
+    draft = "mtp-Qwen4-35B-A3B-Heretic-Q8_0.gguf";
+    settings = ''
+      temp = 1.0
+      top-p = 0.95
+      top-k = 20
+      min-p = 0.0
+      cache-type-k = q8_0
+      cache-type-v = q8_0
+      n-cpu-moe = 40
+      spec-type = draft-mtp
+      spec-draft-n-max = 2
+      spec-draft-n-ubatch = 128
+    '';
+    presets = [
+      {
+        context = 128;
+        slots = 1;
+        settings = ''
+          moe-cache-mib = 6656
+          ubatch-size = 2048
+        '';
+      }
+      {
+        context = 512;
+        slots = 1;
+        draft = null;
+        settings = ''
+          cache-type-k = q4_0
+          cache-type-v = q4_0
           spec-type = none
           moe-cache-mib = 4096
           ubatch-size = 1024
