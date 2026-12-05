@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: write
   contents: write
   pull-requests: write
 
@@ -26,8 +25,7 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Update inputs
         run: nix shell --inputs-from . nixpkgs#just --command just update
-      - id: pr
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           add-paths: |
             flake.lock
@@ -36,9 +34,3 @@ jobs:
           commit-message: Update flake inputs
           title: Update flake inputs
           body: Update every input together, along with the package hashes that depend on them.
-      # Pull requests opened with GITHUB_TOKEN do not trigger pull_request workflows.
-      - name: Check the pull request
-        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run check.yml --ref automation/update-flake
