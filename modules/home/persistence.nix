@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  osConfig ? { },
+  ...
+}:
 let
   cfg = config.home.persistence;
   homeRelativePaths =
@@ -11,8 +16,12 @@ let
 in
 {
   options.home.persistence = {
-    # Modules declare their directories unconditionally; the declarations do nothing until this is set.
-    enable = lib.mkEnableOption "an ephemeral home where only the declared directories survive restarts, persisted and backed up by the container host";
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = osConfig.boot.isContainer or false || osConfig.preservation.enable or false;
+      defaultText = lib.literalExpression "osConfig.boot.isContainer || osConfig.preservation.enable";
+      description = "Whether home is wiped on restart, so only the declared directories survive.";
+    };
     directories = homeRelativePaths "Directories that keep their contents across restarts.";
     backup = {
       paths = homeRelativePaths "Paths inside persisted directories to back up instead of their whole directory.";

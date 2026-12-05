@@ -2,7 +2,6 @@
 {
   imports = [ inputs.self.homeModules.profiles.coding ];
   home.persistence = {
-    enable = true;
     # On disk, never backed up, and cleared on every container restart.
     cacheDirectory = "/var/tmp/${config.home.username}";
     directories = [ ".config" ];
