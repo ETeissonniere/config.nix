@@ -39,6 +39,10 @@ jobs:
         package: ${{ fromJSON(needs.discover.outputs.packages) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -51,11 +55,18 @@ jobs:
         env:
           PACKAGE: ${{ matrix.package }}
         run: nix shell --inputs-from . nixpkgs#just --command just update-package "$PACKAGE"
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+      - id: pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
           add-paths: packages/${{ matrix.package }}/
           branch: automation/update-${{ matrix.package }}
           commit-message: Update ${{ matrix.package }}
           title: Update ${{ matrix.package }}
           body: Nightly update of the pinned source and dependency hashes. Packages that opt out of CI builds were not built here; build them before deploying.
+      # Pull requests opened with GITHUB_TOKEN do not trigger pull_request workflows.
+      - name: Check the pull request
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: automation/update-${{ matrix.package }}
+        run: gh workflow run check.yml --ref "$BRANCH"
