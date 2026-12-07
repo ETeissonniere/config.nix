@@ -7,7 +7,7 @@ let
   homeRelativePaths =
     description:
     lib.mkOption {
-      type = lib.types.listOf lib.types.nonEmptyStr;
+      type = lib.types.listOf (lib.types.strMatching "[^/].*");
       default = [ ];
       description = "${description} Relative to the home directory.";
     };

@@ -66,6 +66,7 @@ in
 {
   imports = [
     ./nts-server.nix
+    # The DNS VM tests import this config outside container-host, which normally supplies the option.
     ../../../../modules/nixos/persistence
   ];
   networking = {

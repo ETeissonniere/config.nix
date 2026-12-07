@@ -7,7 +7,9 @@ let
       default = [ ];
       inherit description;
     };
-  homes = lib.filterAttrs (_: user: user.home.persistence.enable) (config.home-manager.users or { });
+  homes = lib.filterAttrs (_: user: user.home.persistence.enable or false) (
+    config.home-manager.users or { }
+  );
 in
 {
   options.persistence = {
@@ -51,7 +53,7 @@ in
       '';
     };
     users = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.listOf lib.types.nonEmptyStr);
+      type = lib.types.attrsOf (lib.types.listOf (lib.types.strMatching "[^/].*"));
       default = { };
       description = "Per user, directories relative to home that keep their contents across restarts.";
     };

@@ -11,7 +11,7 @@
     ../persistence
   ];
 
-  # Hosts supply persistent /nix and /persist mounts and their own state allowlist.
+  # Hosts supply the persistent /nix and /persist mounts.
   fileSystems."/" = {
     device = "none";
     fsType = "tmpfs";
