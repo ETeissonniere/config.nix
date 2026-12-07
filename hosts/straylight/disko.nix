@@ -1,23 +1,16 @@
 { config, ... }:
 let
-  inherit (import ../../lib/crypto.nix) disk;
-  encryptedFilesystem = name: mountpoint: {
-    type = "luks";
-    inherit name;
-    # Supplied only at install time; delete afterward. Never put it in the Nix store.
-    passwordFile = "/tmp/straylight-disk-password";
-    extraFormatArgs = disk.luksFormatArgs;
-    settings = {
-      crypttabExtraOpts = [ "tpm2-device=auto" ];
-      # Allow fstrim to do its job.
-      allowDiscards = true;
+  encryptedFilesystem =
+    name: mountpoint:
+    import ../../lib/luks.nix {
+      inherit name;
+      passwordFile = "/tmp/straylight-disk-password";
+      content = {
+        type = "filesystem";
+        format = "ext4";
+        inherit mountpoint;
+      };
     };
-    content = {
-      type = "filesystem";
-      format = "ext4";
-      inherit mountpoint;
-    };
-  };
 in
 {
   disko.devices.nodev = {
