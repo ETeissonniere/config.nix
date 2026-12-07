@@ -79,6 +79,8 @@ lives in `secrets/recipients/<host>.pub`. See `hosts/<host>/README.md` for the h
   during installation only. Secure Boot keys live in `/var/lib/sbctl`.
 - Chiba boots from an SD image:
   `nix build .#nixosConfigurations.chiba.config.system.build.sdImage`.
+- Dixie installs with `just install dixie <user@address>`, which formats only its
+  system disk. Its data pools are created afterward; see `hosts/dixie/README.md`.
 
 ## Acknowledgments
 

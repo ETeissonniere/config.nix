@@ -17,6 +17,8 @@ in
         paths = [ "/persist/backup-staging/pocket-id/persist/pocket-id/var/lib/pocket-id" ];
         stopService = "container@pocket-id.service";
       };
+      # Dixie keeps its guests on snapshotted datasets instead.
+      dixie = { };
       straylight.slopcannon = {
         paths = [
           "/data/slopcannon/var/lib/nixos"
@@ -53,6 +55,7 @@ in
         pocket-id = [ "/var/lib/pocket-id" ];
         tailscale = [ "/var/lib/tailscale" ];
       };
+      dixie = { };
       straylight = {
         slopkiddy = [
           "/var/lib/open-webui"
