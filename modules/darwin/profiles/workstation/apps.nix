@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
@@ -13,7 +12,6 @@
   ];
 
   home-manager.sharedModules = [
-    inputs.self.homeModules.rex-skill
     (
       { config, lib, ... }:
       {
@@ -72,6 +70,10 @@
     )
     {
       programs.ghostty.package = null;
+      programs.rex = {
+        enable = true;
+        package = null;
+      };
       programs.zed-editor.package = null;
     }
   ];
