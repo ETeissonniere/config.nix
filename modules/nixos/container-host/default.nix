@@ -34,7 +34,9 @@ in
 {
   imports = [
     ./backup.nix
+    ./data-mounts.nix
     ./guest-persistence.nix
+    ./intel-gpu.nix
     ./limits.nix
     ./persistence.nix
     ./nvidia.nix

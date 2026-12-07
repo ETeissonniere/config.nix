@@ -1,8 +1,9 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 {
   imports = [
     inputs.self.nixosModules.profiles.server
 
+    inputs.self.nixosModules.container-host
     inputs.self.nixosModules.ephemeral-root
     inputs.self.nixosModules.lan-time
     inputs.self.nixosModules.secure-boot
@@ -12,9 +13,13 @@
 
     ./disko.nix
     ./shares.nix
+    ./sso.nix
     ./storage.nix
     ./usb-backup.nix
   ];
+
+  containerHost.network.mainNetworkInterface = "REPLACE-NIC";
+  services.caddy.environmentFile = "${config.age.secretsDir}/caddy-environment";
 
   hardware.cpu.intel.updateMicrocode = true;
   boot.initrd.availableKernelModules = [

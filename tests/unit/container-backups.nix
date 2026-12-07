@@ -55,7 +55,33 @@ in
         pocket-id = [ "/var/lib/pocket-id" ];
         tailscale = [ "/var/lib/tailscale" ];
       };
-      dixie = { };
+      dixie = {
+        books = [
+          "/var/lib/grimmory"
+          "/var/lib/mysql"
+        ];
+        files = [ "/var/lib/files" ];
+        git = [ "/var/lib/forgejo" ];
+        media = [
+          "/var/lib/bazarr"
+          "/var/lib/prowlarr"
+          "/var/lib/qBittorrent"
+          "/var/lib/radarr"
+          "/var/lib/recyclarr"
+          "/var/lib/shelfmark"
+          "/var/lib/sonarr"
+        ];
+        photos = [
+          "/var/cache/immich"
+          "/var/lib/postgresql"
+          "/data/encoded-video"
+          "/data/thumbs"
+        ];
+        watch = [
+          "/var/cache/jellyfin"
+          "/var/lib/jellyfin"
+        ];
+      };
       straylight = {
         slopkiddy = [
           "/var/lib/open-webui"

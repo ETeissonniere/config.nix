@@ -6,19 +6,7 @@
   ...
 }:
 let
-  # Unix account, its fixed ID, and the age secret holding its SMB password.
-  people = {
-    eliott = {
-      uid = 2001;
-      label = "Eliott";
-      passwordSecret = "personal-nas-password";
-    };
-    blaire = {
-      uid = 2002;
-      label = "Blaire";
-      passwordSecret = "blaire-nas-password";
-    };
-  };
+  people = import ./people.nix;
   # A host can only declare secrets once it has an age recipient.
   enrolled = builtins.pathExists ../../secrets/recipients/dixie.pub;
   withPassword = lib.filterAttrs (_: person: config.age.secrets ? ${person.passwordSecret}) people;
