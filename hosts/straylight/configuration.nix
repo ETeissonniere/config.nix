@@ -13,7 +13,6 @@
     inputs.self.nixosModules.wake-on-lan
 
     ./disko.nix
-    ./persistence.nix
   ];
 
   containerHost.network.mainNetworkInterface = "enp12s0";
