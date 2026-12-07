@@ -9,9 +9,8 @@
     inputs.self.nixosModules.nix-builder
     inputs.self.nixosModules.nvidia
     inputs.self.nixosModules.secure-boot
+    inputs.self.nixosModules.system-disk
     inputs.self.nixosModules.wake-on-lan
-
-    inputs.disko.nixosModules.disko
 
     ./disko.nix
     ./persistence.nix
