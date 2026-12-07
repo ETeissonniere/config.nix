@@ -17,11 +17,16 @@ in
         paths = [ "/persist/backup-staging/pocket-id/persist/pocket-id/var/lib/pocket-id" ];
         stopService = "container@pocket-id.service";
       };
-      # Persisted /var/log, /tmp, /var/tmp, and the excluded /var/lib/caddy are left out.
+      # /home is persisted whole but backed up only through the listed paths.
       straylight.slopcannon = {
         paths = [
           "/data/slopcannon/var/lib/nixos"
-          "/data/slopcannon/home"
+          "${home}/.claude"
+          "${home}/.claude.json"
+          "${home}/.codex"
+          "${home}/.config"
+          "${home}/.gemini"
+          "${home}/.t3/userdata"
           "/data/slopcannon/etc/ssh"
           "/run/restic-backups-slopcannon/sqlite"
         ];
@@ -32,7 +37,9 @@ in
 
   testLiveBackupSkipsCredentialsAndTheDatabasesItSnapshots = {
     expr = lib.subtractLists slopcannon.exclude [
-      "${home}/.ssh"
+      "${home}/.claude/.credentials.json"
+      "${home}/.config/gh/hosts.yml"
+      "${home}/.t3/userdata/secrets"
       "${home}/.codex/auth.json"
       "${home}/.codex/*.sqlite"
       "${home}/.codex/*.sqlite-wal"
