@@ -64,11 +64,7 @@ let
   ];
 in
 {
-  imports = [
-    ./nts-server.nix
-    # The DNS VM tests import this config outside container-host, which normally supplies the option.
-    ../../../../modules/nixos/persistence
-  ];
+  imports = [ ./nts-server.nix ];
   networking = {
     interfaces.eth0 = {
       useDHCP = false;

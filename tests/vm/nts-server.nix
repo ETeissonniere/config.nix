@@ -18,7 +18,10 @@ in
 {
   # Chiba's real CoreDNS container config, without Caddy, which needs Let's Encrypt.
   nodes.chiba = {
-    imports = [ coredns ];
+    imports = [
+      coredns
+      ../../modules/nixos/persistence
+    ];
     _module.args.inputs.self.nixosConfigurations = { };
     services.caddy.enable = lib.mkForce false;
     # The test network is not chiba's LAN.
