@@ -109,9 +109,29 @@ then the services that need them fail to start.
 | `github-token` | GitHub token with `repo` and `read:org` |
 | `forgejo-mirror-token` | Forgejo token that can create repositories and organizations |
 | `forgejo-sso-environment` | `CLIENT_ID`, `CLIENT_SECRET` of Forgejo's Pocket ID client |
+| `cache-signing-key` | Secret key from `nix-store --generate-binary-cache-key cache.teiss.org-1` |
 
 The VPN server's public key and endpoint in `containers/media/vpn.nix`, and the
 LAN interface in `configuration.nix`, are placeholders too.
+
+## Builds
+
+Dixie is always on, which straylight is not, so it prepares builds rather than
+racing straylight to run them:
+
+- `nightly-builds` builds the system of every NixOS host, from `master` and
+  from each open `automation/update-*` branch. Chiba's is built under
+  emulation. It only builds: deploying is still `just deploy`.
+- The results are served as a binary cache at `cache.teiss.org`, signed with
+  `secrets/dixie/cache-signing-key`.
+- The Macs' builder keys may build here over SSH, as on straylight.
+
+Builds run at idle priority. Compiling straylight's CUDA packages on this CPU
+takes a while; a failed or unfinished night shows as a failed unit.
+
+After the install, two things need values that do not exist yet: the cache's
+public key in `modules/common/nix.nix`, so hosts substitute from it, and
+Dixie's SSH host key in `lib/keys.nix`, so the Macs can list it as a builder.
 
 ## Migration from UGOS
 

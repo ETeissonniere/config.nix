@@ -11,6 +11,7 @@
 
     inputs.disko.nixosModules.disko
 
+    ./builder.nix
     ./disko.nix
     ./shares.nix
     ./sso.nix
