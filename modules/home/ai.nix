@@ -1,4 +1,10 @@
-{ config, lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.programs.ai;
   agents = {
@@ -6,6 +12,11 @@ let
     codex = "Codex";
     antigravity-cli = "Antigravity CLI";
   };
+  rex = inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex;
+  rexSkill = pkgs.runCommand "rex-skill" { } ''
+    HOME=$TMPDIR ${rex}/bin/rex --autostart=false skill setup
+    cp -r $TMPDIR/.agents/skills/rex $out
+  '';
 in
 {
   options.programs.ai =
@@ -26,12 +37,16 @@ in
       message = "`programs.ai.skills.${name}` must be a directory.";
     }) cfg.skills;
 
-    programs = lib.mapAttrs (
-      name: _:
-      lib.mkIf cfg.${name}.enable {
-        enable = true;
-        skills = lib.mkIf (cfg.skills != { }) cfg.skills;
-      }
-    ) agents;
+    programs =
+      lib.mapAttrs (
+        name: _:
+        lib.mkIf cfg.${name}.enable {
+          enable = true;
+          skills = lib.mkIf (cfg.skills != { }) cfg.skills;
+        }
+      ) agents
+      // {
+        ai.skills.rex = lib.mkIf config.programs.rex.enable rexSkill;
+      };
   };
 }

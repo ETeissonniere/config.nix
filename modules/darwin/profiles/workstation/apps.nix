@@ -70,6 +70,10 @@
     )
     {
       programs.ghostty.package = null;
+      programs.rex = {
+        enable = true;
+        package = null;
+      };
       programs.zed-editor.package = null;
     }
   ];
@@ -82,12 +86,19 @@
   system.defaults.CustomUserPreferences."com.google.GeminiMacOS.shareddata".statusBar_showInMenuBar =
     false;
 
+  system.defaults.CustomUserPreferences."com.superlogical.rex" = {
+    "Workspace.cursorShadersEnabled" = true;
+    "Workspace.cursorShader" = "warp";
+    "Workspace.terminalCursorStyle" = "bar";
+  };
+
   homebrew.casks = [
     "bambu-studio"
     "chatgpt"
     "claude"
     "google-chrome"
     "google-gemini"
+    "rex-app"
     "t3-code"
   ];
 
