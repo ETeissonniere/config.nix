@@ -3,6 +3,8 @@ let
   inherit (import ../../../lib/crypto.nix) ssh;
 in
 {
+  imports = [ ./rex.nix ];
+
   services.openssh = {
     enable = true;
     hostKeys = map (type: {
