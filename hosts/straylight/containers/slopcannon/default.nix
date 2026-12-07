@@ -23,16 +23,8 @@ in
     # Also bounds in-place switches, and home-manager activation can outlast the default minute.
     timeoutStartSec = "5min";
     nvidia.enable = true;
-    allowedDevices = [
-      {
-        node = "/dev/kvm";
-        modifier = "rw";
-      }
-    ];
-    bindMounts = {
-      "/dev/kvm".isReadOnly = false;
-      "/models" = config.containers.slopkiddy.bindMounts."/models";
-    };
+    devices = [ "/dev/kvm" ];
+    bindMounts."/models" = config.containers.slopkiddy.bindMounts."/models";
     stateDirectory = state;
     volumes = {
       "/home" = "${state}/home";

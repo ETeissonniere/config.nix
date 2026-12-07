@@ -6,34 +6,17 @@
   ...
 }:
 let
-  # Unix account, its fixed ID, and the age secret holding its SMB password.
-  people = {
-    eliott = {
-      uid = 2001;
-      label = "Eliott";
-      passwordSecret = "personal-nas-password";
-    };
-    blaire = {
-      uid = 2002;
-      label = "Blaire";
-      passwordSecret = "blaire-nas-password";
-    };
-  };
+  people = import ./people.nix;
   # A host can only declare secrets once it has an age recipient.
   enrolled = builtins.pathExists ../../secrets/recipients/dixie.pub;
   withPassword = lib.filterAttrs (_: person: config.age.secrets ? ${person.passwordSecret}) people;
 in
 {
+  imports = [ ./family.nix ];
+
   age.secrets.personal-nas-password = lib.mkIf enrolled {
     rekeyFile = inputs.self.lib.secrets.shared.personal-nas-password;
   };
-
-  users.groups.family.gid = 2000;
-  users.users = lib.mapAttrs (_: person: {
-    inherit (person) uid;
-    isSystemUser = true;
-    group = "family";
-  }) people;
 
   storage.datasets = lib.concatMapAttrs (name: _: {
     "tank/personal/${name}" = {
