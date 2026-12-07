@@ -11,7 +11,6 @@
     ./developer-folder.nix
     ./gh.nix
     ./git.nix
-    ./rex-skill.nix
     ./scauth.nix
     inputs.self.homeModules.ai
     inputs.self.homeModules.sshkey

@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -12,6 +13,7 @@
   ];
 
   home-manager.sharedModules = [
+    inputs.self.homeModules.rex-skill
     (
       { config, lib, ... }:
       {
