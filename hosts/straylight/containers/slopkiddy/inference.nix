@@ -60,6 +60,7 @@ in
     fit-target = 2048;
     load-mode = "none";
   };
+  persistence.directories = [ "/var/lib/slopkiddy" ];
   services.llama-swap = {
     enable = true;
     listenAddress = "127.0.0.1";

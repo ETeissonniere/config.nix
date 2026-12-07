@@ -1,4 +1,9 @@
-{ config, inputs, ... }:
+{
+  config,
+  inputs,
+  pkgs,
+  ...
+}:
 let
   inherit (config.me) username;
 in
@@ -18,6 +23,12 @@ in
     # So the T3 Code server runs even without an SSH session.
     linger = true;
   };
+  persistence.directories = [
+    "/etc/ssh"
+    "/var/log"
+  ];
+  # Home is wiped on restart, so Ghostty's ssh-terminfo copy would not last.
+  environment.systemPackages = [ pkgs.ghostty.terminfo ];
   # Agents do not need sudo; change the environment through a Nix deploy.
   security.sudo.enable = false;
   # Let LAN clients reach development servers without per-project port rules.

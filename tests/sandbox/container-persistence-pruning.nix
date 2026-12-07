@@ -4,7 +4,7 @@ let
   state = "/build/state";
 
   preStart =
-    extraDirectories:
+    directories:
     let
       system = pkgs.nixos {
         imports = [
@@ -16,11 +16,7 @@ let
         containers.probe = {
           persistence = {
             directory = state;
-            directories = [
-              "/var/lib/kept"
-              "/var/lib/parent"
-            ]
-            ++ extraDirectories;
+            inherit directories;
           };
           bindMounts."/srv/manual".hostPath = "${state}/srv/moved";
         };
@@ -31,11 +27,22 @@ let
       ${system.config.systemd.services."container@probe".preStart}
     '';
 
-  start = preStart [ ];
-  startWithMoreDirectories = preStart [
-    "/var/lib/dropped"
+  directories = [
+    "/var/lib/kept"
+    "/var/lib/parent"
+  ];
+  start = preStart directories;
+  startWithMoreDirectories = preStart (
+    directories
+    ++ [
+      "/var/lib/dropped"
+      "/var/lib/parent/child"
+      "/srv/moved"
+    ]
+  );
+  startPersistingOnlyAChild = preStart [
+    "/var/lib/kept"
     "/var/lib/parent/child"
-    "/srv/moved"
   ];
 in
 pkgs.runCommand "container-persistence-pruning" { } ''
@@ -79,6 +86,10 @@ pkgs.runCommand "container-persistence-pruning" { } ''
   ${start}
   [ ! -e ${state}/var/lib/dropped ]
   expect_surviving "$(printf '%s\n' "''${files[@]}" | grep -v dropped)" "after dropping directories"
+
+  touch ${state}/var/lib/parent/file
+  ${startPersistingOnlyAChild}
+  [ -e ${state}/var/lib/parent/file ] || { echo "narrowing a directory to its child deleted the rest" >&2; exit 1; }
 
   touch $out
 ''

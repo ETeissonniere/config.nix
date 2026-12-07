@@ -7,16 +7,10 @@
       MemoryMax = "384M";
       TasksMax = 128;
     };
-    persistence = {
-      directory = "/persist/pocket-id";
-      directories = [
-        "/var/lib/pocket-id"
-      ];
-    };
+    persistence.directory = "/persist/pocket-id";
     backup = {
       enable = true;
       stopWhileCopying = true;
-      exclude = [ "/var/lib/nixos" ];
     };
     secrets.encryption-key = inputs.self.lib.secrets.chiba.pocket-id-encryption-key;
   };

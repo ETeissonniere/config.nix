@@ -22,4 +22,8 @@
     };
   };
   environment.systemPackages = [ pkgs.pocket-id ];
+  persistence = {
+    directories = [ "/var/lib/pocket-id" ];
+    backup.exclude = [ "/var/lib/nixos" ];
+  };
 }

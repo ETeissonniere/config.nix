@@ -8,13 +8,7 @@ in
     network.hostnames."openwebui.teiss.org" =
       config.containers.slopkiddy.config.services.open-webui.port;
     nvidia.enable = true;
-    persistence = {
-      directory = "/data/slopkiddy";
-      directories = [
-        "/var/lib/slopkiddy"
-        "/var/lib/open-webui"
-      ];
-    };
+    persistence.directory = "/data/slopkiddy";
     secrets.webui-environment = inputs.self.lib.secrets.straylight.webui-environment;
     bindMounts."/models" = {
       hostPath = models;

@@ -8,9 +8,6 @@
       TasksMax = 128;
     };
     enableTun = true;
-    persistence = {
-      directory = "/persist/tailscale";
-      directories = [ "/var/lib/tailscale" ];
-    };
+    persistence.directory = "/persist/tailscale";
   };
 }

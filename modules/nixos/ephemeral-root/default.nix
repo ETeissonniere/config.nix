@@ -1,12 +1,14 @@
 {
   config,
   inputs,
+  lib,
   ...
 }:
 {
   imports = [
     inputs.preservation.nixosModules.preservation
     ../tmp-on-disk
+    ../persistence
   ];
 
   # Hosts supply persistent /nix and /persist mounts and their own state allowlist.
@@ -22,20 +24,16 @@
   fileSystems."/persist".neededForBoot = true;
   # Hosts bind /nix from /persist/nix.
   fileSystems."/nix".depends = [ "/persist" ];
+  persistence.enable = true;
   preservation = {
     enable = true;
     preserveAt."/persist" = {
-      users.${config.me.username}.directories = [
-        {
-          # Fish replaces its history file atomically, so preserve the directory.
-          directory = ".local/share/fish";
+      users = lib.mapAttrs (_: directories: {
+        directories = map (directory: {
+          inherit directory;
           mode = "0700";
-        }
-        {
-          directory = ".cache";
-          mode = "0700";
-        }
-      ];
+        }) (directories ++ [ ".cache" ]);
+      }) config.persistence.users;
       directories = [
         {
           directory = "/etc/ssh";
@@ -55,7 +53,8 @@
           directory = "/var/tmp";
           mode = "1777";
         }
-      ];
+      ]
+      ++ config.persistence.directories;
       files = [
         {
           file = "/etc/machine-id";

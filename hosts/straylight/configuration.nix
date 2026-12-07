@@ -14,7 +14,6 @@
     inputs.disko.nixosModules.disko
 
     ./disko.nix
-    ./persistence.nix
   ];
 
   containerHost.network.mainNetworkInterface = "enp12s0";
