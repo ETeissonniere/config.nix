@@ -24,13 +24,11 @@
       systemd.services."container@in-place".reloadIfChanged = true;
 
       containers = bothContainers (name: {
-        persistence = {
-          directory = "/var/lib/${name}-state";
-          directories = [ "/var/lib/kept" ];
-        };
+        persistence.directory = "/var/lib/${name}-state";
         config =
           { pkgs, ... }:
           {
+            persistence.directories = [ "/var/lib/kept" ];
             nix.enable = false;
             environment.etc.guest-version.text = lib.mkDefault "guest-v1";
             systemd.services.bystander = {

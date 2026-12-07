@@ -18,6 +18,11 @@ in
     # So the T3 Code server runs even without an SSH session.
     linger = true;
   };
+  persistence.directories = [
+    "/home"
+    "/etc/ssh"
+    "/var/log"
+  ];
   # Agents do not need sudo; change the environment through a Nix deploy.
   security.sudo.enable = false;
   # Let LAN clients reach development servers without per-project port rules.

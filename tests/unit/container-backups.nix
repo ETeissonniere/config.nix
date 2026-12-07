@@ -21,17 +21,46 @@ in
       straylight.slopcannon = {
         paths = [
           "/data/slopcannon/var/lib/nixos"
+          "/data/slopcannon/etc/ssh"
           "${home}/.claude"
           "${home}/.claude.json"
           "${home}/.codex"
           "${home}/.config"
           "${home}/.gemini"
           "${home}/.t3/userdata"
-          "/data/slopcannon/etc/ssh"
           "/run/restic-backups-slopcannon/sqlite"
         ];
         stopService = null;
       };
+    };
+  };
+
+  # A container deletes the data of a directory that leaves this list the next time it starts.
+  testEachContainerKeepsTheStateItsGuestDeclares = {
+    expr = lib.concatMapAttrs (
+      _: host:
+      lib.mapAttrs (
+        _: container:
+        lib.subtractLists [
+          "/var/lib/nixos"
+          "/tmp"
+          "/var/tmp"
+        ] container.persistence.directories
+      ) host.config.containers
+    ) hosts;
+    expected = {
+      coredns = [ "/var/lib/caddy" ];
+      pocket-id = [ "/var/lib/pocket-id" ];
+      tailscale = [ "/var/lib/tailscale" ];
+      slopkiddy = [
+        "/var/lib/open-webui"
+        "/var/lib/slopkiddy"
+      ];
+      slopcannon = [
+        "/etc/ssh"
+        "/home"
+        "/var/log"
+      ];
     };
   };
 

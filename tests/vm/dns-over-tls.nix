@@ -26,7 +26,10 @@ in
 {
   # Runs chiba's real CoreDNS container config against a fake Cloudflare.
   nodes.resolver = {
-    imports = [ coredns ];
+    imports = [
+      coredns
+      ../../modules/nixos/persistence
+    ];
     _module.args.inputs = inputs;
     # The VM has no secrets and cannot reach Let's Encrypt, so Caddy serves the test certificate.
     services.caddy.environmentFile = lib.mkForce null;

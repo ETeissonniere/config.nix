@@ -7,9 +7,10 @@
   imports = [
     inputs.preservation.nixosModules.preservation
     ../tmp-on-disk
+    ../persistence
   ];
 
-  # Hosts supply persistent /nix and /persist mounts and their own state allowlist.
+  # Hosts supply the persistent /nix and /persist mounts.
   fileSystems."/" = {
     device = "none";
     fsType = "tmpfs";
@@ -55,7 +56,8 @@
           directory = "/var/tmp";
           mode = "1777";
         }
-      ];
+      ]
+      ++ config.persistence.directories;
       files = [
         {
           file = "/etc/machine-id";

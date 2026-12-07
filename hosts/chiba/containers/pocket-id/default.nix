@@ -7,12 +7,7 @@
       MemoryMax = "384M";
       TasksMax = 128;
     };
-    persistence = {
-      directory = "/persist/pocket-id";
-      directories = [
-        "/var/lib/pocket-id"
-      ];
-    };
+    persistence.directory = "/persist/pocket-id";
     backup = {
       enable = true;
       stopWhileCopying = true;

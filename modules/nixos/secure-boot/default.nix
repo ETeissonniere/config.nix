@@ -5,7 +5,12 @@
   ...
 }:
 {
-  imports = [ inputs.lanzaboote.nixosModules.lanzaboote ];
+  imports = [
+    inputs.lanzaboote.nixosModules.lanzaboote
+    ../persistence
+  ];
+
+  persistence.directories = [ "/var/lib/sbctl" ];
 
   boot = {
     loader = {

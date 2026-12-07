@@ -30,14 +30,7 @@ in
       "/dev/kvm".isReadOnly = false;
       "/models" = config.containers.slopkiddy.bindMounts."/models";
     };
-    persistence = {
-      directory = "/data/slopcannon";
-      directories = [
-        "/home"
-        "/etc/ssh"
-        "/var/log"
-      ];
-    };
+    persistence.directory = "/data/slopcannon";
     backup = {
       enable = true;
       # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.

@@ -103,6 +103,8 @@ in
   # Caddy terminates DNS-over-TLS and DNS-over-HTTPS and hands plain queries to
   # CoreDNS, so port 53 never depends on the certificate. Until one is issued,
   # TLS handshakes just fail.
+  # Keeps Caddy's ACME account and certificate so restarts don't reissue.
+  persistence.directories = [ "/var/lib/caddy" ];
   services.caddy = {
     enable = true;
     # The DNS VM tests import this config with plain nixpkgs, without the flake overlay.

@@ -8,6 +8,7 @@ in
     isSystemUser = true;
     group = "open-webui";
   };
+  persistence.directories = [ "/var/lib/open-webui" ];
   services.open-webui = {
     enable = true;
     host = "0.0.0.0";
