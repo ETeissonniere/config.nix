@@ -27,6 +27,13 @@ let
       weekly = 8;
       monthly = 12;
     };
+    # Snapshots another host sent, along with those of the datasets it created underneath.
+    received = {
+      hourly = 24;
+      daily = 14;
+      weekly = 8;
+      monthly = 12;
+    };
   };
 
   mounts = lib.mapAttrs' (
@@ -78,6 +85,8 @@ let
   '';
 in
 {
+  imports = [ ./replication.nix ];
+
   options.storage = {
     keyDirectory = lib.mkOption {
       type = lib.types.path;
@@ -125,7 +134,7 @@ in
             snapshots = lib.mkOption {
               type = lib.types.nullOr (lib.types.enum (lib.attrNames retention));
               default = null;
-              description = "How often to snapshot the dataset; null takes none.";
+              description = "How often to snapshot the dataset, or `received` to only prune what another host sends; null does neither.";
             };
             backup = lib.mkEnableOption "copying the dataset and its snapshot history off this host";
           };
@@ -201,14 +210,17 @@ in
       services.sanoid = lib.mkIf (snapshotted != { }) {
         enable = true;
         templates = lib.mapAttrs (
-          _: keep:
+          name: keep:
           keep
           // {
-            autosnap = true;
+            autosnap = name != "received";
             autoprune = true;
           }
         ) retention;
-        datasets = lib.mapAttrs (_: dataset: { useTemplate = [ dataset.snapshots ]; }) snapshotted;
+        datasets = lib.mapAttrs (_: dataset: {
+          useTemplate = [ dataset.snapshots ];
+          recursive = dataset.snapshots == "received";
+        }) snapshotted;
       };
 
       # A degraded or faulted pool shows up as a failed unit.
