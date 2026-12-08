@@ -11,6 +11,7 @@
     inputs.self.nixosModules.zfs-storage
 
     ./builder.nix
+    ./monitoring.nix
     ./shares.nix
     ./sso.nix
     ./storage.nix
