@@ -48,7 +48,7 @@ be unplugged whenever `usb-backup.service` is not running.
 - `smartd` watches every drive, runs a short self-test nightly and a long one
   monthly, and skips drives that are asleep.
 - Pools are scrubbed monthly, and `zpool-health` fails when a pool is degraded.
-  Failed units show in the login banner.
+  Failed units show in the login banner and raise an alert.
 
 ## Shares
 
@@ -110,6 +110,7 @@ then the services that need them fail to start.
 | `forgejo-mirror-token` | Forgejo token that can create repositories and organizations |
 | `forgejo-sso-environment` | `CLIENT_ID`, `CLIENT_SECRET` of Forgejo's Pocket ID client |
 | `cache-signing-key` | Secret key from `nix-store --generate-binary-cache-key cache.teiss.org-1` |
+| `grafana-secret-key` | Any long random string |
 
 The VPN server's public key and endpoint in `containers/media/vpn.nix`, and the
 LAN interface in `configuration.nix`, are placeholders too.
@@ -132,6 +133,23 @@ takes a while; a failed or unfinished night shows as a failed unit.
 After the install, two things need values that do not exist yet: the cache's
 public key in `modules/common/nix.nix`, so hosts substitute from it, and
 Dixie's SSH host key in `lib/keys.nix`, so the Macs can list it as a builder.
+
+## Monitoring
+
+Every server runs a node exporter. Prometheus on Dixie scrapes them, along
+with Dixie's own SMART and ZFS exporters, and keeps 90 days.
+
+- `metrics.teiss.org` is Grafana, behind the gate for `homelab-admins`. Only
+  the Prometheus data source is declared; dashboards are made in Grafana.
+- `alerts.teiss.org` is ntfy. Subscribe a phone to the `homelab` topic there,
+  on the LAN or over Tailscale.
+
+Alerts fire when a host other than straylight is unreachable, any systemd unit
+has failed, a filesystem is over 90% full, a pool is not online, or a drive
+fails its health check, reallocates sectors or runs hot. The failed-unit alert
+is what reports a broken backup, replication, nightly build or USB copy.
+
+Nothing watches Dixie itself: if it is down, no alert is sent.
 
 ## Migration from UGOS
 

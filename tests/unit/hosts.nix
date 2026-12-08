@@ -35,6 +35,7 @@ in
           "photos.teiss.org dixie.local"
           "files.teiss.org dixie.local"
           "cache.teiss.org dixie.local"
+          "metrics.teiss.org dixie.local"
         ];
     expected = [ ];
   };

@@ -13,6 +13,7 @@
 
     ./builder.nix
     ./disko.nix
+    ./monitoring.nix
     ./shares.nix
     ./sso.nix
     ./storage.nix
