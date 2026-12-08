@@ -34,6 +34,7 @@ in
           "t3.teiss.org straylight.local"
           "photos.teiss.org dixie.local"
           "cache.teiss.org dixie.local"
+          "gitea.teiss.org dixie.local"
         ];
     expected = [ ];
   };

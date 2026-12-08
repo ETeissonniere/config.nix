@@ -12,6 +12,7 @@
 
     ./builder.nix
     ./monitoring.nix
+    ./redirects.nix
     ./shares.nix
     ./sso.nix
     ./storage.nix
