@@ -31,6 +31,7 @@ jobs:
             flake.lock
             packages/
           branch: automation/update-flake
+          sign-commits: true
           commit-message: Update flake inputs
           title: Update flake inputs
           body: Update every input together, along with the package hashes that depend on them.

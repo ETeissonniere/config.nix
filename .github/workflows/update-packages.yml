@@ -58,6 +58,7 @@ jobs:
         with:
           add-paths: packages/${{ matrix.package }}/
           branch: automation/update-${{ matrix.package }}
+          sign-commits: true
           commit-message: Update ${{ matrix.package }}
           title: Update ${{ matrix.package }}
           body: Weekly update of the pinned source and dependency hashes. Packages that opt out of CI builds were not built here; build them before deploying.

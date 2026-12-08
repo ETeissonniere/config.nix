@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -92,13 +93,17 @@
     "Workspace.terminalCursorStyle" = "bar";
   };
 
+  nix-homebrew.taps."anomalyco/homebrew-tap" = inputs.homebrew-anomalyco;
+
   homebrew.casks = [
+    "anomalyco/tap/hex"
     "bambu-studio"
     "chatgpt"
     "claude"
     "google-chrome"
     "google-gemini"
     "rex-app"
+    "steam"
     "t3-code"
   ];
 
