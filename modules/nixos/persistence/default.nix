@@ -29,7 +29,7 @@
     description = ''
       Directories that keep their contents across restarts, declared by the module that writes them.
       ephemeral-root keeps them on a host and container-host in a guest; elsewhere nothing is wiped.
-      Owner and mode apply on hosts only: in a guest the service that uses the directory sets them.
+      Owner and mode apply on hosts only. A guest must leave them at their defaults: the service that uses the directory sets them.
     '';
   };
 }

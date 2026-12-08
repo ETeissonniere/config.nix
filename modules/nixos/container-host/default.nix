@@ -172,7 +172,7 @@ in
     );
   };
 
-  config = lib.mkIf hostNetwork.enable ({
+  config = lib.mkIf hostNetwork.enable {
     assertions = [
       {
         assertion = lib.allUnique (map containerAddress (lib.attrNames config.containers));
@@ -243,5 +243,5 @@ in
         mode = "0700";
       }
     ];
-  });
+  };
 }

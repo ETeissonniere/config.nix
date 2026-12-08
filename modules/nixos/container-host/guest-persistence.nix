@@ -10,11 +10,8 @@ in
         {
           config = {
             config.imports = [ ../persistence ];
-            # Sorted: reordered bind flags would restart the container.
             persistence.directories = lib.mkIf (config.persistence.directory != null) (
-              lib.sort builtins.lessThan (
-                lib.unique (map (entry: entry.directory) config.config.persistence.directories)
-              )
+              lib.unique (map (entry: entry.directory) config.config.persistence.directories)
             );
           };
         }
@@ -22,8 +19,17 @@ in
     );
   };
 
-  config.assertions = lib.mapAttrsToList (name: container: {
-    assertion = lib.all isRootOwnedDefault container.config.persistence.directories;
-    message = "containers.${name}: persistence.directories owner and mode apply on hosts only.";
-  }) config.containers;
+  config.assertions = lib.concatLists (
+    lib.mapAttrsToList (name: container: [
+      {
+        assertion = lib.all isRootOwnedDefault container.config.persistence.directories;
+        message = "containers.${name}: a guest must leave the owner and mode of persistence.directories at their defaults.";
+      }
+      {
+        assertion =
+          container.persistence.directory != null || container.config.persistence.directories == [ ];
+        message = "containers.${name}: the guest declares persistence.directories, which are wiped at every start unless persistence.directory is set.";
+      }
+    ]) config.containers
+  );
 }
