@@ -62,6 +62,10 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
+    homebrew-anomalyco = {
+      url = "github:anomalyco/homebrew-tap";
+      flake = false;
+    };
   };
 
   outputs = inputs: import ./lib/mkFlake.nix { inherit inputs; };
