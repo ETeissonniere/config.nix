@@ -83,9 +83,10 @@ in
       ONBOARDING = "false";
       DISABLE_LOCAL_AUTH = "true";
       CALIBRE_WEB_URL = "https://books.teiss.org";
-      # Grimmory picks new books up from the folder both guests mount.
       BOOKS_OUTPUT_MODE = "folder";
-      INGEST_DIR = "/bookdrop";
+      INGEST_DIR = "/books";
+      FILE_ORGANIZATION = "organize";
+      TEMPLATE_ORGANIZE = "{Author}/{Title} ({Year})";
       SEARCH_MODE = "universal";
       METADATA_PROVIDER = "openlibrary";
       OPENLIBRARY_ENABLED = "true";

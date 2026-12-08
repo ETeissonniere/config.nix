@@ -81,7 +81,7 @@ bulk data on `tank`. Addresses name the role, not the product.
 | --- | --- | --- | --- |
 | `watch.teiss.org` | `watch` | Jellyfin | Jellyfin accounts |
 | `photos.teiss.org` | `photos` | Immich | Pocket ID, set in Immich |
-| `books.teiss.org` | `books` | Grimmory | Pocket ID, set in Grimmory |
+| `books.teiss.org` | `books` | dir2opds | One shared password |
 | `git.teiss.org` | `git` | Forgejo, mirroring GitHub | Pocket ID |
 | `files.teiss.org` | `files` | File Browser, one per person | Gate, group `B&E` |
 | `tv.teiss.org` | `media` | Sonarr | Gate, group `B&E` |
@@ -103,6 +103,13 @@ every repository the GitHub token's account owns, can access through an
 organization, or has starred. Each lands under its owner's name, and Forgejo
 keeps it current.
 
+Shelfmark files each download into `/tank/books` as `Author/Title (Year)`.
+`books.teiss.org` lists that folder as an OPDS catalog for reader apps, and as
+a plain page in a browser. It keeps no state: titles and covers come from the
+files, and reading progress stays in each app. Reader apps cannot sign in
+through Pocket ID, so the catalog asks for the user `books` and one shared
+password.
+
 ### Secrets
 
 Add these under `secrets/dixie/` once the host has its age recipient. Until
@@ -110,7 +117,7 @@ then the services that need them fail to start.
 
 | Secret | Content |
 | --- | --- |
-| `caddy-environment` | `CF_API_TOKEN`, `ACME_EMAIL` |
+| `caddy-environment` | `CF_API_TOKEN`, `ACME_EMAIL`, and `BOOKS_PASSWORD_HASH` from `caddy hash-password`. Caddy serves nothing while one is missing |
 | `sso-environment` | `OAUTH2_PROXY_CLIENT_ID`, `OAUTH2_PROXY_CLIENT_SECRET`, `OAUTH2_PROXY_COOKIE_SECRET` |
 | `blaire-nas-password` | Blaire's SMB password |
 | `vpn-private-key` | WireGuard private key from ProtonVPN |
@@ -182,7 +189,7 @@ boot before this host can run unattended.
 
 ### 2. Copy everything off
 
-Stop the Docker stacks first, and dump the Immich and Grimmory databases.
+Stop the Docker stacks first, and dump the Immich database.
 
 | Data | Where it is now | Notes |
 | --- | --- | --- |
@@ -223,7 +230,7 @@ after `wipefs -a`.
 
 Create the Pocket ID clients first: the gate's, with one callback per gated
 address, and Forgejo's (`https://git.teiss.org/user/oauth2/pocket-id/callback`).
-Point Immich's and Grimmory's existing clients at the new addresses.
+Point Immich's existing client at the new address.
 
 | Service | What to restore | Where |
 | --- | --- | --- |
@@ -232,10 +239,10 @@ Point Immich's and Grimmory's existing clients at the new addresses.
 | Jellyfin | `media/data/jellyfin` | `/fast/watch/var/lib/jellyfin` |
 | Immich | The database dump, then `photos/library` | The `immich` database; `/tank/photos` |
 | Immich thumbnails and transcodes | `photos/thumbs`, `photos/encoded-video` | `/fast/photos/data/` |
-| Grimmory | The database dump, `books/data`, `books/books` | The `grimmory` database; `/fast/books/var/lib/grimmory`; `/tank/books` |
+| Books | `books/books` | `/tank/books`, group ID 2100, group-writable |
 | Forgejo | Nothing | See below |
 
-Paths inside the apps are unchanged (`/media/…`, `/data`, `/books`, `/bookdrop`),
+Paths inside the apps are unchanged (`/media/…`, `/data`),
 so their databases stay valid. In Sonarr and Radarr, the download client moves
 from `gluetun` to `localhost`; in Prowlarr, both apps move to `localhost`.
 
@@ -248,6 +255,9 @@ mirror that `git-mirror` recreates:
 3. Push any repository that only ever lived in Gitea with `git push --mirror`.
 
 Mirrors used to sit under `gh-<owner>`; they now sit under `<owner>`.
+
+Grimmory's database, with its shelves and reading progress, is not carried
+over: the catalog shows whatever is in `/tank/books`.
 
 ### 6. Switch the names over
 

@@ -51,7 +51,7 @@ in
     persistence.directory = "/fast/media";
     dataMounts = {
       "/media".hostPath = "/tank/media";
-      "/bookdrop".hostPath = "/tank/bookdrop";
+      "/books".hostPath = "/tank/books";
     };
     secrets = secrets.forContainer {
       vpn-private-key = "vpn-private-key";

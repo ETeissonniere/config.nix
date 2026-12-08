@@ -1,17 +1,14 @@
+{ lib, pkgs, ... }:
 {
   imports = [ ../media-group.nix ];
 
-  persistence.directories = [
-    "/var/lib/grimmory"
-    "/var/lib/mysql"
-  ];
-
-  # Sign-in through Pocket ID is set in Grimmory's own settings.
-  services.grimmory = {
-    enable = true;
-    host = "0.0.0.0";
-    booksDir = "/books";
-    bookdropDir = "/bookdrop";
+  systemd.services.dir2opds = {
+    description = "Serve the book library as an OPDS catalog";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      ExecStart = "${lib.getExe pkgs.dir2opds} -dir /books -port 8080 -search -enable-html";
+      DynamicUser = true;
+      SupplementaryGroups = [ "media" ];
+    };
   };
-  users.users.grimmory.extraGroups = [ "media" ];
 }

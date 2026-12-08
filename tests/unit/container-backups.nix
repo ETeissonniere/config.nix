@@ -56,10 +56,7 @@ in
         tailscale = [ "/var/lib/tailscale" ];
       };
       dixie = {
-        books = [
-          "/var/lib/grimmory"
-          "/var/lib/mysql"
-        ];
+        books = [ ];
         files = [ "/var/lib/files" ];
         git = [ "/var/lib/forgejo" ];
         media = [
