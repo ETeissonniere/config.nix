@@ -40,7 +40,6 @@ in
     };
     backup = {
       enable = true;
-      # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
       subpaths = [
         "${home}/.claude"
         "${home}/.claude.json"
@@ -49,11 +48,12 @@ in
         "${home}/.gemini"
         t3Root
       ];
+      # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
       sqlite = [
         "${home}/.codex/*.sqlite"
         "${home}/.gemini/antigravity-cli/conversation_summaries.db"
         "${home}/.gemini/antigravity-cli/conversations/*.db"
-        "${t3Root}/state*.sqlite"
+        "${t3Root}/*.sqlite"
         "${antigravity}/conversation_summaries.db"
         "${antigravity}/conversations/*.db"
       ];
@@ -64,8 +64,7 @@ in
         "${home}/.codex/auth.json.lock"
         "${home}/.codex/auth.lock"
         "${home}/.config/gh/hosts.yml"
-        "${home}/.gemini/antigravity-cli/antigravity-oauth-token"
-        "${antigravity}/antigravity-oauth-token"
+        "antigravity-oauth-token"
         "${t3Root}/secrets"
         "${home}/.codex/logs_*.sqlite*"
         "${home}/.claude/backups"
@@ -91,6 +90,7 @@ in
         "${t3Root}/logs"
         "${t3Root}/provider-processes"
         "${t3Root}/server-browser"
+        "${t3Root}/providers/antigravity/*/usage-home"
         "${antigravity}/bin"
         "${antigravity}/builtin"
         "${antigravity}/cache"
