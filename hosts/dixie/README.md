@@ -6,6 +6,22 @@ Dixie is the NAS: a Ugreen DXP4800 Plus, reachable at `dixie.local` and
 It is not installed yet. The disk paths in `configuration.nix` and `storage.nix`
 are `REPLACE-WITH-…` placeholders until the hardware survey below is done.
 
+## Apps
+
+Addresses ending in `teiss.org` work at home and over Tailscale. Sign in with
+Pocket ID unless noted.
+
+| For | App | Setup |
+| --- | --- | --- |
+| Files | Finder, or Files on iPhone | Connect to Server: `smb://nas.teiss.org/personal_folder`, with your NAS name and password. In a browser: <https://files.teiss.org> |
+| Mac backups | Time Machine | Connect to `smb://nas.teiss.org` once, then add the disk carrying your name in System Settings › General › Time Machine |
+| Photos | Immich | Server `https://photos.teiss.org` |
+| Films and series | Jellyfin | Server `https://watch.teiss.org`, with your Jellyfin account |
+| Books | Any OPDS reader, such as Readest or KOReader | Add the catalog `https://books.teiss.org`, user `books`, shared password. Without an app: open it in Safari, tap a book, then Open in Books |
+| Book requests | Browser | <https://book-requests.teiss.org> |
+| Code | git | `git clone https://git.teiss.org/<owner>/<repo>.git`, with an access token from Forgejo's settings as the password |
+| Alerts | ntfy | Subscribe to `homelab` on the server `https://alerts.teiss.org`. On Android, opening `ntfy://alerts.teiss.org/homelab` does it |
+
 ## Storage
 
 | Disk | Layout | Mounted at | Holds |
