@@ -2,7 +2,7 @@ name: Update packages
 
 on:
   schedule:
-    - cron: '23 3 * * *'
+    - cron: '23 3 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -58,6 +58,7 @@ jobs:
         with:
           add-paths: packages/${{ matrix.package }}/
           branch: automation/update-${{ matrix.package }}
+          sign-commits: true
           commit-message: Update ${{ matrix.package }}
           title: Update ${{ matrix.package }}
-          body: Nightly update of the pinned source and dependency hashes. Packages that opt out of CI builds were not built here; build them before deploying.
+          body: Weekly update of the pinned source and dependency hashes. Packages that opt out of CI builds were not built here; build them before deploying.
