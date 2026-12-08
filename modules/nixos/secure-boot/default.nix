@@ -5,7 +5,10 @@
   ...
 }:
 {
-  imports = [ inputs.lanzaboote.nixosModules.lanzaboote ];
+  imports = [
+    inputs.lanzaboote.nixosModules.lanzaboote
+    inputs.preservation.nixosModules.preservation
+  ];
 
   boot = {
     loader = {
@@ -18,6 +21,7 @@
       configurationLimit = 5;
     };
   };
+  preservation.preserveAt."/persist".directories = [ "/var/lib/sbctl" ];
   security.tpm2.enable = true;
   environment.systemPackages = [ pkgs.sbctl ];
 }

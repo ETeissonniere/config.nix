@@ -10,6 +10,7 @@ let
         imports = [
           ../../modules/nixos/container-host
           inputs.agenix.nixosModules.default
+          inputs.preservation.nixosModules.preservation
         ];
         _module.args.inputs = inputs;
         containerHost.network.enable = false;
