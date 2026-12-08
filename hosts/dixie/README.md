@@ -43,6 +43,16 @@ their snapshot history. The copy runs when the SSD is plugged in and nightly
 while it stays connected. The pool is exported after each run, so the SSD can
 be unplugged whenever `usb-backup.service` is not running.
 
+### Backups from other hosts
+
+Hosts on ZFS send their datasets to `tank/backups/<host>` every night
+(`storage.replication` on the sender, `storage.received` here). They sign in as
+`replication` with the keys under `replication` in `lib/keys.nix`. That account
+may create datasets and add snapshots, and nothing else: only Dixie deletes
+old ones. The copies are encrypted with `tank`'s key.
+
+Chiba has no ZFS and keeps sending its restic backups to `personal_folder`.
+
 ### Drive health
 
 - `smartd` watches every drive, runs a short self-test nightly and a long one
@@ -184,7 +194,8 @@ Stop the Docker stacks first, and dump the Immich and Grimmory databases.
 | Time Machine | RAID volume | Starting fresh is simpler than copying sparse bundles |
 
 Keep two copies of what is irreplaceable: one on the external SSD, one on
-straylight's data disk. Verify both (`rsync --checksum --dry-run`) before
+straylight's data disk. Straylight's own move to ZFS has to wait until that
+copy is no longer needed. Verify both (`rsync --checksum --dry-run`) before
 continuing.
 
 Image the UGOS system SSD to a file as well. Writing it back is the way to

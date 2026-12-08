@@ -10,5 +10,8 @@
       builder = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTON+etnnunpOKx7DG+Hk9teQNrwrSmUSTcs3RuY1RQ wintermute-builder";
     };
   };
+  # The public half of each host's /var/lib/syncoid/id_ed25519, which it replicates its
+  # datasets with; null until the host has generated it.
+  replication.straylight = null;
   straylight-host = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHUM0EkrzPmz6iTD6ul5GQ1xECjbMUoln/cQOO8E2JEx root@straylight";
 }

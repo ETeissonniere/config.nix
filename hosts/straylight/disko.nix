@@ -1,16 +1,6 @@
 { config, ... }:
 let
-  encryptedFilesystem =
-    name: mountpoint:
-    import ../../lib/luks.nix {
-      inherit name;
-      passwordFile = "/tmp/straylight-disk-password";
-      content = {
-        type = "filesystem";
-        format = "ext4";
-        inherit mountpoint;
-      };
-    };
+  passwordFile = "/tmp/straylight-disk-password";
 in
 {
   disko.devices.nodev = {
@@ -47,11 +37,20 @@ in
         };
         root = {
           size = "100%";
-          content = encryptedFilesystem "cryptroot" "/persist";
+          content = import ../../lib/luks.nix {
+            name = "cryptroot";
+            inherit passwordFile;
+            content = {
+              type = "filesystem";
+              format = "ext4";
+              mountpoint = "/persist";
+            };
+          };
         };
       };
     };
   };
+  # Holds the `data` ZFS pool, which storage.nix declares and `zpool-create data` creates.
   disko.devices.disk.data = {
     type = "disk";
     device = "/dev/disk/by-path/pci-0000:02:00.0-nvme-1";
@@ -59,7 +58,11 @@ in
       type = "gpt";
       partitions.data = {
         size = "100%";
-        content = encryptedFilesystem "cryptdata" "/data";
+        content = import ../../lib/luks.nix {
+          name = "cryptdata";
+          inherit passwordFile;
+          content = null;
+        };
       };
     };
   };

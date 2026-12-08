@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 {
   # ZFS refuses to import a pool last used by a host with another ID.
   networking.hostId = "64697869";
@@ -22,6 +22,11 @@
       encrypted = false;
       removable = true;
     };
+  };
+
+  storage.received = {
+    dataset = "tank/backups";
+    from = inputs.self.lib.keys.replication;
   };
 
   services.smartd = {

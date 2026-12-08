@@ -7,6 +7,9 @@ in
 {
   systemd.services."container@slopcannon".reloadIfChanged = true;
 
+  # Snapshots guard against a bad afternoon; the curated backup below is what leaves the machine.
+  storage.datasets."data/slopcannon".snapshots = "hourly";
+
   containers.slopcannon = {
     network = {
       role = "lan";
