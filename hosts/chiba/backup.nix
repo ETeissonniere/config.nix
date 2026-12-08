@@ -1,3 +1,3 @@
 {
-  services.nas-backups.nasShare = "//gollum.local/personal_folder";
+  services.nas-backups.nasShare = "//dixie.local/personal_folder";
 }

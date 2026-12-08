@@ -237,3 +237,16 @@ mirror that `git-mirror` recreates:
 3. Push any repository that only ever lived in Gitea with `git push --mirror`.
 
 Mirrors used to sit under `gh-<owner>`; they now sit under `<owner>`.
+
+### 6. Switch the names over
+
+Deploy chiba once Dixie serves. From then on the old addresses
+(`immich.teiss.org`, `gitea.teiss.org`, …) redirect to the new ones, and
+`nas.teiss.org` is Dixie: SMB and Time Machine there, and a redirect to
+`files.teiss.org` in a browser.
+
+- The Macs keep their settings. Time Machine starts a new backup on the share
+  of the same name unless the old sparse bundle was copied back.
+- The Immich and Jellyfin apps do not follow redirects; enter the new address
+  in each.
+- Chiba and straylight resume their restic backups into `personal_folder`.
