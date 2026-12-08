@@ -17,7 +17,6 @@ in
         paths = [ "/persist/backup-staging/pocket-id/persist/pocket-id/var/lib/pocket-id" ];
         stopService = "container@pocket-id.service";
       };
-      # /home is persisted whole but backed up only through the listed paths.
       straylight.slopcannon = {
         paths = [
           "/data/slopcannon/var/lib/nixos"
@@ -70,6 +69,7 @@ in
       "${home}/.config/gh/hosts.yml"
       "${home}/.t3/userdata/secrets"
       "${home}/.codex/auth.json"
+      "antigravity-oauth-token"
       "${home}/.codex/*.sqlite"
       "${home}/.codex/*.sqlite-wal"
       "${home}/.codex/*.sqlite-shm"

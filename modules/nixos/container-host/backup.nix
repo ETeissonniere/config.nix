@@ -19,13 +19,15 @@ let
       included = lib.filter (dir: !(isTransient dir || lib.elem dir container.backup.exclude)) (
         lib.unique container.persistence.directories
       );
-      selected = lib.concatMap (
-        dir:
-        let
-          subpaths = lib.filter (lib.hasPrefix "${dir}/") container.backup.subpaths;
-        in
-        if subpaths == [ ] then [ dir ] else subpaths
-      ) included;
+      selected = lib.unique (
+        lib.concatMap (
+          dir:
+          let
+            subpaths = lib.filter (lib.hasPrefix "${dir}/") container.backup.subpaths;
+          in
+          if subpaths == [ ] then [ dir ] else subpaths
+        ) included
+      );
     in
     {
       inherit included;
