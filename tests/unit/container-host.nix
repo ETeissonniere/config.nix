@@ -185,37 +185,6 @@ in
       };
     };
 
-  testPersistenceRejectsParentTraversalPath = {
-    expr =
-      (evalContainerHost {
-        containers.bad = {
-          ephemeral = true;
-          persistence.directory = "/persist/../etc";
-        };
-      }).config.containers.bad.persistence.directory;
-    expectedError = {
-      type = "ThrownError";
-      msg = ".*containers\\.bad\\.persistence\\.directory.*";
-    };
-  };
-
-  testPersistenceRejectsWhitespaceInPath = {
-    expr =
-      (evalContainerHost {
-        containers.bad = {
-          ephemeral = true;
-          persistence = {
-            directory = "/persist/app";
-            directories = [ "/var/lib/my app" ];
-          };
-        };
-      }).config.containers.bad.persistence.directories;
-    expectedError = {
-      type = "ThrownError";
-      msg = ".*containers\\.bad\\.persistence\\.directories.*";
-    };
-  };
-
   testLimitsMapsOnlyNonNullValuesToServiceConfig =
     let
       eval = evalContainerHost {

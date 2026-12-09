@@ -35,7 +35,7 @@ check-all workers=num_cpus() worker_memory="":
 unit-test *args:
     {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-unit --command nix-unit --flake "{{ flake }}#unitTests" {{ args }}
 
-# Run discovered VM and sandbox tests on this platform
+# Run discovered VM tests on this platform
 vm-test *args:
     {{ nix }} build "{{ flake }}#tests" --no-link -L {{ args }}
 
