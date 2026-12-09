@@ -39,8 +39,9 @@ in
       ];
     };
     backup = {
-      enable = true;
-      subpaths = [
+      paths = [
+        "/var/lib/nixos"
+        "/etc/ssh"
         "${home}/.claude"
         "${home}/.claude.json"
         "${home}/.codex"

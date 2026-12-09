@@ -41,12 +41,10 @@ in
           directory = state;
           directories = [
             "/home"
-            "/srv"
           ];
         };
         backup = {
-          enable = true;
-          subpaths = [
+          paths = [
             "/home/kept"
             "/home/absent"
           ];
@@ -68,9 +66,9 @@ in
 
     machine.wait_for_unit("multi-user.target")
     machine.succeed(
-        f"mkdir -p {state}/home/kept/nested {state}/home/other {state}/srv",
+        f"mkdir -p {state}/home/kept/nested {state}/home/other",
         f"touch {state}/home/kept/note {state}/home/kept/token {state}/home/kept/nested/secret-by-name",
-        f"touch {state}/home/other/file {state}/srv/file",
+        f"touch {state}/home/other/file",
         f"sqlite3 {database} 'pragma journal_mode=wal; create table t(v);'",
         # A writer keeps the database open with its only row still in the write-ahead log.
         f"systemd-run sqlite3 {database} 'pragma wal_autocheckpoint=0; insert into t values (42);' '.shell sleep infinity'",
@@ -79,7 +77,7 @@ in
 
     machine.succeed("systemctl start restic-backups-probe.service")
     stored = set(machine.succeed(f"{restic} ls latest").splitlines())
-    expected = {f"{state}/home/kept/note", f"{state}/srv/file", snapshot}
+    expected = {f"{state}/home/kept/note", snapshot}
     unwanted = {
         f"{state}/home/other/file",
         f"{state}/home/kept/token",

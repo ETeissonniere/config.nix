@@ -14,9 +14,8 @@
       ];
     };
     backup = {
-      enable = true;
+      paths = [ "/var/lib/pocket-id" ];
       stopWhileCopying = true;
-      exclude = [ "/var/lib/nixos" ];
     };
     secrets.encryption-key = inputs.self.lib.secrets.chiba.pocket-id-encryption-key;
   };
