@@ -1,11 +1,12 @@
 { inputs, ... }:
 {
+  systemd.services."container@coredns".serviceConfig = {
+    MemoryMax = "256M";
+    TasksMax = 128;
+  };
+
   containers.coredns = {
     network.role = "lan";
-    limits = {
-      MemoryMax = "256M";
-      TasksMax = 128;
-    };
     # Keeps Caddy's ACME account and certificate so restarts don't reissue.
     persistence = {
       directory = "/persist/coredns";

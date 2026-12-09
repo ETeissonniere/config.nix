@@ -1,12 +1,13 @@
 { config, inputs, ... }:
 {
+  systemd.services."container@pocket-id".serviceConfig = {
+    MemoryMax = "384M";
+    TasksMax = 128;
+  };
+
   containers.pocket-id = {
     network.hostnames."auth.teiss.org" =
       config.containers.pocket-id.config.services.pocket-id.settings.PORT;
-    limits = {
-      MemoryMax = "384M";
-      TasksMax = 128;
-    };
     persistence = {
       directory = "/persist/pocket-id";
       directories = [

@@ -4,7 +4,14 @@ let
   t3Root = "${home}/.t3/userdata";
 in
 {
-  systemd.services."container@slopcannon".reloadIfChanged = true;
+  systemd.services."container@slopcannon" = {
+    reloadIfChanged = true;
+    serviceConfig = {
+      MemoryMax = "48G";
+      CPUQuota = "800%";
+      TasksMax = 4096;
+    };
+  };
 
   containers.slopcannon = {
     network = {
@@ -13,11 +20,6 @@ in
     };
     # Also bounds in-place switches, and home-manager activation can outlast the default minute.
     timeoutStartSec = "5min";
-    limits = {
-      MemoryMax = "48G";
-      CPUQuota = "800%";
-      TasksMax = 4096;
-    };
     nvidia.enable = true;
     allowedDevices = [
       {

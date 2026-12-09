@@ -20,12 +20,12 @@ in
         {
           options.persistence = {
             directory = lib.mkOption {
-              type = lib.types.nullOr lib.types.path;
+              type = lib.types.nullOr lib.types.externalPath;
               default = null;
               description = "Host directory for persistent state; null disables persistence.";
             };
             directories = lib.mkOption {
-              type = lib.types.listOf lib.types.path;
+              type = lib.types.listOf lib.types.externalPath;
               default = [ ];
               description = "Container directories mounted from the backing directory, so they survive restarts.";
             };
@@ -36,8 +36,7 @@ in
               map (
                 directory:
                 # ID mapping keeps ownership independent of privateUsers=pick.
-                "--bind=${persistence.directory}${directory}:${directory}"
-                + lib.optionalString (config.privateUsers != "no") ":idmap"
+                "--bind=${persistence.directory}${directory}:${directory}:idmap"
               ) (persistence.directories ++ [ "/etc/machine-id" ])
             );
             persistence.directories = lib.mkIf (persistence.directory != null) [
@@ -63,11 +62,6 @@ in
   };
 
   config = lib.mkIf config.boot.enableContainers {
-    assertions = lib.mapAttrsToList (name: container: {
-      assertion = container.ephemeral;
-      message = "containers.${name}.persistence requires ephemeral = true.";
-    }) containersWithPersistence;
-
     systemd.tmpfiles.rules = lib.concatMap (
       container:
       let

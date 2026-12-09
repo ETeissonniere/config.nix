@@ -98,6 +98,7 @@
           assert container_invocation("probe") != probe_invocation, "container kept running"
           in_guest("probe", "test -d /srv/shell")
           in_guest("probe", "test -e /var/lib/kept/file -a ! -e /root/discarded")
+          assert machine.succeed("stat -c %u /var/lib/probe-state/var/lib/kept/file").strip() == "0", "guest root did not map to host root"
 
       with subtest("a reloading container takes a host-side change only when restarted by hand"):
           assert container_invocation("in-place") == in_place_invocation, "container restarted"
