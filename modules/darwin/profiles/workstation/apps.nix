@@ -67,6 +67,12 @@
               ) <<< ${lib.escapeShellArg (builtins.toJSON settings)}
             fi
           '';
+
+        home.activation.hexDockIcon = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          if [ -x /Applications/Hex.app/Contents/MacOS/hex ]; then
+            run /Applications/Hex.app/Contents/MacOS/hex settings apply - <<< '{"show_dock_icon":false}'
+          fi
+        '';
       }
     )
     {
