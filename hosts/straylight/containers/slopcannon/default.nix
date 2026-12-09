@@ -92,6 +92,7 @@ in
         "${t3Root}/logs"
         "${t3Root}/provider-processes"
         "${t3Root}/server-browser"
+        "${t3Root}/server-owner.sqlite"
         "${t3Root}/providers/antigravity/*/usage-home"
         "${antigravity}/bin"
         "${antigravity}/builtin"
