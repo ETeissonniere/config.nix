@@ -31,6 +31,13 @@ let
         ];
       }
     ) (discoverModules ../tests/vm)
+    // lib.mapAttrs (
+      _: path:
+      import path {
+        inherit inputs;
+        pkgs = pkgs.pkgsLinux;
+      }
+    ) (discoverModules ../tests/sandbox)
   );
 
 in
