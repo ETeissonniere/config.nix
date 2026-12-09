@@ -10,12 +10,12 @@ let
 in
 (stable-diffusion-cpp.override { inherit cudaSupport; }).overrideAttrs (
   finalAttrs: old: {
-    version = "master-1203-da1c031";
+    version = "master-1204-682da3a";
     src = fetchFromGitHub {
       owner = "leejet";
       repo = "stable-diffusion.cpp";
       tag = finalAttrs.version;
-      hash = "sha256-GCpGnp7HBDQB0H6TP7NdgOsHXykCSwceBYaA8G4N9sk=";
+      hash = "sha256-xQEwK73G3oK7qz4yVkBd+7/6Ou7maJP2tHR6XxmX8IA=";
       fetchSubmodules = true;
     };
     # CUDA builds exceed hosted CI runners.
