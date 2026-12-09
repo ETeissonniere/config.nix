@@ -2,6 +2,7 @@
 let
   home = "/home/${config.me.username}";
   t3Root = "${home}/.t3/userdata";
+  antigravity = "${t3Root}/providers/antigravity/*/antigravity-acp";
 in
 {
   systemd.services."container@slopcannon" = {
@@ -40,33 +41,35 @@ in
       ];
     };
     backup = {
-      enable = true;
+      paths = [
+        "/var/lib/nixos"
+        "/etc/ssh"
+        "${home}/.claude"
+        "${home}/.claude.json"
+        "${home}/.codex"
+        "${home}/.config"
+        "${home}/.gemini"
+        t3Root
+      ];
       # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
       sqlite = [
         "${home}/.codex/*.sqlite"
         "${home}/.gemini/antigravity-cli/conversation_summaries.db"
-        "${t3Root}/state*.sqlite"
-        "${t3Root}/providers/antigravity/*/antigravity-acp/conversation_summaries.db"
+        "${home}/.gemini/antigravity-cli/conversations/*.db"
+        "${t3Root}/*.sqlite"
+        "${antigravity}/conversation_summaries.db"
+        "${antigravity}/conversations/*.db"
       ];
       exclude = [
-        "${home}/.ssh"
-        "${home}/.aws"
         "${home}/.claude/.credentials.json"
         "${home}/.claude/sessions/*.key"
         "${home}/.codex/auth.json"
         "${home}/.codex/auth.json.lock"
         "${home}/.codex/auth.lock"
         "${home}/.config/gh/hosts.yml"
-        "${home}/.gemini/antigravity-cli/antigravity-oauth-token"
-        "${home}/.git-credentials"
-        "${t3Root}/providers/antigravity/*/antigravity-acp/antigravity-oauth-token"
+        "antigravity-oauth-token"
         "${t3Root}/secrets"
         "${home}/.codex/logs_*.sqlite*"
-        "${home}/.local/share/claude"
-        "${home}/.t3/tools"
-        "${home}/.t3/runtime"
-        "${home}/.t3/scratch"
-        "${home}/.kani"
         "${home}/.claude/backups"
         "${home}/.claude/bridge-spawn"
         "${home}/.claude/cache"
@@ -84,26 +87,19 @@ in
         "${home}/.gemini/antigravity-cli/builtin"
         "${home}/.gemini/antigravity-cli/cache"
         "${home}/.gemini/antigravity-cli/crashes"
-        "${home}/.t3/worktrees"
+        "${home}/.gemini/antigravity-cli/log"
         "${t3Root}/antigravity-tmp"
         "${t3Root}/caches"
+        "${t3Root}/logs"
         "${t3Root}/provider-processes"
         "${t3Root}/server-browser"
-        "${t3Root}/providers/antigravity/*/antigravity-acp/bin"
-        "${t3Root}/providers/antigravity/*/antigravity-acp/builtin"
-        "${t3Root}/providers/antigravity/*/antigravity-acp/cache"
-        "${t3Root}/providers/antigravity/*/antigravity-acp/crashes"
-        "${home}/Developer"
-        "${home}/.cache"
-        "${home}/.cargo/advisory-db"
-        "${home}/.cargo/git"
-        "${home}/.cargo/registry"
-        "${home}/.local/share/Trash"
-        "${home}/.local/share/uv"
-        "${home}/.local/share/zed"
-        "${home}/.local/state/nix"
-        "${home}/.npm"
-        "${home}/.zed_server"
+        "${t3Root}/providers/antigravity/*/usage-home"
+        "${antigravity}/bin"
+        "${antigravity}/builtin"
+        "${antigravity}/cache"
+        "${antigravity}/crashes"
+        "${antigravity}/log"
+        "${antigravity}/worktrees"
       ];
     };
   };
