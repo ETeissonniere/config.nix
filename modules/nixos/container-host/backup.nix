@@ -37,32 +37,16 @@ in
             default = [ ];
             description = "Absolute guest SQLite paths (with optional * wildcards) to snapshot online.";
           };
-          stopWhileCopying = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = ''
-              Stop the container while copying its persisted state to staging, then restart it before uploading.
-              Use for stateful services (such as SQLite databases) that can tolerate a brief nightly restart.
-            '';
-          };
         };
       }
     );
   };
 
   config = lib.mkIf (config.boot.enableContainers && backedUpContainers != { }) {
-    assertions = lib.concatLists (
-      lib.mapAttrsToList (name: container: [
-        {
-          assertion = container.persistence.directory != null;
-          message = "containers.${name}.backup requires persistence.directory to be set.";
-        }
-        {
-          assertion = !container.backup.stopWhileCopying || container.backup.sqlite == [ ];
-          message = "containers.${name}.backup.sqlite is only for live backups.";
-        }
-      ]) backedUpContainers
-    );
+    assertions = lib.mapAttrsToList (name: container: {
+      assertion = container.persistence.directory != null;
+      message = "containers.${name}.backup requires persistence.directory to be set.";
+    }) backedUpContainers;
 
     services.nas-backups.jobs = lib.mapAttrs (
       name: container:
@@ -105,7 +89,6 @@ in
             )
           done
         '';
-        stopService = lib.mkIf container.backup.stopWhileCopying "container@${name}.service";
       }
     ) (lib.filterAttrs (_: container: container.persistence.directory != null) backedUpContainers);
   };

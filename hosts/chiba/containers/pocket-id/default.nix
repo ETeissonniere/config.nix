@@ -15,7 +15,7 @@
     };
     backup = {
       paths = [ "/var/lib/pocket-id" ];
-      stopWhileCopying = true;
+      sqlite = [ "/var/lib/pocket-id/pocket-id.db" ];
     };
     secrets.encryption-key = inputs.self.lib.secrets.chiba.pocket-id-encryption-key;
   };
