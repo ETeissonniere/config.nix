@@ -18,9 +18,15 @@
       KeyRepeat = 2;
       InitialKeyRepeat = 30;
       "com.apple.trackpad.scaling" = 3.0;
+      "com.apple.mouse.tapBehavior" = 1;
     };
 
     ".GlobalPreferences"."com.apple.mouse.scaling" = 3.0;
+    trackpad = {
+      Clicking = true;
+      TrackpadThreeFingerDrag = true;
+    };
+    magicmouse.MouseButtonMode = "TwoButton";
     hitoolbox.AppleFnUsageType = "Start Dictation";
     iCal."first day of week" = "Monday";
 
