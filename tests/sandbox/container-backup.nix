@@ -5,7 +5,7 @@ let
   database = "${state}/home/kept/live.sqlite";
   # The job stages database copies under /run, which the sandbox does not have.
   relocate = builtins.replaceStrings [ "/run/restic-backups-probe" ] [ "/build/staged" ];
-  snapshot = "/build/staged/sqlite/home/kept/live.sqlite";
+  snapshot = "/build/staged/sqlite${database}";
 
   system = pkgs.nixos (
     { lib, ... }:
@@ -22,18 +22,14 @@ let
         encryptionKeyFile = "/dev/null";
       };
       containers.probe = {
-        persistence = {
-          directory = state;
-          directories = [ "/home" ];
-        };
         backup = {
           paths = [
-            "/home/kept"
-            "/home/absent"
+            "${state}/home/kept"
+            "${state}/home/absent"
           ];
-          sqlite = [ "/home/kept/*.sqlite" ];
+          sqlite = [ "${state}/home/kept/*.sqlite" ];
           exclude = [
-            "/home/kept/token"
+            "${state}/home/kept/token"
             "secret-by-name"
           ];
         };

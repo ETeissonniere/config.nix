@@ -34,8 +34,7 @@ in
 {
   imports = [
     ./backup.nix
-    ./limits.nix
-    ./persistence.nix
+    ./volumes.nix
     ./nvidia.nix
     ./secrets.nix
   ];

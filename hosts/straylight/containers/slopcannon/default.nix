@@ -1,11 +1,19 @@
 { config, ... }:
 let
-  home = "/home/${config.me.username}";
+  state = "/data/slopcannon";
+  home = "${state}/home/${config.me.username}";
   t3Root = "${home}/.t3/userdata";
   antigravity = "${t3Root}/providers/antigravity/*/antigravity-acp";
 in
 {
-  systemd.services."container@slopcannon".reloadIfChanged = true;
+  systemd.services."container@slopcannon" = {
+    reloadIfChanged = true;
+    serviceConfig = {
+      MemoryMax = "48G";
+      CPUQuota = "800%";
+      TasksMax = 4096;
+    };
+  };
 
   containers.slopcannon = {
     network = {
@@ -14,11 +22,6 @@ in
     };
     # Also bounds in-place switches, and home-manager activation can outlast the default minute.
     timeoutStartSec = "5min";
-    limits = {
-      MemoryMax = "48G";
-      CPUQuota = "800%";
-      TasksMax = 4096;
-    };
     nvidia.enable = true;
     allowedDevices = [
       {
@@ -30,18 +33,16 @@ in
       "/dev/kvm".isReadOnly = false;
       "/models" = config.containers.slopkiddy.bindMounts."/models";
     };
-    persistence = {
-      directory = "/data/slopcannon";
-      directories = [
-        "/home"
-        "/etc/ssh"
-        "/var/log"
-      ];
+    stateDirectory = state;
+    volumes = {
+      "/home" = "${state}/home";
+      "/etc/ssh" = "${state}/etc/ssh";
+      "/var/log" = "${state}/var/log";
     };
     backup = {
       paths = [
-        "/var/lib/nixos"
-        "/etc/ssh"
+        "${state}/var/lib/nixos"
+        "${state}/etc/ssh"
         "${home}/.claude"
         "${home}/.claude.json"
         "${home}/.codex"

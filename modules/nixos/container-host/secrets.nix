@@ -24,10 +24,7 @@ in
 
           config.extraFlags = lib.mkIf (config.secrets != { }) (
             lib.mkAfter [
-              (
-                "--bind-ro=${secretDirectory name}:/run/secrets"
-                + lib.optionalString (config.privateUsers != "no") ":idmap"
-              )
+              "--bind-ro=${secretDirectory name}:/run/secrets:idmap"
             ]
           );
         }
