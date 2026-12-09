@@ -95,6 +95,7 @@ in
         "${t3Root}/server-owner.sqlite"
         "${t3Root}/providers/antigravity/*/usage-home"
         "${antigravity}/bin"
+        "${antigravity}/brain/*/scratch"
         "${antigravity}/builtin"
         "${antigravity}/cache"
         "${antigravity}/crashes"
