@@ -10,9 +10,7 @@
   containers.tailscale = {
     network.role = "lan";
     enableTun = true;
-    persistence = {
-      directory = "/persist/tailscale";
-      directories = [ "/var/lib/tailscale" ];
-    };
+    stateDirectory = "/persist/tailscale";
+    volumes."/var/lib/tailscale" = "/persist/tailscale/var/lib/tailscale";
   };
 }

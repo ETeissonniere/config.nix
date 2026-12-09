@@ -24,10 +24,8 @@
       systemd.services."container@in-place".reloadIfChanged = true;
 
       containers = bothContainers (name: {
-        persistence = {
-          directory = "/var/lib/${name}-state";
-          directories = [ "/var/lib/kept" ];
-        };
+        stateDirectory = "/var/lib/${name}-state";
+        volumes."/var/lib/kept" = "/var/lib/${name}-state/var/lib/kept";
         config =
           { pkgs, ... }:
           {

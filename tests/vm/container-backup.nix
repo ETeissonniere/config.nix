@@ -37,20 +37,14 @@ in
 
       containers.probe = {
         autoStart = false;
-        persistence = {
-          directory = state;
-          directories = [
-            "/home"
-          ];
-        };
         backup = {
           paths = [
-            "/home/kept"
-            "/home/absent"
+            "${state}/home/kept"
+            "${state}/home/absent"
           ];
-          sqlite = [ "/home/kept/*.sqlite" ];
+          sqlite = [ "${state}/home/kept/*.sqlite" ];
           exclude = [
-            "/home/kept/token"
+            "${state}/home/kept/token"
             "secret-by-name"
           ];
         };
@@ -61,7 +55,7 @@ in
   testScript = ''
     state = "${state}"
     database = f"{state}/home/kept/live.sqlite"
-    snapshot = "/run/restic-backups-probe/sqlite/home/kept/live.sqlite"
+    snapshot = f"/run/restic-backups-probe/sqlite{database}"
     restic = "RESTIC_PASSWORD=probe restic -r ${repository}"
 
     machine.wait_for_unit("multi-user.target")

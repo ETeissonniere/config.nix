@@ -1,4 +1,7 @@
 { config, inputs, ... }:
+let
+  data = "/persist/pocket-id/var/lib/pocket-id";
+in
 {
   systemd.services."container@pocket-id".serviceConfig = {
     MemoryMax = "384M";
@@ -8,15 +11,11 @@
   containers.pocket-id = {
     network.hostnames."auth.teiss.org" =
       config.containers.pocket-id.config.services.pocket-id.settings.PORT;
-    persistence = {
-      directory = "/persist/pocket-id";
-      directories = [
-        "/var/lib/pocket-id"
-      ];
-    };
+    stateDirectory = "/persist/pocket-id";
+    volumes."/var/lib/pocket-id" = data;
     backup = {
-      paths = [ "/var/lib/pocket-id" ];
-      sqlite = [ "/var/lib/pocket-id/pocket-id.db" ];
+      paths = [ data ];
+      sqlite = [ "${data}/pocket-id.db" ];
     };
     secrets.encryption-key = inputs.self.lib.secrets.chiba.pocket-id-encryption-key;
   };

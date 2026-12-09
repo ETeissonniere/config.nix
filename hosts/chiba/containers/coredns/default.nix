@@ -8,10 +8,8 @@
   containers.coredns = {
     network.role = "lan";
     # Keeps Caddy's ACME account and certificate so restarts don't reissue.
-    persistence = {
-      directory = "/persist/coredns";
-      directories = [ "/var/lib/caddy" ];
-    };
+    stateDirectory = "/persist/coredns";
+    volumes."/var/lib/caddy" = "/persist/coredns/var/lib/caddy";
     secrets."caddy.env" = inputs.self.lib.secrets.chiba.caddy-environment;
   };
 }
