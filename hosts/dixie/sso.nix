@@ -9,6 +9,8 @@ let
     "subtitles.teiss.org" = "B&E";
     "book-requests.teiss.org" = "B&E";
     "downloads.teiss.org" = "homelab-admins";
+    "disks.teiss.org" = "homelab-admins";
+    "status.teiss.org" = "homelab-admins";
   };
 in
 {

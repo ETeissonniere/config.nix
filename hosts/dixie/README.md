@@ -20,6 +20,8 @@ Pocket ID unless noted.
 | Books | Any OPDS reader, such as Readest or KOReader | Add the catalog `https://books.teiss.org`, user `books`, shared password. Without an app: open it in Safari, tap a book, then Open in Books |
 | Book requests | Browser | <https://book-requests.teiss.org> |
 | Code | git | `git clone https://git.teiss.org/<owner>/<repo>.git`, with an access token from Forgejo's settings as the password |
+| Drive health | Browser | <https://disks.teiss.org>, for the `homelab-admins` group |
+| Pool and backup status | Browser | <https://status.teiss.org>, for the `homelab-admins` group |
 
 ## Storage
 
