@@ -4,6 +4,12 @@ let
   owner = "${config.me.username} users";
 in
 {
+  storage.datasets = {
+    "data/slopkiddy".snapshots = "hourly";
+    # Downloaded again more easily than restored.
+    "data/models" = { };
+  };
+
   containers.slopkiddy = {
     network.hostnames."openwebui.teiss.org" =
       config.containers.slopkiddy.config.services.open-webui.port;
