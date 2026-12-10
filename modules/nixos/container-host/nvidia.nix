@@ -17,18 +17,9 @@ in
           options.nvidia.enable = lib.mkEnableOption "CUDA access to the host's first NVIDIA GPU";
 
           config = lib.mkIf config.nvidia.enable {
-            allowedDevices = map (node: {
-              inherit node;
-              modifier = "rw";
-            }) gpuDevices;
-            bindMounts =
-              lib.genAttrs gpuDevices (_: {
-                isReadOnly = false;
-              })
-              // {
-                # Use the running host's driver libraries to match its kernel module.
-                "/run/opengl-driver".isReadOnly = true;
-              };
+            devices = gpuDevices;
+            # Use the running host's driver libraries to match its kernel module.
+            bindMounts."/run/opengl-driver".isReadOnly = true;
             config = {
               programs.nix-ld.libraries = [ nvidiaPackage ];
               environment.systemPackages = [ nvidiaPackage.bin ];
