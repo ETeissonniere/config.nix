@@ -64,9 +64,14 @@ then the services that need them fail to start.
 | `github-token` | GitHub token with `repo` and `read:org` |
 | `forgejo-mirror-token` | Forgejo token that can create repositories and organizations |
 | `forgejo-sso-environment` | `CLIENT_ID`, `CLIENT_SECRET` of Forgejo's Pocket ID client |
+| `cache-signing-key` | Secret key from `nix-store --generate-binary-cache-key cache.teiss.org-1` |
 
 The VPN server's public key and endpoint in `containers/media/vpn.nix`, and the
 LAN interface in `configuration.nix`, are placeholders too.
+
+After the install, two things need values that do not exist yet: the cache's
+public key in `modules/common/nix.nix`, so hosts substitute from it, and
+Dixie's SSH host key in `lib/keys.nix`, so the Macs can list it as a builder.
 
 ## Migration from UGOS
 
