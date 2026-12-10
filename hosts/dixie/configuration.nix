@@ -11,6 +11,7 @@
     inputs.self.nixosModules.zfs-storage
 
     ./health.nix
+    ./redirects.nix
     ./shares.nix
     ./sso.nix
     ./storage.nix
