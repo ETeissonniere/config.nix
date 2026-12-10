@@ -5,9 +5,9 @@
   ...
 }:
 let
-  containersWithState = lib.filterAttrs (
-    _: container: container.stateDirectory != null
-  ) config.containers;
+  inStateDirectory =
+    container: volume:
+    container.stateDirectory != null && lib.hasPrefix "${container.stateDirectory}/" volume.hostPath;
 in
 {
   options.containers = lib.mkOption {
@@ -20,7 +20,24 @@ in
         {
           options = {
             volumes = lib.mkOption {
-              type = lib.types.attrsOf lib.types.externalPath;
+              type = lib.types.attrsOf (
+                lib.types.coercedTo lib.types.externalPath (hostPath: { inherit hostPath; }) (
+                  lib.types.submodule (
+                    { name, ... }:
+                    {
+                      options = {
+                        hostPath = lib.mkOption {
+                          type = lib.types.externalPath;
+                          default = "${state}${name}";
+                          defaultText = "The same path under `stateDirectory`.";
+                          description = "Host directory. One outside `stateDirectory` must already exist; the container waits for its filesystem.";
+                        };
+                        isReadOnly = lib.mkEnableOption "mounting the directory read-only";
+                      };
+                    }
+                  )
+                )
+              );
               default = { };
               example = {
                 "/var/lib/app" = "/data/app";
@@ -37,14 +54,17 @@ in
           config = {
             # Upstream bindMounts cannot map ownership outside /nix, which privateUsers=pick needs.
             extraFlags =
-              lib.mapAttrsToList (guest: host: "--bind=${host}:${guest}:idmap") config.volumes
+              lib.mapAttrsToList (
+                guest: volume:
+                "--bind${lib.optionalString volume.isReadOnly "-ro"}=${volume.hostPath}:${guest}:idmap"
+              ) config.volumes
               ++ lib.optional (state != null) "--bind=${state}/etc/machine-id:/etc/machine-id:idmap";
             volumes = lib.mkIf (state != null) {
               # Keeps the user and group IDs that own files in volumes stable.
-              "/var/lib/nixos" = "${state}/var/lib/nixos";
+              "/var/lib/nixos" = { };
               # Wiped on every restart
-              "/tmp" = "${state}/tmp";
-              "/var/tmp" = "${state}/var/tmp";
+              "/tmp" = { };
+              "/var/tmp" = { };
             };
             config = lib.mkIf (state != null) (
               lib.mkMerge [
@@ -71,21 +91,32 @@ in
         ]
         # The ':' prefix sets mode and ownership only on creation, so host
         # activations preserve permissions assigned by the guest service.
-        ++ map (host: "d ${host} :0755 :root :root -") (lib.attrValues container.volumes)
+        ++ map (volume: "d ${volume.hostPath} :0755 :root :root -") (
+          lib.filter (inStateDirectory container) (lib.attrValues container.volumes)
+        )
       ) config.containers
     );
 
     systemd.services = lib.mapAttrs' (
       name: container:
+      let
+        state = container.stateDirectory;
+      in
       lib.nameValuePair "container@${name}" {
-        unitConfig.RequiresMountsFor = [ container.stateDirectory ];
+        unitConfig.RequiresMountsFor =
+          lib.optional (state != null) state
+          ++ map (volume: volume.hostPath) (
+            lib.filter (volume: !inStateDirectory container volume) (lib.attrValues container.volumes)
+          );
         # nspawn needs the persistent identity before the container's systemd starts.
-        preStart = lib.mkBefore ''
-          if [ ! -s ${container.stateDirectory}/etc/machine-id ]; then
-            ${pkgs.systemd}/bin/systemd-id128 new > ${container.stateDirectory}/etc/machine-id
-          fi
-        '';
+        preStart = lib.mkIf (state != null) (
+          lib.mkBefore ''
+            if [ ! -s ${state}/etc/machine-id ]; then
+              ${pkgs.systemd}/bin/systemd-id128 new > ${state}/etc/machine-id
+            fi
+          ''
+        );
       }
-    ) containersWithState;
+    ) (lib.filterAttrs (_: container: container.volumes != { }) config.containers);
   };
 }
