@@ -10,6 +10,7 @@
     inputs.self.nixosModules.system-disk
     inputs.self.nixosModules.zfs-storage
 
+    ./health.nix
     ./shares.nix
     ./sso.nix
     ./storage.nix
