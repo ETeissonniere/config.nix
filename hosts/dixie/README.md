@@ -81,6 +81,9 @@ then the services that need them fail to start.
 The VPN server's public key and endpoint in `containers/media/vpn.nix`, and the
 LAN interface in `configuration.nix`, are placeholders too.
 
+After the install, add Dixie's SSH host key to `lib/keys.nix`, so the Macs can
+list it as a builder.
+
 ## Migration from UGOS
 
 The same machine is reinstalled, so the data on its drives has to leave and
