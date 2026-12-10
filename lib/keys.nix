@@ -10,5 +10,6 @@
       builder = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTON+etnnunpOKx7DG+Hk9teQNrwrSmUSTcs3RuY1RQ wintermute-builder";
     };
   };
+  replication = { };
   straylight-host = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHUM0EkrzPmz6iTD6ul5GQ1xECjbMUoln/cQOO8E2JEx root@straylight";
 }

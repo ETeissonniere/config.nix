@@ -46,6 +46,10 @@ Datasets marked `backup = true` are copied to the USB SSD when it is plugged in,
 and nightly while it stays connected. It can be unplugged whenever
 `usb-backup.service` is not running.
 
+Hosts on ZFS send their datasets to `tank/backups/<host>` every night, with the
+keys under `replication` in `lib/keys.nix`. Chiba has no ZFS and keeps sending
+its restic backups to `personal_folder`.
+
 ### Checking drive health
 
 ```sh

@@ -12,6 +12,7 @@
 
     ./health.nix
     ./leds.nix
+    ./received-backups.nix
     ./redirects.nix
     ./shares.nix
     ./sso.nix
