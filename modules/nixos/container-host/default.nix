@@ -125,6 +125,7 @@ in
                   sshKeys = lib.mkDefault hostConfig.me.sshKeys;
                 };
                 system.stateVersion = lib.mkDefault hostConfig.system.stateVersion;
+                time.timeZone = lib.mkDefault hostConfig.time.timeZone;
                 # Containers share the host store, so only the host schedules garbage collection.
                 nix.gc.automatic = lib.mkForce false;
                 services.journald.settings.Journal.SystemMaxUse =

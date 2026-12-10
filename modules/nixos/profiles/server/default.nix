@@ -16,6 +16,7 @@
   environment.systemPackages = [ pkgs.ghostty.terminfo ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+  time.timeZone = "America/Los_Angeles";
   zramSwap.enable = true;
   hardware.enableRedistributableFirmware = lib.mkDefault true;
 
