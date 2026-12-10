@@ -31,10 +31,6 @@ let
         answer auto
       }'') proxiedHostnames}
     rewrite stop {
-      name regex ^(${lib.concatStringsSep "|" nasAliases})[.]teiss[.]org[.]$ gollum.local.
-      answer auto
-    }
-    rewrite stop {
       name regex ^([a-z0-9-]+)[.]lan[.]teiss[.]org[.]$ {1}.local.
       answer auto
     }
@@ -48,20 +44,6 @@ let
     cache 30
     log
   '';
-  nasAliases = [
-    "grimmory"
-    "shelfmark"
-    "dockhand"
-    "nas"
-    "immich"
-    "gitea"
-    "sonarr"
-    "radarr"
-    "prowlarr"
-    "qbit"
-    "jellyfin"
-    "bazarr"
-  ];
 in
 {
   imports = [ ./nts-server.nix ];
