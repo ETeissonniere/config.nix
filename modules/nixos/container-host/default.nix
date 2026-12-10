@@ -22,18 +22,14 @@ let
   proxiedHosts = lib.concatMapAttrs (
     name: container:
     lib.mapAttrs (_: port: {
-      extraConfig = ''
-        tls {
-          protocols ${tls.caddyProtocols}
-        }
-
-        reverse_proxy ${containerAddress name}:${toString port}'';
+      extraConfig = "reverse_proxy ${containerAddress name}:${toString port}";
     }) container.network.hostnames
   ) config.containers;
 in
 {
   imports = [
     ./backup.nix
+    ./devices.nix
     ./volumes.nix
     ./nvidia.nix
     ./secrets.nix
@@ -49,6 +45,18 @@ in
       type = lib.types.str;
       description = "Physical LAN interface to attach to br-lan.";
     };
+  };
+
+  options.services.caddy.virtualHosts = lib.mkOption {
+    type = lib.types.attrsOf (
+      lib.types.submodule {
+        config.extraConfig = lib.mkOrder 400 ''
+          tls {
+            protocols ${tls.caddyProtocols}
+          }
+        '';
+      }
+    );
   };
 
   options.containers = lib.mkOption {
