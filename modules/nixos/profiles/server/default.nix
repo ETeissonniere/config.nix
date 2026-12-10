@@ -46,5 +46,12 @@
   # passwordless sudo; every other machine trusts only root.
   nix.settings.trusted-users = [ config.me.username ];
   nix.gc.dates = "weekly";
+
+  # Scraped by the monitoring on dixie; the systemd collector reports failed units.
+  services.prometheus.exporters.node = {
+    enable = true;
+    enabledCollectors = [ "systemd" ];
+    openFirewall = true;
+  };
   services.journald.settings.Journal.SystemMaxUse = lib.mkDefault "1G";
 }
