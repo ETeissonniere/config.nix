@@ -18,4 +18,5 @@
   };
   security.tpm2.enable = true;
   environment.systemPackages = [ pkgs.sbctl ];
+  preservation.preserveAt."/persist".directories = [ "/var/lib/sbctl" ];
 }
