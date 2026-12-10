@@ -32,6 +32,7 @@ in
           "auth.teiss.org chiba.local"
           "openwebui.teiss.org straylight.local"
           "t3.teiss.org straylight.local"
+          "photos.teiss.org dixie.local"
         ];
     expected = [ ];
   };
