@@ -6,6 +6,8 @@ let
   antigravity = "${t3Root}/providers/antigravity/*/antigravity-acp";
 in
 {
+  imports = [ ./serial.nix ];
+
   systemd.services."container@slopcannon" = {
     reloadIfChanged = true;
     serviceConfig = {
