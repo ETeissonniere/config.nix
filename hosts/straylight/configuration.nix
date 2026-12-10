@@ -11,8 +11,10 @@
     inputs.self.nixosModules.secure-boot
     inputs.self.nixosModules.system-disk
     inputs.self.nixosModules.wake-on-lan
+    inputs.self.nixosModules.zfs-storage
 
     ./disko.nix
+    ./storage.nix
   ];
 
   containerHost.network.mainNetworkInterface = "enp12s0";

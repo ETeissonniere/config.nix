@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -22,6 +23,11 @@
       disks = [ "/dev/disk/by-id/REPLACE-WITH-USB-SSD" ];
       encrypted = false;
     };
+  };
+
+  storage.received = {
+    dataset = "tank/backups";
+    from = inputs.self.lib.keys.replication;
   };
 
   services.smartd = {

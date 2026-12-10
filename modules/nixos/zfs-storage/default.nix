@@ -76,6 +76,8 @@ let
   '';
 in
 {
+  imports = [ ./replication.nix ];
+
   options.storage = {
     keyDirectory = lib.mkOption {
       type = lib.types.path;
