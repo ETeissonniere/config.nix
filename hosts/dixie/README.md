@@ -20,6 +20,7 @@ Pocket ID unless noted.
 | Books | Any OPDS reader, such as Readest or KOReader | Add the catalog `https://books.teiss.org`, user `books`, shared password. Without an app: open it in Safari, tap a book, then Open in Books |
 | Book requests | Browser | <https://book-requests.teiss.org> |
 | Code | git | `git clone https://git.teiss.org/<owner>/<repo>.git`, with an access token from Forgejo's settings as the password |
+| Alerts | ntfy | Subscribe to `homelab` on the server `https://alerts.teiss.org`. On Android, opening `ntfy://alerts.teiss.org/homelab` does it |
 
 ## Storage
 
@@ -65,6 +66,7 @@ then the services that need them fail to start.
 | `forgejo-mirror-token` | Forgejo token that can create repositories and organizations |
 | `forgejo-sso-environment` | `CLIENT_ID`, `CLIENT_SECRET` of Forgejo's Pocket ID client |
 | `cache-signing-key` | Secret key from `nix-store --generate-binary-cache-key cache.teiss.org-1` |
+| `grafana-secret-key` | Any long random string |
 
 The VPN server's public key and endpoint in `containers/media/vpn.nix`, and the
 LAN interface in `configuration.nix`, are placeholders too.
@@ -72,6 +74,8 @@ LAN interface in `configuration.nix`, are placeholders too.
 After the install, two things need values that do not exist yet: the cache's
 public key in `modules/common/nix.nix`, so hosts substitute from it, and
 Dixie's SSH host key in `lib/keys.nix`, so the Macs can list it as a builder.
+
+Nothing watches Dixie itself: if it is down, no alert is sent.
 
 ## Migration from UGOS
 
