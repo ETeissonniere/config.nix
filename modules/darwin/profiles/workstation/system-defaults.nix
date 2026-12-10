@@ -24,7 +24,9 @@
     ".GlobalPreferences"."com.apple.mouse.scaling" = 3.0;
     trackpad = {
       Clicking = true;
-      TrackpadThreeFingerDrag = true;
+      TrackpadThreeFingerDrag = false;
+      TrackpadThreeFingerHorizSwipeGesture = 2;
+      TrackpadThreeFingerVertSwipeGesture = 2;
     };
     magicmouse.MouseButtonMode = "TwoButton";
     hitoolbox.AppleFnUsageType = "Start Dictation";
