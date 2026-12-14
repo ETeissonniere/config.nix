@@ -12,12 +12,12 @@ let
 in
 (llama-cpp.override { inherit cudaSupport; }).overrideAttrs (
   finalAttrs: old: {
-    version = "b13085";
+    version = "b13267";
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       rev = finalAttrs.version;
-      hash = "sha256-g48L4XlzRq3ONWpZj0LrO69j5eWQRiQHFCT2wgD8vTc=";
+      hash = "sha256-D5tG8yJ4ClnwCDCQGALkmZ7s8Anz/YEbHk41dgbtGWg=";
     };
 
     # Skip the chat UI: upstream moved it to ui/ (broken in nixpkgs) and Slopkiddy uses Open WebUI.
