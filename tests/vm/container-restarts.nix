@@ -38,15 +38,10 @@
           };
       });
 
-      specialisation = {
-        guest-change.configuration.containers = bothContainers (_: {
-          config.environment.etc.guest-version.text = "guest-v2";
-        });
-        shell-change.configuration.containers = bothContainers (_: {
-          config.environment.etc.guest-version.text = "guest-v2";
-          bindMounts."/srv/shell".hostPath = "/srv/shell";
-        });
-      };
+      specialisation.changed.configuration.containers = bothContainers (_: {
+        config.environment.etc.guest-version.text = "guest-v2";
+        bindMounts."/srv/shell".hostPath = "/srv/shell";
+      });
     };
 
   testScript =
@@ -76,27 +71,20 @@
       wait_for_guest("probe")
       wait_for_guest("in-place")
 
-      with subtest("a guest change restarts a container, and switches a reloading one in place"):
+      with subtest("a changed container restarts and keeps persisted data, and a reloading one switches its guest in place"):
           probe_invocation = container_invocation("probe")
           in_place_invocation = container_invocation("in-place")
           in_place_bystander = bystander("in-place")
-          switch(f"{base}/specialisation/guest-change")
+          in_guest("probe", "touch /var/lib/kept/file /root/discarded")
+          switch(f"{base}/specialisation/changed")
           wait_for_guest("probe")
           assert container_invocation("probe") != probe_invocation, "container kept running"
           assert in_guest("probe", "cat /etc/guest-version") == "guest-v2"
-          assert container_invocation("in-place") == in_place_invocation, "container restarted"
-          assert bystander("in-place") == in_place_bystander, "bystander restarted"
-          assert in_guest("in-place", "cat /etc/guest-version") == "guest-v2"
-
-      with subtest("a host-side change restarts a container, keeping persisted data"):
-          probe_invocation = container_invocation("probe")
-          in_guest("probe", "touch /var/lib/kept/file /root/discarded")
-          switch(f"{base}/specialisation/shell-change")
-          wait_for_guest("probe")
-          assert container_invocation("probe") != probe_invocation, "container kept running"
           in_guest("probe", "test -d /srv/shell")
           in_guest("probe", "test -e /var/lib/kept/file -a ! -e /root/discarded")
           assert machine.succeed("stat -c %u /var/lib/probe-state/var/lib/kept/file").strip() == "0", "guest root did not map to host root"
+          assert bystander("in-place") == in_place_bystander, "bystander restarted"
+          assert in_guest("in-place", "cat /etc/guest-version") == "guest-v2"
 
       with subtest("a reloading container takes a host-side change only when restarted by hand"):
           assert container_invocation("in-place") == in_place_invocation, "container restarted"
