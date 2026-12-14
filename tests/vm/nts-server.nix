@@ -9,7 +9,7 @@ let
     pkgs.runCommand "test-${name}-certificate" { } ''
       mkdir $out
       ${lib.getExe pkgs.openssl} req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
-        -keyout $out/key.pem -out $out/cert.pem -days 36500 -subj /CN=${lib.head names} \
+        -keyout $out/key.pem -out $out/cert.pem -days 36501 -subj /CN=${lib.head names} \
         -addext subjectAltName=${lib.concatMapStringsSep "," (n: "DNS:${n}") names}
     '';
   chibaCertificate = certificate "chiba" [ dns.dotName ];
