@@ -6,6 +6,6 @@
       modesetting.enable = true;
       nvidiaSettings = false;
     };
-    nvidia-container-toolkit.enable = true;
+    graphics.enable = true;
   };
 }
