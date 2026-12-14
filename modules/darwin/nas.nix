@@ -98,7 +98,8 @@ in
       command = "${mountShares}";
       serviceConfig = {
         RunAtLoad = true;
-        StartInterval = 300;
+        LaunchEvents."com.apple.notifyd.matching".network-change.Notification =
+          "com.apple.system.config.network_change";
         ProcessType = "Background";
       };
     };
