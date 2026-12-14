@@ -8,7 +8,7 @@ default:
 # Evaluate a host's configuration; on a machine that is not a host, evaluate every host
 check target=host:
     if [ "{{ target }}" = "{{ host }}" ] && [ ! -d "{{ justfile_directory() }}/hosts/{{ host }}" ]; then \
-        just check-all; \
+        {{ just_executable() }} check-all; \
     else \
         {{ nix }} eval "{{ flake }}#hostChecks.{{ target }}.drvPath"; \
     fi

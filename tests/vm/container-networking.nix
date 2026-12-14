@@ -110,15 +110,9 @@ in
           return host.succeed(f"nixos-container run {name} -- {command}").strip()
 
       def all_fail(machine, commands):
-          lines = ["pids=()", "cmds=()"]
-          for command in commands:
-              lines.append(f"({command}) >/dev/null 2>&1 & pids+=($!); cmds+=({shlex.quote(command)})")
-          lines.append(
-              'rc=0; for i in "''${!pids[@]}"; do'
-              ' if wait "''${pids[$i]}"; then echo "unexpectedly succeeded: ''${cmds[$i]}" >&2; rc=1; fi;'
-              ' done; exit $rc'
-          )
-          machine.succeed("\n".join(lines))
+          script = " ".join(f"(({command}) >/dev/null 2>&1 && echo {shlex.quote(command)}) &" for command in commands)
+          reached = machine.succeed(f"{script} wait")
+          assert not reached, f"unexpectedly succeeded:\n{reached}"
 
       def wait_for_guests():
           for name in ["app", "other", "dev"]:
@@ -171,8 +165,10 @@ in
 
       with subtest("a LAN guest's proxied port stays off the LAN without its firewall"):
           in_guest("dev", "systemctl stop firewall")
-          lan.fail(f"curl -sf --connect-timeout 1 --max-time 5 http://{dev_lan}:3000/")
-          lan.fail(f"curl -sf --connect-timeout 1 --max-time 5 http://{dev}:3000/")
+          all_fail(lan, [
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{dev_lan}:3000/",
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{dev}:3000/",
+          ])
           assert lan.succeed(f"curl -sf --max-time 5 http://{dev_lan}:4000/").strip() == "devserver"
           assert lan.succeed(https("dev.test", host_address)).strip() == "dev"
           in_guest("dev", "systemctl start firewall")
