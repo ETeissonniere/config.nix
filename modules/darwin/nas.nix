@@ -49,17 +49,24 @@ let
     mkdir -p "$stateDir"
     printf '%s\n' ${credentialRevision} > "$stateDir/credential-revision"
   '';
-  # Run once at login to mount the configured NAS shares.
+  # Mount the configured NAS shares at login and after network changes.
   mountShares = pkgs.writeShellScript "nas-mount" ''
     set -euo pipefail
     # Skip mounting if the NAS is unreachable or its password hasn't been saved.
-    # Connect through Finder later when the NAS is available.
     /usr/bin/nc -z -G 3 ${lib.escapeShellArg cfg.smbServerHost} 445 >/dev/null 2>&1 || exit 0
     /usr/bin/security find-internet-password ${keychainArgs} >/dev/null 2>&1 || exit 0
-    ${lib.concatMapStringsSep "\n" (share: ''
-      /usr/bin/osascript -e 'on run arguments' -e 'mount volume (item 1 of arguments)' -e 'end run' \
-        ${lib.escapeShellArg "smb://${lib.escapeURL cfg.smbAccount}@${cfg.smbServerHost}/${lib.escapeURL share}"}
-    '') cfg.smbShares}
+    mounts=$(/sbin/mount)
+    ${lib.concatMapStringsSep "\n" (
+      share:
+      let
+        location = "//${lib.escapeURL cfg.smbAccount}@${cfg.smbServerHost}/${lib.escapeURL share}";
+      in
+      ''
+        /usr/bin/grep -qF ${lib.escapeShellArg "${location} on "} <<< "$mounts" ||
+          /usr/bin/osascript -e 'on run arguments' -e 'mount volume (item 1 of arguments)' -e 'end run' \
+            ${lib.escapeShellArg "smb:${location}"}
+      ''
+    ) cfg.smbShares}
   '';
 in
 {
@@ -70,7 +77,7 @@ in
     smbShares = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      description = "SMB shares to mount at login when the NAS is reachable.";
+      description = "SMB shares to keep mounted while the NAS is reachable.";
     };
     agePasswordFile = lib.mkOption {
       type = lib.types.path;
@@ -91,6 +98,8 @@ in
       command = "${mountShares}";
       serviceConfig = {
         RunAtLoad = true;
+        LaunchEvents."com.apple.notifyd.matching".network-change.Notification =
+          "com.apple.system.config.network_change";
         ProcessType = "Background";
       };
     };
