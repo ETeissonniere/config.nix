@@ -30,19 +30,7 @@ in
     };
   };
 
-  config.services.stable-diffusion-cpp.command = lib.escapeShellArgs (
-    [ (lib.getExe' cfg.package "sd-server") ]
-    ++ (lib.cli.toCommandLine (name: {
-      option =
-        if lib.hasPrefix "-" name then
-          name
-        else if builtins.stringLength name > 1 then
-          "--${name}"
-        else
-          "-${name}";
-      sep = null;
-      explicitBool = false;
-      formatArg = lib.generators.mkValueStringDefault { };
-    }) cfg.settings)
-  );
+  config.services.stable-diffusion-cpp.command =
+    import ../command.nix lib (lib.getExe' cfg.package "sd-server")
+      cfg.settings;
 }
