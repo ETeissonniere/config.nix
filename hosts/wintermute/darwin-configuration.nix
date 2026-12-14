@@ -5,12 +5,10 @@
     inputs.self.darwinModules.profiles.desktop
   ];
 
-  workstation = {
-    nas.enable = true;
-    timeMachineOnNAS.enable = true;
-    linuxBuilder.enable = true;
-    nixRemoteBuilders.enable = true;
-  };
+  services.nas.enable = true;
+  services.time-machine.enable = true;
+  nix.linux-builder.enable = true;
+  nix.remoteBuilders.enable = true;
 
   # Compatibility baseline for this installation; do not bump during updates.
   system.stateVersion = 6;

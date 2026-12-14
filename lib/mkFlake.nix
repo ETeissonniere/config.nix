@@ -16,6 +16,8 @@ let
       value = path + "/${name}";
     }) entries;
 
+  modulesWithProfiles =
+    path: discoverModules path // { profiles = discoverModules (path + "/profiles"); };
 in
 {
   overlays.default =
@@ -26,33 +28,13 @@ in
       prev.callPackage path (
         lib.optionalAttrs (lib.functionArgs (import path) ? ${name}) { ${name} = prev.${name}; }
       )
-    ) (discoverModules ../packages)
-    // {
-      # nix-update 1.16 reports Git source paths before Nix writes them to the store.
-      nix-update = prev.nix-update.overrideAttrs (old: {
-        postPatch =
-          (old.postPatch or "")
-          + lib.optionalString (lib.versionOlder old.version "1.17") ''
-            substituteInPlace nix_update/options.py \
-              --replace-fail '["nix", "flake", "metadata", "--json"]' '["nix", "flake", "prefetch", "--json", "."]' \
-              --replace-fail 'metadata.get("path")' 'metadata.get("storePath")'
-          '';
-      });
-    };
+    ) (discoverModules ../packages);
   lib.keys = import ./keys.nix;
   lib.secrets = import ./secrets.nix { inherit lib; };
-  lib.commonModules = discoverModules ../modules/common // {
-    profiles = discoverModules ../modules/common/profiles;
-  };
-  darwinModules = discoverModules ../modules/darwin // {
-    profiles = discoverModules ../modules/darwin/profiles;
-  };
-  nixosModules = discoverModules ../modules/nixos // {
-    profiles = discoverModules ../modules/nixos/profiles;
-  };
-  homeModules = discoverModules ../modules/home // {
-    profiles = discoverModules ../modules/home/profiles;
-  };
+  lib.commonModules = modulesWithProfiles ../modules/common;
+  darwinModules = modulesWithProfiles ../modules/darwin;
+  nixosModules = modulesWithProfiles ../modules/nixos;
+  homeModules = modulesWithProfiles ../modules/home;
 }
 // import ./hosts.nix { inherit inputs; }
 // import ./tools.nix { inherit inputs discoverModules; }

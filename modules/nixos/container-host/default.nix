@@ -120,10 +120,7 @@ in
                     }
                   )
                 ];
-                me = lib.mkIf (options ? me) {
-                  username = lib.mkDefault hostConfig.me.username;
-                  sshKeys = lib.mkDefault hostConfig.me.sshKeys;
-                };
+                nixpkgs.pkgs = lib.mkDefault pkgs;
                 system.stateVersion = lib.mkDefault hostConfig.system.stateVersion;
                 time.timeZone = lib.mkDefault hostConfig.time.timeZone;
                 # Containers share the host store, so only the host schedules garbage collection.

@@ -24,10 +24,11 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # The flake input update refreshes caddy-cloudflare, whose hash follows the nixpkgs Caddy version.
       - id: matrix
         run: |
           packages=$(nix eval --json .#apps.x86_64-linux --apply builtins.attrNames \
-            | jq -c 'map(select(startswith("update-")) | ltrimstr("update-"))')
+            | jq -c 'map(select(startswith("update-")) | ltrimstr("update-")) - ["caddy-cloudflare"]')
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
   update:

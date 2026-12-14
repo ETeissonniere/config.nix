@@ -53,7 +53,7 @@ in
     imports = [ ../../modules/nixos/encrypted-dns ];
     networking.interfaces.eth1.ipv4.routes = hostRoutes [ resolverAddress ];
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
-    environment.systemPackages = [ pkgs.curlHTTP3 ];
+    environment.systemPackages = [ pkgs.curl ];
   };
 
   nodes.cloudflare = {

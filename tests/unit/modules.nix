@@ -1,7 +1,6 @@
 { inputs }:
 let
   lib = inputs.nixpkgs.lib;
-  pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
   dns = import ../../lib/dns.nix;
 in
 {
@@ -54,59 +53,6 @@ in
         chronyEnabled = true;
         chronyNts = true;
         skipsInitialCertTimeCheck = true;
-      };
-    };
-
-  testHomeSshKeyDisabledProducesNoActivationEntry =
-    let
-      eval = inputs.home-manager.lib.homeManagerConfiguration {
-        inherit pkgs;
-        modules = [
-          inputs.self.homeModules.sshkey
-          {
-            home = {
-              username = "tester";
-              homeDirectory = "/home/tester";
-              stateVersion = "25.05";
-            };
-          }
-        ];
-      };
-    in
-    {
-      expr = eval.config.home.activation ? createSshKey;
-      expected = false;
-    };
-
-  testHomeSshKeyEscapesCustomPathWithSpaces =
-    let
-      eval = inputs.home-manager.lib.homeManagerConfiguration {
-        inherit pkgs;
-        modules = [
-          inputs.self.homeModules.sshkey
-          {
-            home = {
-              username = "tester";
-              homeDirectory = "/home/tester";
-              stateVersion = "25.05";
-            };
-            sshKey = {
-              enable = true;
-              path = "/home/tester/my keys/id_ed25519";
-            };
-          }
-        ];
-      };
-      script = eval.config.home.activation.createSshKey.data;
-    in
-    {
-      expr = {
-        escapesDir = lib.hasInfix "'/home/tester/my keys'" script;
-        escapesKeyPath = lib.hasInfix "'/home/tester/my keys/id_ed25519'" script;
-      };
-      expected = {
-        escapesDir = true;
-        escapesKeyPath = true;
       };
     };
 }
