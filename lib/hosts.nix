@@ -42,6 +42,11 @@ let
     ) (discoverGuests hostDirectory);
   };
 
+  nixpkgsModule = {
+    nixpkgs.overlays = [ inputs.self.overlays.default ];
+    nixpkgs.config.allowUnfree = true;
+  };
+
   hostSystems = lib.mapAttrs (
     hostName: hostDirectory:
     inputs.nixpkgs.lib.nixosSystem {
@@ -50,18 +55,16 @@ let
         inputs.agenix.nixosModules.default
         inputs.agenix-rekey.nixosModules.default
         inputs.self.lib.commonModules.profiles.base
-        { nixpkgs.overlays = [ inputs.self.overlays.default ]; }
+        nixpkgsModule
         (hostDirectory + "/configuration.nix")
-        {
-          # Native containers evaluate a separate nixpkgs instance.
-          options.containers = lib.mkOption {
-            type = lib.types.attrsOf (
-              lib.types.submodule {
-                config.config.nixpkgs.overlays = [ inputs.self.overlays.default ];
-              }
-            );
-          };
-        }
+        (
+          { pkgs, ... }:
+          {
+            options.containers = lib.mkOption {
+              type = lib.types.attrsOf (lib.types.submodule { config.config.nixpkgs.pkgs = lib.mkDefault pkgs; });
+            };
+          }
+        )
         inputs.home-manager.nixosModules.home-manager
         { home-manager.users = discoverUsers hostDirectory; }
         inputs.self.lib.commonModules.secrets
@@ -80,7 +83,7 @@ in
         inputs.agenix.darwinModules.default
         inputs.agenix-rekey.darwinModules.default
         inputs.self.lib.commonModules.profiles.base
-        { nixpkgs.overlays = [ inputs.self.overlays.default ]; }
+        nixpkgsModule
         inputs.self.darwinModules.profiles.base
         (hostDirectory + "/darwin-configuration.nix")
         inputs.home-manager.darwinModules.home-manager
