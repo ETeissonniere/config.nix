@@ -54,16 +54,15 @@
             run /Applications/Hex.app/Contents/MacOS/hex settings apply - <<< '{"show_dock_icon":false}'
           fi
         '';
+
+        programs.ghostty.package = null;
+        programs.rex = {
+          enable = true;
+          package = null;
+        };
+        programs.zed-editor.package = null;
       }
     )
-    {
-      programs.ghostty.package = null;
-      programs.rex = {
-        enable = true;
-        package = null;
-      };
-      programs.zed-editor.package = null;
-    }
   ];
 
   system.defaults.CustomUserPreferences."com.google.GeminiMacOS.shareddata".statusBar_showInMenuBar =
