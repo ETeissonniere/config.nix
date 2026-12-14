@@ -32,18 +32,18 @@
     ]:
         with subtest(f"{activity} resets the idle deadline and keeps the builder alive"):
             machine.succeed("systemctl start builder-idle-shutdown")
-            machine.sleep(2)
+            machine.sleep(1)
             machine.succeed(start)
             machine.wait_until_succeeds(ready, timeout=10)
             machine.succeed("systemctl start builder-idle-shutdown")
-            machine.sleep(2)
+            machine.sleep(1)
             machine.succeed("systemctl start builder-idle-shutdown")
             machine.succeed(stop)
 
     with subtest("builder shuts down once activity stops and the idle deadline expires"):
         machine.wait_until_fails("ss -Htn state established '( sport = :22 )' | grep .")
         machine.succeed("systemctl start builder-idle-shutdown")
-        machine.sleep(2)
+        machine.sleep(1)
         machine.succeed("systemctl start --no-block builder-idle-shutdown")
         machine.wait_for_shutdown()
   '';
