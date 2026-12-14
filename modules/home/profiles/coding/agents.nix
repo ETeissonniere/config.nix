@@ -1,22 +1,28 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
+let
+  rex = inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex;
+  skills = lib.mkIf config.programs.rex.enable {
+    rex = pkgs.runCommand "rex-skill" { } ''
+      HOME=$TMPDIR ${rex}/bin/rex --autostart=false skill setup
+      cp -r $TMPDIR/.agents/skills/rex $out
+    '';
+  };
+in
 {
   imports = [
     ./t3.nix
   ];
 
   config = {
-    programs.ai = {
-      claude-code.enable = true;
-      codex.enable = true;
-      antigravity-cli.enable = true;
-    };
-
     programs.claude-code = {
+      enable = true;
+      inherit skills;
       mutableSettings = true;
       settings.attribution = {
         commit = "";
@@ -26,6 +32,8 @@
     };
 
     programs.codex = {
+      enable = true;
+      inherit skills;
       mutableSettings = true;
       settings = {
         approval_policy = lib.mkDefault "on-request";
@@ -37,6 +45,8 @@
     };
 
     programs.antigravity-cli = {
+      enable = true;
+      inherit skills;
       package = pkgs.antigravity-cli;
       mutableSettings = true;
       settings = {
