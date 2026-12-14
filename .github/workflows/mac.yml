@@ -1,0 +1,39 @@
+name: Mac build
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/mac.yml
+      - flake.lock
+      - flake.nix
+      - hosts/armitage/**
+      - hosts/wintermute/**
+      - lib/**
+      - modules/common/**
+      - modules/darwin/**
+      - modules/home/**
+      - packages/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build wintermute without its Linux builder
+        # The builder's guest is a Linux system, which a macOS runner cannot build.
+        run: |
+          nix build --no-link --impure --expr '
+            ((builtins.getFlake "git+file://${{ github.workspace }}").darwinConfigurations.wintermute.extendModules {
+              modules = [ ({ lib, ... }: { nix.linux-builder.enable = lib.mkForce false; }) ];
+            }).system'
