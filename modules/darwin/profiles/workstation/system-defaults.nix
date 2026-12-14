@@ -1,4 +1,26 @@
-{ ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  user = lib.escapeShellArg config.system.primaryUser;
+  asUser = ''/bin/launchctl asuser "$(id -u ${user})" sudo -H -u ${user}'';
+  shift = 131072;
+  command = 1048576;
+  screenshotSelectionToClipboard = lib.generators.toPlist { escape = true; } {
+    enabled = true;
+    value = {
+      type = "standard";
+      parameters = [
+        (lib.strings.charToInt "s")
+        1
+        (shift + command)
+      ];
+    };
+  };
+in
 {
   system.defaults = {
     screensaver = {
@@ -59,13 +81,11 @@
   };
   power.sleep.display = 10;
 
-  # Cmd+Shift+S copies a screenshot selection to the clipboard.
-  system.keyboard.symbolicHotkeys."31" = {
-    characterCode = 115;
-    keyCode = 1;
-    modifiers = [
-      "command"
-      "shift"
-    ];
-  };
+  system.activationScripts.postActivation.text = ''
+    ${asUser} ${lib.getExe pkgs.defaultbrowser} chrome
+    ${asUser} /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
+      -dict-add 31 ${lib.escapeShellArg screenshotSelectionToClipboard}
+    echo >&2 "Setting up wallpaper..."
+    ${asUser} ${lib.getExe pkgs.desktoppr} ${../../../../assets/wallpaper-robot.jpg}
+  '';
 }

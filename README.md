@@ -31,14 +31,12 @@ authentication and signing. Run `just mac-keys` to print the keys a new Mac
 adds to `lib/keys.nix` and `secrets/recipients/`.
 
 Macs use the Darwin `workstation` profile for their apps and settings.
-Each host enables the features it uses: `workstation.nas.enable`,
-`workstation.timeMachineOnNAS.enable`, `workstation.linuxBuilder.enable`, and
-`workstation.nixRemoteBuilders.enable`. Time Machine on the NAS requires NAS
+Each host enables the features it uses: `services.nas.enable`,
+`services.time-machine.enable`, `services.linux-builder.enable`, and
+`nix.remoteBuilders.enable`. Time Machine on the NAS requires NAS
 access. The local and remote builders can be enabled separately.
 
-Set the local builder's CPU, memory, and disk size in the host's
-`workstation.linuxBuilder` settings. `cores`, `memoryGiB`, and `diskGiB` default
-to 6 cores, 6 GiB RAM, and a 64 GiB disk.
+The local builder gets 6 cores, 6 GiB RAM, and a 64 GiB disk.
 
 NAS mounts and Time Machine use the personal NAS account password in
 `secrets/shared/personal-nas-password.age`. Before enabling Time Machine, add
