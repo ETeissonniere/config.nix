@@ -81,7 +81,7 @@ format:
 # Install on an empty machine; this ERASES the disks configured for the host
 [confirm('This erases the target disks. Have you checked the address and host disk configuration?')]
 install target address *args:
-    {{ nix }} run "{{ flake }}#nixos-anywhere" -- --build-on local --flake "{{ flake }}#{{ target }}" --target-host "{{ address }}" {{ args }}
+    {{ nix }} run --inputs-from "{{ flake }}" nixpkgs#nixos-anywhere -- --build-on local --flake "{{ flake }}#{{ target }}" --target-host "{{ address }}" {{ args }}
 
 # Build NixOS on the target and deploy with automatic rollback
 deploy target *args: (check target)

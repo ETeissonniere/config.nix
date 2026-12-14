@@ -65,7 +65,6 @@ in
       agenix-edit-view = tools.edit-view;
       agenix-rekey = tools.rekey;
       deploy-rs = inputs.deploy-rs.packages.${system}.default;
-      nixos-anywhere = inputs.nixos-anywhere.packages.${system}.default;
       tests = pkgs.linkFarm "tests" tests.${system};
     }
     // lib.getAttrs (lib.attrNames (discoverModules ../packages)) pkgs
