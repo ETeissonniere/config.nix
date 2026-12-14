@@ -6,7 +6,7 @@
 
   services.nas.enable = true;
   services.time-machine.enable = true;
-  services.linux-builder.enable = true;
+  nix.linux-builder.enable = true;
   nix.remoteBuilders.enable = true;
 
   homebrew.casks = [
