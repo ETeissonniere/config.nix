@@ -1,48 +1,22 @@
 {
-  config,
   lib,
   pkgs,
   ...
 }:
 let
-  modelPresets =
-    name:
-    {
-      directory,
-      model,
-      mmproj ? null,
-      draft ? null,
-      settings ? "",
-      presets ? [
-        { context = 32; }
-        { context = 128; }
-      ],
-    }:
-    let
-      file = fileName: "/models/text/${directory}/${fileName}";
-    in
-    lib.concatMapStringsSep "\n" (
-      {
-        context,
-        slots ? 2,
-        ...
-      }@preset:
-      let
-        presetDraft = preset.draft or draft;
-      in
-      ''
-        [${name}-${toString context}K]
-        model = ${file model}
-        ${lib.optionalString (mmproj != null) "mmproj = ${file mmproj}"}
-        ${lib.optionalString (presetDraft != null) "spec-draft-model = ${file presetDraft}"}
-        parallel = ${toString slots}
-        ctx-size = ${toString (context * 1024 * slots)}
-        ${settings}${preset.settings or ""}
-      ''
-    ) presets;
-in
-{
-  services.llama-cpp.settings = {
+  stateDirectory = "slopkiddy";
+  dataDir = "/var/lib/${stateDirectory}";
+  command =
+    executable: settings:
+    lib.escapeShellArgs (
+      [ executable ]
+      ++ lib.cli.toCommandLine (name: {
+        option = "--${name}";
+        sep = null;
+        explicitBool = false;
+      }) settings
+    );
+  llamaServer = {
     host = "127.0.0.1";
     port = 8081;
     # Explicit presets give models short names; context in each name is per slot.
@@ -60,38 +34,7 @@ in
     fit-target = 2048;
     load-mode = "none";
   };
-  services.llama-swap = {
-    enable = true;
-    listenAddress = "127.0.0.1";
-    port = 8082;
-    stateDirectory = "slopkiddy";
-    settings = {
-      healthCheckTimeout = 600;
-      globalTTL = 600;
-      models = {
-        text = {
-          unlisted = true;
-          cmd = config.services.llama-cpp.command;
-          proxy = "http://127.0.0.1:${toString config.services.llama-cpp.settings.port}";
-        };
-        images = {
-          unlisted = true;
-          cmd = config.services.stable-diffusion-cpp.command;
-          proxy = "http://127.0.0.1:${toString config.services.stable-diffusion-cpp.settings.listen-port}";
-          checkEndpoint = "/v1/models";
-        };
-      };
-      groups.gpu = {
-        swap = true;
-        exclusive = true;
-        members = [
-          "text"
-          "images"
-        ];
-      };
-    };
-  };
-  services.stable-diffusion-cpp.settings = {
+  sdServer = {
     listen-ip = "127.0.0.1";
     listen-port = 8189;
     diffusion-model = "/models/images/diffusion_models/qwen-image-2.1-turbo.safetensors";
@@ -105,15 +48,82 @@ in
     height = 1024;
     offload-to-cpu = true;
   };
+  modelPresets =
+    name:
+    {
+      directory,
+      model,
+      mmproj,
+      draft ? null,
+      settings,
+      presets,
+    }:
+    let
+      file = fileName: "/models/text/${directory}/${fileName}";
+    in
+    lib.concatMapStringsSep "\n" (preset: ''
+      [${name}-${toString preset.context}K]
+      model = ${file model}
+      mmproj = ${file mmproj}
+      ${lib.optionalString (draft != null) "spec-draft-model = ${file draft}"}
+      parallel = ${toString preset.slots}
+      ctx-size = ${toString (preset.context * 1024 * preset.slots)}
+      ${settings}${preset.settings}
+    '') presets;
+in
+{
+  services.llama-swap = {
+    enable = true;
+    listenAddress = "127.0.0.1";
+    port = 8082;
+    settings = {
+      healthCheckTimeout = 600;
+      globalTTL = 600;
+      models = {
+        text = {
+          unlisted = true;
+          cmd = command (lib.getExe' pkgs.llama-cpp "llama-server") llamaServer;
+          proxy = "http://127.0.0.1:${toString llamaServer.port}";
+        };
+        images = {
+          unlisted = true;
+          cmd = command (lib.getExe' pkgs.stable-diffusion-cpp "sd-server") sdServer;
+          proxy = "http://127.0.0.1:${toString sdServer.listen-port}";
+          checkEndpoint = "/v1/models";
+        };
+      };
+      groups.gpu = {
+        swap = true;
+        exclusive = true;
+        members = [
+          "text"
+          "images"
+        ];
+      };
+    };
+  };
   users.groups.slopkiddy = { };
   users.users.slopkiddy = {
     isSystemUser = true;
     group = "slopkiddy";
-    home = "/var/lib/slopkiddy";
+    home = dataDir;
   };
-  systemd.services.llama-swap.serviceConfig = {
-    DynamicUser = lib.mkForce false;
-    User = "slopkiddy";
-    Group = "slopkiddy";
+  systemd.services.llama-swap = {
+    environment = {
+      HOME = dataDir;
+      XDG_CACHE_HOME = lib.mkForce "${dataDir}/cache";
+      LD_LIBRARY_PATH = "/run/opengl-driver/lib";
+    };
+    serviceConfig = {
+      DynamicUser = lib.mkForce false;
+      User = "slopkiddy";
+      Group = "slopkiddy";
+      StateDirectory = stateDirectory;
+      WorkingDirectory = lib.mkForce dataDir;
+      KillMode = "control-group";
+      TimeoutStopSec = 60;
+      # Spawned CUDA children need writable/executable mappings for NVIDIA driver/PTX JIT.
+      MemoryDenyWriteExecute = lib.mkForce false;
+    };
   };
 }
