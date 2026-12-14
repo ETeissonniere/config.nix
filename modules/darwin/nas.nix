@@ -17,15 +17,24 @@ let
     "-r"
     "smb "
   ];
+  accessArgs = lib.escapeShellArgs [
+    "-T"
+    ""
+    "-T"
+    "/System/Library/CoreServices/NetAuthAgent.app"
+    "-T"
+    "/System/Library/CoreServices/Finder.app"
+  ];
+  credentialRevision = builtins.hashString "sha256" "${cfg.agePasswordFile} ${keychainArgs} ${accessArgs}";
   # Save the NAS password in the user's login Keychain so the login agent can
   # mount shares without asking for it again.
   installPassword = pkgs.writeShellScript "nas-install-password" ''
     set -euo pipefail
     export PATH=/usr/bin:/bin
     stateDir=${lib.escapeShellArg "${user.home}/Library/Application Support/nix-nas"}
-    # Reuse the saved password if it is still in Keychain and this installer
-    # hasn't changed. Updating the password file or allowed apps makes it run again.
-    if [ "$(cat "$stateDir/credential-revision" 2>/dev/null || true)" = "$0" ] &&
+    # Reuse the saved password while it is in Keychain and the password file,
+    # Keychain item, and allowed apps are unchanged.
+    if [ "$(cat "$stateDir/credential-revision" 2>/dev/null || true)" = ${credentialRevision} ] &&
         /usr/bin/security find-internet-password ${keychainArgs} >/dev/null 2>&1; then
       exit 0
     fi
@@ -36,11 +45,9 @@ let
       }
     } |
       /usr/bin/expect -N -n ${./nas-password-prompt.exp} /usr/bin/security add-internet-password \
-        -U ${keychainArgs} -T "" \
-        -T /System/Library/CoreServices/NetAuthAgent.app \
-        -T /System/Library/CoreServices/Finder.app -w
+        -U ${keychainArgs} ${accessArgs} -w
     mkdir -p "$stateDir"
-    printf '%s\n' "$0" > "$stateDir/credential-revision"
+    printf '%s\n' ${credentialRevision} > "$stateDir/credential-revision"
   '';
   # Run once at login to mount the configured NAS shares.
   mountShares = pkgs.writeShellScript "nas-mount" ''
