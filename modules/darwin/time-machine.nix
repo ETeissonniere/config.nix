@@ -48,6 +48,8 @@ in
     };
   };
   config = lib.mkIf cfg.enable {
+    system.defaults.CustomSystemPreferences."/Library/Preferences/com.apple.TimeMachine".RequiresACPower =
+      true;
     system.activationScripts.postActivation.text = lib.mkOrder 950 ''
       echo >&2 "Configuring Time Machine..."
       ${setup} || exit 1
