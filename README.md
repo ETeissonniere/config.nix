@@ -32,7 +32,7 @@ adds to `lib/keys.nix` and `secrets/recipients/`.
 
 Macs use the Darwin `workstation` profile for their apps and settings.
 Each host enables the features it uses: `services.nas.enable`,
-`services.time-machine.enable`, `services.linux-builder.enable`, and
+`services.time-machine.enable`, `nix.linux-builder.enable`, and
 `nix.remoteBuilders.enable`. Time Machine on the NAS requires NAS
 access. The local and remote builders can be enabled separately.
 

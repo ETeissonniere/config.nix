@@ -24,7 +24,7 @@ in
       message = "services.time-machine.enable requires services.nas.enable.";
     }
   ];
-  services.linux-builder.config.virtualisation = {
+  nix.linux-builder.config.virtualisation = {
     cores = 6;
     memorySize = lib.mkForce (6 * 1024);
     darwin-builder.diskSize = 64 * 1024;
