@@ -1,18 +1,11 @@
 name: Mac build
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - .github/workflows/mac.yml
       - flake.lock
-      - flake.nix
-      - hosts/armitage/**
-      - hosts/wintermute/**
-      - lib/**
-      - modules/common/**
-      - modules/darwin/**
-      - modules/home/**
-      - packages/**
 
 permissions:
   contents: read
