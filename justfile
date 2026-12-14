@@ -14,23 +14,14 @@ check target=host:
     fi
 
 # Evaluate the system every host deploys; `just test` covers the VM tests
-check-all workers=num_cpus() worker_memory="":
+check-all workers="4" worker_memory="4096":
     #!/usr/bin/env bash
     set -euo pipefail
     tools() {
         {{ nix }} shell --inputs-from "{{ flake }}" nixpkgs#nix-eval-jobs nixpkgs#jq --command "$@"
     }
-    worker_memory={{ worker_memory }}
-    if [ -z "$worker_memory" ]; then
-        if [ -r /proc/meminfo ]; then
-            ram=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
-        else
-            ram=$(($(sysctl -n hw.memsize) / 1048576))
-        fi
-        worker_memory=$((ram * 3 / 4 / {{ workers }}))
-    fi
     results=$(tools nix-eval-jobs --flake "{{ flake }}#hostChecks" --option eval-cache false \
-        --workers {{ workers }} --max-memory-size "$worker_memory" \
+        --workers {{ workers }} --max-memory-size {{ worker_memory }} \
         | tools jq -r '"\(.attr): \(.error // "ok")"' | tee /dev/stderr)
     # nix-eval-jobs reports evaluation errors in its output and still exits 0.
     ! grep -qv ': ok$' <<< "$results"

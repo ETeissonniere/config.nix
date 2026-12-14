@@ -36,8 +36,6 @@ Each host enables the features it uses: `services.nas.enable`,
 `nix.remoteBuilders.enable`. Time Machine on the NAS requires NAS
 access. The local and remote builders can be enabled separately.
 
-The local builder gets 6 cores, 6 GiB RAM, and a 64 GiB disk.
-
 NAS mounts and Time Machine use the personal NAS account password in
 `secrets/shared/personal-nas-password.age`. Before enabling Time Machine, add
 `Eliott's Time Machine` on `nas.teiss.org` in System Settings > General >
@@ -52,18 +50,8 @@ After editing the shared password, run `just secrets-rekey` before switching.
 `host` defaults to this machine's hostname, lowercased (for example, `Wintermute`
 becomes `wintermute`); override it before the recipe: `just host=wintermute check`.
 
-| Command | Purpose |
-| --- | --- |
-| `just check [host]` | Evaluate a host; defaults to this machine |
-| `just build [host]` | Build a host without applying; defaults to this machine |
-| `just switch` | Build and apply this Mac's configuration with `nh` |
-| `just deploy <host>` | Deploy a NixOS host and its containers with deploy-rs |
-| `just update` | Update pinned dependencies without applying |
-| `just secret <name>` | Edit `secrets/<name>.age`; follow with `just secrets-rekey` |
-
 Run `just` to list every recipe. Run `just check` and `just build` before switching.
-Automatic Nix garbage collection runs weekly with 30-day retention. Keep
-`stateVersion` values unchanged.
+Keep `stateVersion` values unchanged.
 
 ## NixOS hosts
 
