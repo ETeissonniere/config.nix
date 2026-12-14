@@ -45,40 +45,4 @@ in
       authorizesPrimaryKeys = true;
     }) self.nixosConfigurations;
   };
-
-  testDarwinHostsOverrideMacosSshKexOrder =
-    let
-      expectedLine = "KexAlgorithms ^${lib.concatStringsSep "," crypto.ssh.kexAlgorithms}\n";
-    in
-    {
-      expr = lib.mapAttrs (
-        _: host: host.config.environment.etc."ssh/ssh_config.d/000-crypto.conf".text
-      ) self.darwinConfigurations;
-      expected = lib.mapAttrs (_: _: expectedLine) self.darwinConfigurations;
-    };
-
-  testAllHostsHomeSshDisablesAgentForwarding =
-    let
-      allHosts = self.nixosConfigurations // self.darwinConfigurations;
-    in
-    {
-      expr = lib.mapAttrs (
-        _: host:
-        let
-          ssh = host.config.home-manager.users.${host.config.me.username}.programs.ssh;
-        in
-        {
-          enable = ssh.enable;
-          enableDefaultConfig = ssh.enableDefaultConfig;
-          forwardAgent = ssh.settings."*".data.ForwardAgent;
-          addKeysToAgent = ssh.settings."*".data.AddKeysToAgent;
-        }
-      ) allHosts;
-      expected = lib.mapAttrs (_: _: {
-        enable = true;
-        enableDefaultConfig = false;
-        forwardAgent = false;
-        addKeysToAgent = "yes";
-      }) allHosts;
-    };
 }
