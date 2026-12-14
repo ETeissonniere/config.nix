@@ -17,10 +17,6 @@ let
       _module.args.inputs = inputs;
       containerHost.network.enable = false;
       age.secrets = lib.mkForce { };
-      services.nas-backups = {
-        nasCredentials = "/dev/null";
-        encryptionKeyFile = "/dev/null";
-      };
       containers.probe = {
         backup = {
           paths = [

@@ -1,4 +1,18 @@
-# llama.cpp models, by preset name. Files live in /models/text/<directory>.
+let
+  qwen4Settings = ''
+    temp = 1.0
+    top-p = 0.95
+    top-k = 20
+    min-p = 0.0
+    flash-attn = on
+    n-cpu-moe = 40
+    spec-type = draft-mtp
+    spec-draft-sampling = probabilistic
+    spec-draft-type-k = f16
+    spec-draft-type-v = f16
+    spec-draft-n-ubatch = 128
+  '';
+in
 {
   Inkling-2-Mini = {
     directory = "Inkling-2-Mini-UD-Q4_K_XL";
@@ -90,19 +104,7 @@
     directory = "Qwen4-35B-A3B-UD-Q4_K_XL";
     model = "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
     mmproj = "mmproj-F16.gguf";
-    settings = ''
-      temp = 1.0
-      top-p = 0.95
-      top-k = 20
-      min-p = 0.0
-      flash-attn = on
-      n-cpu-moe = 40
-      spec-type = draft-mtp
-      spec-draft-sampling = probabilistic
-      spec-draft-type-k = f16
-      spec-draft-type-v = f16
-      spec-draft-n-ubatch = 128
-    '';
+    settings = qwen4Settings;
     presets = [
       {
         context = 128;
@@ -134,19 +136,7 @@
     model = "Qwen4-35B-A3B-Heretic-Q4_K_M.gguf";
     mmproj = "mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf";
     draft = "mtp-Qwen4-35B-A3B-Heretic-Q8_0.gguf";
-    settings = ''
-      temp = 1.0
-      top-p = 0.95
-      top-k = 20
-      min-p = 0.0
-      flash-attn = on
-      n-cpu-moe = 40
-      spec-type = draft-mtp
-      spec-draft-sampling = probabilistic
-      spec-draft-type-k = f16
-      spec-draft-type-v = f16
-      spec-draft-n-ubatch = 128
-    '';
+    settings = qwen4Settings;
     presets = [
       {
         context = 128;
