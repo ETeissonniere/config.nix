@@ -38,7 +38,6 @@ in
       };
     }
     // lib.optionalAttrs (!isDarwin) {
-      ageBin = "${pkgs.age}/bin/age";
       identityPaths = [ "/persist/agenix/${hostName}.key" ];
     };
   }

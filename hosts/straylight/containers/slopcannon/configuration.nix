@@ -15,8 +15,6 @@ in
     isNormalUser = true;
     uid = 1000;
     homeMode = "700";
-    # So the T3 Code server runs even without an SSH session.
-    linger = true;
   };
   # Agents do not need sudo; change the environment through a Nix deploy.
   security.sudo.enable = false;

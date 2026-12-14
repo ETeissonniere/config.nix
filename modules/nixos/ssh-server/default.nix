@@ -1,10 +1,9 @@
 { config, ... }:
 let
   inherit (import ../../../lib/crypto.nix) ssh;
+  inherit (config.me) username;
 in
 {
-  imports = [ ./rex.nix ];
-
   services.openssh = {
     enable = true;
     hostKeys = map (type: {
@@ -20,5 +19,10 @@ in
       Macs = ssh.macs;
     };
   };
-  users.users.${config.me.username}.openssh.authorizedKeys.keys = config.me.sshKeys;
+  users.users.${username} = {
+    openssh.authorizedKeys.keys = config.me.sshKeys;
+    # The Rex server is a user service, so its sessions end with the last login unless the user lingers.
+    linger = true;
+  };
+  home-manager.users.${username}.services.rex.enable = true;
 }

@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -8,9 +9,15 @@ let
   backedUpContainers = lib.filterAttrs (
     _: container: container.backup.paths != [ ]
   ) config.containers;
+  nasShare = config.services.nas-backups.nasShare;
+  mountPoint = "/mnt/nas-backups";
 in
 {
-  imports = [ ../nas-backups ];
+  options.services.nas-backups.nasShare = lib.mkOption {
+    type = lib.types.nonEmptyStr;
+    default = "//nas.teiss.org/personal_folder";
+    description = "SMB share where the host's restic repository is stored.";
+  };
 
   options.containers = lib.mkOption {
     type = lib.types.attrsOf (
@@ -37,7 +44,50 @@ in
   };
 
   config = lib.mkIf (config.boot.enableContainers && backedUpContainers != { }) {
-    services.nas-backups.jobs = lib.mapAttrs (
+    age.secrets = {
+      nas-backup-creds.rekeyFile = inputs.self.lib.secrets.shared.nas-backup-creds;
+      restic-password.rekeyFile = inputs.self.lib.secrets.shared.restic-password;
+    };
+    # mount.cifs resolves .local names through libc, which needs the Avahi NSS plugin.
+    services.avahi = lib.mkIf (builtins.match "//[^/]+\\.local/.*" nasShare != null) {
+      enable = true;
+      nssmdns4 = true;
+    };
+    fileSystems.${mountPoint} = {
+      device = nasShare;
+      fsType = "cifs";
+      options = [
+        "credentials=${config.age.secrets.nas-backup-creds.path}"
+        "vers=3.1.1"
+        "seal"
+        "uid=0"
+        "gid=0"
+        "file_mode=0600"
+        "dir_mode=0700"
+        "nosuid"
+        "nodev"
+        "noexec"
+        "_netdev"
+        "nofail"
+        "x-systemd.automount"
+        "x-systemd.idle-timeout=5min"
+        "x-systemd.mount-timeout=30s"
+      ];
+    };
+    systemd.services = lib.mapAttrs' (
+      name: _:
+      lib.nameValuePair "restic-backups-${name}" {
+        unitConfig.RequiresMountsFor = [ mountPoint ];
+        serviceConfig = {
+          UMask = "0077";
+          ExecStartPre = lib.mkBefore [
+            "${pkgs.util-linux}/bin/findmnt --mountpoint ${mountPoint} --types cifs --output TARGET"
+          ];
+        };
+      }
+    ) backedUpContainers;
+
+    services.restic.backups = lib.mapAttrs (
       name: container:
       let
         inherit (container.backup) exclude;
@@ -47,6 +97,30 @@ in
           pattern: lib.concatStringsSep "*" (map lib.escapeShellArg (lib.splitString "*" pattern));
       in
       {
+        repository = "${mountPoint}/${config.networking.hostName}/restic";
+        passwordFile = config.age.secrets.restic-password.path;
+        initialize = true;
+        timerConfig = {
+          OnCalendar = "*-*-* 03:00:00";
+          RandomizedDelaySec = "15min";
+          Persistent = true;
+        };
+        extraBackupArgs = [
+          "--retry-lock 30m"
+          "--tag ${name}"
+        ];
+        pruneOpts = [
+          "--retry-lock 30m"
+          "--group-by host,tags"
+          "--tag ${name}"
+          "--keep-daily 14"
+          "--keep-weekly 8"
+          "--keep-monthly 12"
+        ];
+        checkOpts = [
+          "--retry-lock 30m"
+          "--read-data-subset=5%"
+        ];
         paths = container.backup.paths ++ lib.optional (databases != [ ]) stage;
         exclude =
           exclude
