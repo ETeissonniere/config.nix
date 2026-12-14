@@ -58,13 +58,13 @@ in
         ${lib.getExe installPassword} || exit 1
     '';
     launchd.user.agents.nas = lib.mkIf (cfg.smbShares != [ ]) {
-      serviceConfig = {
-        ProgramArguments = [
-          (lib.getExe mountShares)
-        ]
+      command = lib.escapeShellArgs (
+        [ (lib.getExe mountShares) ]
         ++ map (
           share: "//${lib.escapeURL cfg.smbAccount}@${cfg.smbServerHost}/${lib.escapeURL share}"
-        ) cfg.smbShares;
+        ) cfg.smbShares
+      );
+      serviceConfig = {
         RunAtLoad = true;
         LaunchEvents."com.apple.notifyd.matching".network-change.Notification =
           "com.apple.system.config.network_change";
