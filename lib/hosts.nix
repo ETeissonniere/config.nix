@@ -57,14 +57,6 @@ let
         inputs.self.lib.commonModules.profiles.base
         nixpkgsModule
         (hostDirectory + "/configuration.nix")
-        (
-          { pkgs, ... }:
-          {
-            options.containers = lib.mkOption {
-              type = lib.types.attrsOf (lib.types.submodule { config.config.nixpkgs.pkgs = lib.mkDefault pkgs; });
-            };
-          }
-        )
         inputs.home-manager.nixosModules.home-manager
         { home-manager.users = discoverUsers hostDirectory; }
         inputs.self.lib.commonModules.secrets
