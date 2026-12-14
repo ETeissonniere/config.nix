@@ -9,19 +9,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
       - name: Install just
         run: |
           nix profile add --inputs-from . nixpkgs#just
@@ -32,9 +32,64 @@ jobs:
           git diff --exit-code
       - name: Run unit tests
         run: just unit-test
+
+  hosts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Check all host configurations
         # Two workers sharing 10 GB fit the 16 GB hosted runner.
-        run: just check-all 2 5120
+        run: nix shell --inputs-from . nixpkgs#just --command just check-all 2 5120
+
+  vm-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Evaluate VM tests
+        id: tests
+        run: echo "derivation=$(basename "$(nix eval --raw .#tests.drvPath)")" >> "$GITHUB_OUTPUT"
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        id: passed
+        with:
+          # Only a passing master run saves, so a hit means these exact tests already passed.
+          primary-key: nix-${{ runner.os }}-${{ steps.tests.outputs.derivation }}
+          lookup-only: true
+          save: false
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        if: steps.passed.outputs.hit-primary-key != 'true'
+        with:
+          primary-key: nix-${{ runner.os }}-${{ steps.tests.outputs.derivation }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: ${{ github.ref == 'refs/heads/master' }}
+          gc-max-store-size-linux: 8G
+          purge: ${{ github.ref == 'refs/heads/master' }}
+          purge-prefixes: nix-${{ runner.os }}-
+          purge-created: 0
+          purge-primary-key: never
       - name: Run VM tests
+        if: steps.passed.outputs.hit-primary-key != 'true'
         # Cap concurrency on the 4-vCPU / 16 GB runner; each VM is sized at 512 MiB.
-        run: just vm-test --max-jobs 2
+        run: nix shell --inputs-from . nixpkgs#just --command just vm-test --max-jobs 2
+
+  check:
+    if: always()
+    needs: [lint, hosts, vm-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every check to pass
+        run: |
+          [ "${{ needs.lint.result }}" = success ]
+          [ "${{ needs.hosts.result }}" = success ]
+          [ "${{ needs.vm-tests.result }}" = success ]
