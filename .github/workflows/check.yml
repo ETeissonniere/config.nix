@@ -56,9 +56,10 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: keep-outputs = true
       - name: Evaluate VM tests
         id: tests
-        run: echo "derivation=$(basename "$(nix eval --raw .#tests.drvPath)")" >> "$GITHUB_OUTPUT"
+        run: echo "derivation=$(basename "$(nix eval --read-only --raw .#tests.drvPath)")" >> "$GITHUB_OUTPUT"
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         id: passed
         with:
@@ -72,7 +73,7 @@ jobs:
           primary-key: nix-${{ runner.os }}-${{ steps.tests.outputs.derivation }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
           save: ${{ github.ref == 'refs/heads/master' }}
-          gc-max-store-size-linux: 8G
+          gc-max-store-size-linux: 0
           purge: ${{ github.ref == 'refs/heads/master' }}
           purge-prefixes: nix-${{ runner.os }}-
           purge-created: 0
@@ -81,6 +82,9 @@ jobs:
         if: steps.passed.outputs.hit-primary-key != 'true'
         # Cap concurrency on the 4-vCPU / 16 GB runner; each VM is sized at 512 MiB.
         run: nix shell --inputs-from . nixpkgs#just --command just vm-test --max-jobs 2
+      - name: Root the tests' build closure for the cache
+        if: steps.passed.outputs.hit-primary-key != 'true'
+        run: nix build --out-link "$RUNNER_TEMP/tests" "/nix/store/${{ steps.tests.outputs.derivation }}"
 
   check:
     if: always()
