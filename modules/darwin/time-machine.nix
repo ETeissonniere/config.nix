@@ -11,7 +11,13 @@
 }:
 let
   cfg = config.services.time-machine;
-  destination = "smb://${lib.escapeURL cfg.smbAccount}@${cfg.smbServerHost}/${lib.escapeURL cfg.smbShare}";
+  server = import ./nas/server.nix;
+  destination = "smb://${lib.escapeURL server.account}@${server.host}/${lib.escapeURL "Eliott's Time Machine"}";
+  # Removing a path here does not remove an existing exclusion.
+  exclusions = map (path: "${config.users.users.${config.system.primaryUser}.home}/${path}") [
+    "Developer"
+    "Downloads"
+  ];
   setup = pkgs.writeShellScript "time-machine-setup" ''
     set -euo pipefail
     export PATH=${lib.makeBinPath [ pkgs.jq ]}:/usr/bin:/bin
@@ -29,27 +35,22 @@ let
       exit 1
     fi
 
-    ${lib.optionalString (cfg.exclusions != [ ]) ''
-      tmutil addexclusion -p ${lib.escapeShellArgs cfg.exclusions}
-    ''}
+    tmutil addexclusion -p ${lib.escapeShellArgs exclusions}
     tmutil enable
   '';
 in
 {
-  options.services.time-machine = {
-    enable = lib.mkEnableOption "management of an existing Time Machine network destination";
-    smbServerHost = lib.mkOption { type = lib.types.str; };
-    smbAccount = lib.mkOption { type = lib.types.str; };
-    smbShare = lib.mkOption { type = lib.types.str; };
-    exclusions = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      description = "Paths excluded from backups. Removing a path here does not remove an existing exclusion.";
-    };
-  };
+  options.services.time-machine.enable = lib.mkEnableOption "management of an existing Time Machine network destination";
+
   config = lib.mkIf cfg.enable {
     system.defaults.CustomSystemPreferences."/Library/Preferences/com.apple.TimeMachine".RequiresACPower =
       true;
+    assertions = [
+      {
+        assertion = config.services.nas.enable;
+        message = "services.time-machine.enable requires services.nas.enable.";
+      }
+    ];
     system.activationScripts.postActivation.text = lib.mkOrder 950 ''
       echo >&2 "Configuring Time Machine..."
       ${setup} || exit 1
