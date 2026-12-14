@@ -12,7 +12,7 @@
     inputs.nixos-hardware.nixosModules.raspberry-pi-5
     ./backup.nix
     ./sd-image.nix
-    ./time.nix
+    inputs.self.nixosModules.nts-time
   ];
 
   nixpkgs.hostPlatform = "aarch64-linux";
@@ -40,6 +40,17 @@
   fileSystems."/".options = lib.mkForce [
     "size=256M"
     "mode=755"
+  ];
+  # The first NTS handshake checks certificate dates, so chrony starts from the battery-backed
+  # RTC, or failing that from when its persisted drift file was last written.
+  services.chrony.extraFlags = [ "-s" ];
+  preservation.preserveAt."/persist".directories = [
+    {
+      directory = "/var/lib/chrony";
+      user = "chrony";
+      group = "chrony";
+      mode = "0750";
+    }
   ];
   services.journald.settings.Journal = {
     SystemMaxUse = "64M";
