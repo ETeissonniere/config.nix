@@ -42,8 +42,8 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Check all host configurations
-        # Two workers sharing 10 GB fit the 16 GB hosted runner.
-        run: nix shell --inputs-from . nixpkgs#just --command just check-all 2 5120
+        # One worker per host; four at 3.5 GB fit the 16 GB hosted runner.
+        run: nix shell --inputs-from . nixpkgs#just --command just check-all 4 3500
 
   vm-tests:
     runs-on: ubuntu-latest
