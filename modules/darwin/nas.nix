@@ -49,7 +49,7 @@ let
     mkdir -p "$stateDir"
     printf '%s\n' ${credentialRevision} > "$stateDir/credential-revision"
   '';
-  # Run once at login to mount the configured NAS shares.
+  # Mount the configured NAS shares at login and after network changes.
   mountShares = pkgs.writeShellScript "nas-mount" ''
     set -euo pipefail
     # Skip mounting if the NAS is unreachable or its password hasn't been saved.
