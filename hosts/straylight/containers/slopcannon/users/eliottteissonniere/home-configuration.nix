@@ -10,7 +10,6 @@
   # `t3 pair` prints the pairing token other devices need.
   home.packages = [ pkgs.t3code ];
 
-  # Keeps running without an SSH session because ssh-server makes the user linger.
   systemd.user.services.t3-remote-control = {
     Unit.Description = "T3 Code server";
     Service = {

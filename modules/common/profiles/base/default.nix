@@ -33,9 +33,6 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     extraSpecialArgs = { inherit inputs; };
-    sharedModules = [
-      inputs.self.homeModules.profiles.base
-      inputs.rex.homeModules.default
-    ];
+    sharedModules = [ inputs.self.homeModules.profiles.base ];
   };
 }

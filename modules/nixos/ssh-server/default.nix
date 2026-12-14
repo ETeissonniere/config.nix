@@ -19,10 +19,5 @@ in
       Macs = ssh.macs;
     };
   };
-  users.users.${username} = {
-    openssh.authorizedKeys.keys = config.me.sshKeys;
-    # The Rex server is a user service, so its sessions end with the last login unless the user lingers.
-    linger = true;
-  };
-  home-manager.users.${username}.services.rex.enable = true;
+  users.users.${username}.openssh.authorizedKeys.keys = config.me.sshKeys;
 }

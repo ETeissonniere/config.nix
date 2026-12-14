@@ -20,7 +20,7 @@
       "/System/Applications/Notes.app"
       "/System/Applications/Calendar.app"
       "/System/Applications/Reminders.app"
-      "/Applications/Rex.app"
+      "/Applications/Nix Apps/Ghostty.app"
       "/Applications/T3 Code (Beta).app"
       "/Applications/Claude Duet.app"
     ];
