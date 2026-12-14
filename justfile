@@ -5,9 +5,13 @@ nix := "nix --extra-experimental-features 'nix-command flakes'"
 default:
     @just --list
 
-# Evaluate the configuration
+# Evaluate a host's configuration; on a machine that is not a host, evaluate every host
 check target=host:
-    {{ nix }} eval "{{ flake }}#hostChecks.{{ target }}.drvPath"
+    if [ "{{ target }}" = "{{ host }}" ] && [ ! -d "{{ justfile_directory() }}/hosts/{{ host }}" ]; then \
+        {{ just_executable() }} check-all; \
+    else \
+        {{ nix }} eval "{{ flake }}#hostChecks.{{ target }}.drvPath"; \
+    fi
 
 # Evaluate the system every host deploys; `just test` covers the VM tests
 check-all workers=num_cpus() worker_memory="":

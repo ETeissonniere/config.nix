@@ -25,7 +25,10 @@ let
           {
             name = lib.mkDefault name;
             globalTimeout = lib.mkDefault 300;
-            defaults.virtualisation.memorySize = lib.mkDefault 512;
+            defaults = {
+              virtualisation.memorySize = lib.mkDefault 512;
+              virtualisation.cores = lib.mkDefault 2;
+            };
           }
           (import path { inherit pkgs inputs; })
         ];

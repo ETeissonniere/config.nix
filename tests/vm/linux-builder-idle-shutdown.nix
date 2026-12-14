@@ -4,7 +4,15 @@
     imports = [ (import ../../modules/darwin/linux-builder/guest.nix { idleTimeout = 1; }) ];
     # Control idle shutdown manually to skip the normal timer and keep the test fast.
     systemd.timers.builder-idle-shutdown.enable = false;
-    services.openssh.enable = true;
+    services.openssh = {
+      enable = true;
+      hostKeys = [
+        {
+          path = "/etc/ssh/ssh_host_ed25519_key";
+          type = "ed25519";
+        }
+      ];
+    };
     nix.nrBuildUsers = 1;
   };
 
@@ -32,18 +40,18 @@
     ]:
         with subtest(f"{activity} resets the idle deadline and keeps the builder alive"):
             machine.succeed("systemctl start builder-idle-shutdown")
-            machine.sleep(2)
+            machine.sleep(1)
             machine.succeed(start)
             machine.wait_until_succeeds(ready, timeout=10)
             machine.succeed("systemctl start builder-idle-shutdown")
-            machine.sleep(2)
+            machine.sleep(1)
             machine.succeed("systemctl start builder-idle-shutdown")
             machine.succeed(stop)
 
     with subtest("builder shuts down once activity stops and the idle deadline expires"):
         machine.wait_until_fails("ss -Htn state established '( sport = :22 )' | grep .")
         machine.succeed("systemctl start builder-idle-shutdown")
-        machine.sleep(2)
+        machine.sleep(1)
         machine.succeed("systemctl start --no-block builder-idle-shutdown")
         machine.wait_for_shutdown()
   '';

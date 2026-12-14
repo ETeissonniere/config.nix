@@ -29,7 +29,8 @@
 ## Validate and deliver
 - Test user-visible behavior and contracts, not incidental structure or wording. Use descriptive scenario names and table-driven cases where useful. Add coverage when it can catch a real regression; avoid tests that mirror the implementation. Check the real runtime or end-to-end path when mocks cannot prove the behavior. For a flaky test, find the nondeterminism before changing expectations.
 - Inspect repo automation before finishing committed or pushed work. Run relevant formatting, lint, type, build, and test checks plus required repo checks. Reproduce CI locally where practical; report any meaningful gap.
-- Stop repeating or broadening passing checks unless new changes, failures, or unresolved risks justify it. Consider an independent adversarial review of correctness, style, and maintainability when complexity or risk warrants it.
+- Stop repeating or broadening passing checks unless new changes, failures, or unresolved risks justify it. Run review agents only when asked.
+- Once local checks pass, do not wait on remote CI, except before a merge or when the change touches the CI workflows.
 - Check `git status` before committing. Keep commits atomic and explain why. Preserve unrelated work.
 - Never disable or bypass Git signing when it is enabled, including through configuration changes, environment overrides, or flags such as `--no-gpg-sign`. If signing fails, report the blocker and let the user decide how to proceed; do not attempt to fix it automatically or proceed unsigned.
 - Write a PR so a reviewer sees the problem, the chosen fix, tradeoffs, validation, and remaining limits. Keep it bounded and disclose a stacked base.

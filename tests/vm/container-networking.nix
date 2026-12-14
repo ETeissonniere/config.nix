@@ -31,6 +31,7 @@ in
         settings = {
           interface = "eth1";
           dhcp-range = "192.168.1.100,192.168.1.150";
+          no-ping = true;
           address = "/outside.test/${config.networking.primaryIPAddress}";
         };
       };
@@ -88,6 +89,7 @@ in
           services = serveOn "127.0.0.1" "proxied" 3000 "dev" // serve "devserver" 4000 "devserver";
         })
         {
+          config.networking.dhcpcd.extraConfig = "noarp";
           config.networking.firewall.trustedInterfaces = [ "eth0" ];
         }
       ];
@@ -99,14 +101,18 @@ in
       inherit (nodes.host) containers;
     in
     ''
+      import shlex
+
       app, other = "${containers.app.localAddress}", "${containers.other.localAddress}"
       dev = "${containers.dev.extraVeths.ve-dev.localAddress}"
 
       def in_guest(name, command):
           return host.succeed(f"nixos-container run {name} -- {command}").strip()
 
-      def fails_in_guest(name, command):
-          host.fail(f"nixos-container run {name} -- {command}")
+      def all_fail(machine, commands):
+          script = " ".join(f"(({command}) >/dev/null 2>&1 && echo {shlex.quote(command)}) &" for command in commands)
+          reached = machine.succeed(f"{script} wait")
+          assert not reached, f"unexpectedly succeeded:\n{reached}"
 
       def wait_for_guests():
           for name in ["app", "other", "dev"]:
@@ -129,32 +135,40 @@ in
 
       with subtest("service guests are not reachable from the LAN, even routed at directly"):
           lan.succeed(f"ip route add 10.250.0.0/16 via {host_address}")
-          lan.fail(f"curl -sf --connect-timeout 2 --max-time 5 http://{app}:8080/")
-          lan.fail(f"curl -sf --connect-timeout 2 --max-time 5 http://{other}:9090/")
-          lan.fail(f"curl -sf --connect-timeout 2 --max-time 5 http://{app}:8081/")
+          all_fail(lan, [
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{app}:8080/",
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{other}:9090/",
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{app}:8081/",
+          ])
 
       with subtest("service guests reach the LAN and resolve names through the host's resolver"):
           assert in_guest("app", "curl -sf --max-time 5 http://outside.test/") == "outside"
 
       with subtest("guests cannot reach each other's services"):
-          fails_in_guest("app", f"curl -sf --connect-timeout 2 --max-time 5 http://{other}:9090/")
-          fails_in_guest("other", f"curl -sf --connect-timeout 2 --max-time 5 http://{app}:8080/")
-          fails_in_guest("other", f"curl -sf --connect-timeout 2 --max-time 5 http://{app}:8081/")
-          fails_in_guest("app", f"curl -sf --connect-timeout 2 --max-time 5 http://{dev}:3000/")
+          all_fail(host, [
+              f"nixos-container run app -- curl -sf --connect-timeout 1 --max-time 5 http://{other}:9090/",
+              f"nixos-container run other -- curl -sf --connect-timeout 1 --max-time 5 http://{app}:8080/",
+              f"nixos-container run other -- curl -sf --connect-timeout 1 --max-time 5 http://{app}:8081/",
+              f"nixos-container run app -- curl -sf --connect-timeout 1 --max-time 5 http://{dev}:3000/",
+          ])
 
       with subtest("a LAN guest keeps its own address, but its proxied port is host-only"):
           dev_lan = in_guest("dev", "ip -4 -o addr show eth0").split()[3].split("/")[0]
           assert dev_lan.startswith("192.168.1.1"), dev_lan
           assert lan.succeed(f"curl -sf --max-time 5 http://{dev_lan}:4000/").strip() == "devserver"
-          lan.fail(f"curl -sf --connect-timeout 2 --max-time 5 http://{dev_lan}:3000/")
           lan.succeed(f"ip route add {dev}/32 via {dev_lan}")
-          lan.fail(f"curl -sf --connect-timeout 2 --max-time 5 http://{dev}:3000/")
+          all_fail(lan, [
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{dev_lan}:3000/",
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{dev}:3000/",
+          ])
           assert in_guest("app", f"curl -sf --max-time 5 http://{dev_lan}:4000/") == "devserver"
 
       with subtest("a LAN guest's proxied port stays off the LAN without its firewall"):
           in_guest("dev", "systemctl stop firewall")
-          lan.fail(f"curl -sf --connect-timeout 2 --max-time 5 http://{dev_lan}:3000/")
-          lan.fail(f"curl -sf --connect-timeout 2 --max-time 5 http://{dev}:3000/")
+          all_fail(lan, [
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{dev_lan}:3000/",
+              f"curl -sf --connect-timeout 1 --max-time 5 http://{dev}:3000/",
+          ])
           assert lan.succeed(f"curl -sf --max-time 5 http://{dev_lan}:4000/").strip() == "devserver"
           assert lan.succeed(https("dev.test", host_address)).strip() == "dev"
           in_guest("dev", "systemctl start firewall")

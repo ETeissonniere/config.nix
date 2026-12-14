@@ -76,6 +76,7 @@ in
           issue("${chibaCertificate}")
           chiba.wait_for_unit("chronyd.service")
           chiba.wait_for_open_port(4460, "${dns.address}")
+          client.succeed("chronyc burst 4/4")
 
       with subtest("an unsynced chiba does not hand out time"):
           # Chiba answers over NTS, but marks its time as unusable.
