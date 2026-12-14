@@ -99,7 +99,7 @@
   };
 
   # postActivation runs after Homebrew has installed or upgraded Xcode.
-  system.activationScripts.postActivation.text = lib.mkIf (config.homebrew.masApps ? Xcode) ''
+  system.activationScripts.postActivation.text = lib.mkAfter ''
     echo "Setting up Xcode..."
     if [ "$(/usr/bin/xcode-select --print-path)" != /Applications/Xcode.app/Contents/Developer ]; then
       /usr/bin/xcode-select --switch /Applications/Xcode.app/Contents/Developer
