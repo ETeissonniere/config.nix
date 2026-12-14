@@ -22,6 +22,7 @@
       "/System/Applications/Reminders.app"
       "/Applications/Rex.app"
       "/Applications/T3 Code (Beta).app"
+      "/Applications/Claude Duet.app"
     ];
 
     persistent-others = [
