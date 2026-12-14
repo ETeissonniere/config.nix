@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -45,22 +46,46 @@
     };
 
     # agy's terminal sandbox only mounts FHS paths, so on NixOS every command fails to start in it
-    # (google-antigravity/antigravity-cli#1753). Grant reads of the store in config/config.json, which
-    # T3 Code leaves alone when it rewrites the settings.json of its own agy profiles. Cargo keeps its
-    # registry and toolchain shims in ~/.cargo, outside the workspace the sandbox allows.
-    home.activation.antigravityNixSandbox = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      for dir in "$HOME/.gemini" "$HOME"/.t3/userdata/providers/antigravity/*; do
-        [ -d "$dir" ] || continue
-        file="$dir/config/config.json"
-        current="$file"
-        [ -f "$current" ] || current=/dev/null
-        json=$(${lib.getExe pkgs.jq} -s --arg cargo "$HOME/.cargo" '(.[0] // {})
-          | .userSettings.globalPermissionGrants.allow |= ((. // []) + ["read_file(/nix/store)", "read_file(/run/current-system/sw)", "read_file(\($cargo))"] | unique)' "$current")
-        run mkdir -p "$dir/config"
-        run --silence tee "$file" <<< "$json"
-        run chmod 600 "$file"
-      done
-    '';
+    # (google-antigravity/antigravity-cli#1753). The grants go in config/config.json, which T3 Code
+    # leaves alone when it rewrites the settings.json of its own agy profiles.
+    home.activation.antigravityNixSandbox =
+      let
+        home = config.home.homeDirectory;
+        grants = pkgs.writeText "antigravity-grants.json" (
+          builtins.toJSON {
+            allow = [
+              "read_file(/nix/store)"
+              "read_file(/nix/var/nix/daemon-socket)"
+              "read_file(/run/current-system/sw)"
+              "read_file(${home}/.cargo)"
+              "read_file(${home}/Developer)"
+              "command(gh)"
+            ];
+            ask = [
+              "command(gh auth)"
+              "command(gh pr merge)"
+              "command(gh repo delete)"
+            ];
+          }
+        );
+        mergeGrants = ''
+          (.[0] // {})
+          | .userSettings.globalPermissionGrants.allow |= ((. // []) + $grants[0].allow | unique)
+          | .userSettings.globalPermissionGrants.ask |= ((. // []) + $grants[0].ask | unique)
+        '';
+      in
+      lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        for dir in "$HOME/.gemini" "$HOME"/.t3/userdata/providers/antigravity/*; do
+          [ -d "$dir" ] || continue
+          file="$dir/config/config.json"
+          current="$file"
+          [ -f "$current" ] || current=/dev/null
+          json=$(${lib.getExe pkgs.jq} -s --slurpfile grants ${grants} ${lib.escapeShellArg mergeGrants} "$current")
+          run mkdir -p "$dir/config"
+          run --silence tee "$file" <<< "$json"
+          run chmod 600 "$file"
+        done
+      '';
 
     home.file =
       let
