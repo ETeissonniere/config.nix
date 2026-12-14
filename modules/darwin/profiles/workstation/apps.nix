@@ -106,6 +106,7 @@
     "bambu-studio"
     "chatgpt"
     "claude"
+    "claude-duet"
     "google-chrome"
     "google-gemini"
     "rex-app"
