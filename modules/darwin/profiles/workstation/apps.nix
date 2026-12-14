@@ -56,10 +56,6 @@
         '';
 
         programs.ghostty.package = null;
-        programs.rex = {
-          enable = true;
-          package = null;
-        };
         programs.zed-editor.package = null;
       }
     )
@@ -67,12 +63,6 @@
 
   system.defaults.CustomUserPreferences."com.google.GeminiMacOS.shareddata".statusBar_showInMenuBar =
     false;
-
-  system.defaults.CustomUserPreferences."com.superlogical.rex" = {
-    "Workspace.cursorShadersEnabled" = true;
-    "Workspace.cursorShader" = "warp";
-    "Workspace.terminalCursorStyle" = "bar";
-  };
 
   nix-homebrew.taps."anomalyco/homebrew-tap" = inputs.homebrew-anomalyco;
 
@@ -84,7 +74,6 @@
     "claude-duet"
     "google-chrome"
     "google-gemini"
-    "rex-app"
     "steam"
     "t3-code"
   ];
