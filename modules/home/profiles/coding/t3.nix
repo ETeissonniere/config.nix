@@ -9,7 +9,7 @@
 
   config = lib.mkMerge [
     {
-      home.activation.t3StorageCleanup = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+      home.activation.t3Settings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
         "("
         + lib.hm.generators.mkImpureConfigMerger {
           inherit pkgs;
@@ -23,6 +23,7 @@
         + ") <<< ${
           lib.escapeShellArg (
             builtins.toJSON {
+              defaultThreadEnvMode = "worktree";
               storageCleanup = {
                 worktreeSettledAfterDays = 3;
                 worktreeAfterDays = 7;
