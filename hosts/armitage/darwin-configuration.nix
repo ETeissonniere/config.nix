@@ -4,12 +4,10 @@
     inputs.self.darwinModules.profiles.workstation
   ];
 
-  workstation = {
-    nas.enable = true;
-    timeMachineOnNAS.enable = true;
-    linuxBuilder.enable = true;
-    nixRemoteBuilders.enable = true;
-  };
+  services.nas.enable = true;
+  services.time-machine.enable = true;
+  services.linux-builder.enable = true;
+  nix.remoteBuilders.enable = true;
 
   homebrew.casks = [
     "tailscale-app"

@@ -10,29 +10,17 @@
   config = lib.mkMerge [
     {
       home.activation.t3Settings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
-        "("
-        + lib.hm.generators.mkImpureConfigMerger {
-          inherit pkgs;
-          format = "json";
-          empty = "{}";
-          path = "${config.home.homeDirectory}/.t3/userdata/settings.json";
-          staticSettings = "/dev/stdin";
-          jqOperation = "$dynamic * $static";
-          mode = "600";
-        }
-        + ") <<< ${
-          lib.escapeShellArg (
-            builtins.toJSON {
-              defaultThreadEnvMode = "worktree";
-              storageCleanup = {
-                worktreeSettledAfterDays = 3;
-                worktreeAfterDays = 7;
-                worktreeOnMerge = true;
-                worktreeOnDelete = true;
-              };
-            }
-          )
-        }"
+        import ../../../../lib/merge-json.nix { inherit lib pkgs; }
+          "${config.home.homeDirectory}/.t3/userdata/settings.json"
+          {
+            defaultThreadEnvMode = "worktree";
+            storageCleanup = {
+              worktreeSettledAfterDays = 3;
+              worktreeAfterDays = 7;
+              worktreeOnMerge = true;
+              worktreeOnDelete = true;
+            };
+          }
       );
     }
 
