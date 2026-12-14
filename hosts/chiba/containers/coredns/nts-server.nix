@@ -10,7 +10,7 @@ in
 {
   # Serves the LAN NTS under the name Caddy already holds a certificate for, so
   # clients verify chiba the same way they verify its DNS-over-TLS.
-  imports = [ ../../time.nix ];
+  imports = [ ../../../../modules/nixos/nts-time ];
 
   networking.firewall = {
     allowedTCPPorts = [ 4460 ];
