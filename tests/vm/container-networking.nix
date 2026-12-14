@@ -31,6 +31,7 @@ in
         settings = {
           interface = "eth1";
           dhcp-range = "192.168.1.100,192.168.1.150";
+          no-ping = true;
           address = "/outside.test/${config.networking.primaryIPAddress}";
         };
       };
@@ -88,6 +89,7 @@ in
           services = serveOn "127.0.0.1" "proxied" 3000 "dev" // serve "devserver" 4000 "devserver";
         })
         {
+          config.networking.dhcpcd.extraConfig = "noarp";
           config.networking.firewall.trustedInterfaces = [ "eth0" ];
         }
       ];
