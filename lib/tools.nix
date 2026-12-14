@@ -51,6 +51,14 @@ in
 
   unitTests = lib.mapAttrs (_: path: import path { inherit inputs; }) (discoverModules ../tests/unit);
 
+  checks = lib.genAttrs systems (
+    system:
+    tests.${system}
+    // lib.mapAttrs' (name: lib.nameValuePair "host-${name}") (
+      lib.filterAttrs (_: check: check.system == system) inputs.self.hostChecks
+    )
+  );
+
   packages = lib.genAttrs systems (
     system:
     let

@@ -37,9 +37,13 @@ in
         localStorageDir = inputs.self.outPath + "/secrets/rekeyed/${hostName}";
       };
     }
-    // lib.optionalAttrs (!isDarwin) {
-      identityPaths = [ "/persist/agenix/${hostName}.key" ];
-    };
+    // (
+      if isDarwin then
+        # Macs decrypt their host ciphertext as the user, with a Secure Enclave key.
+        { enable = false; }
+      else
+        { identityPaths = [ "/persist/agenix/${hostName}.key" ]; }
+    );
   }
   // lib.optionalAttrs (!isDarwin) {
     environment.systemPackages = lib.mkBefore [ pkgs.age ];

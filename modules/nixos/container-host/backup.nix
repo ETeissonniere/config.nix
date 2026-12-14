@@ -44,6 +44,12 @@ in
   };
 
   config = lib.mkIf (config.boot.enableContainers && backedUpContainers != { }) {
+    assertions = [
+      {
+        assertion = lib.length (lib.attrNames backedUpContainers) == 1;
+        message = "Backup jobs on one host share a restic repository and a start time; serialise them before backing up a second container.";
+      }
+    ];
     age.secrets = {
       nas-backup-creds.rekeyFile = inputs.self.lib.secrets.shared.nas-backup-creds;
       restic-password.rekeyFile = inputs.self.lib.secrets.shared.restic-password;

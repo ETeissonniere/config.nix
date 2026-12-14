@@ -6,8 +6,9 @@
 }:
 let
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
-  sshDirectory = "${config.home.homeDirectory}/.ssh";
-  sshKey = "${sshDirectory}/id_ed25519";
+  sshKey = "${config.home.homeDirectory}/.ssh/id_ed25519";
+  quotedSshDirectory = lib.escapeShellArg (dirOf sshKey);
+  quotedSshKey = lib.escapeShellArg sshKey;
 in
 {
   imports = [
@@ -25,11 +26,11 @@ in
 
   home.activation.createSshKey = lib.mkIf (!isDarwin) (
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run mkdir -p ${sshDirectory}
-      run chmod 700 ${sshDirectory}
-      if [ ! -e ${sshKey} ]; then
+      run mkdir -p ${quotedSshDirectory}
+      run chmod 700 ${quotedSshDirectory}
+      if [ ! -e ${quotedSshKey} ]; then
         run ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" \
-          -C ${lib.escapeShellArg config.home.username} -f ${sshKey}
+          -C ${lib.escapeShellArg config.home.username} -f ${quotedSshKey}
       fi
     ''
   );

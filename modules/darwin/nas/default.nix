@@ -37,11 +37,7 @@ in
   options.services.nas.enable = lib.mkEnableOption "NAS credentials and share mounts for the primary user";
 
   config = lib.mkIf config.services.nas.enable {
-    age = {
-      # NAS setup decrypts the host ciphertext as the user with its Secure Enclave key.
-      enable = false;
-      secrets.personal-nas-password.rekeyFile = inputs.self.lib.secrets.shared.personal-nas-password;
-    };
+    age.secrets.personal-nas-password.rekeyFile = inputs.self.lib.secrets.shared.personal-nas-password;
     system.activationScripts.postActivation.text = lib.mkOrder 900 ''
       echo >&2 "Installing NAS credentials..."
       /bin/launchctl asuser ${toString user.uid} /usr/bin/sudo -H -u ${lib.escapeShellArg user.name} \
