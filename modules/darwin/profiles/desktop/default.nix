@@ -107,11 +107,6 @@
             pointer = {
               hardwareDPI = 2600;
             };
-            scrolling = {
-              reverse = {
-                vertical = true;
-              };
-            };
           }
           {
             "if" = {
