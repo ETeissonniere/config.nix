@@ -4,58 +4,10 @@
   pkgs,
   ...
 }:
-let
-  hermesDesktop =
-    let
-      stubHermes = pkgs.writeShellScriptBin "hermes" ''
-        echo "Local Hermes runtime is disabled; connect to https://hermes.teiss.org." >&2
-        exit 1
-      '';
-      unwrapped = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop.override {
-        hermesAgent = stubHermes;
-      };
-    in
-    pkgs.symlinkJoin {
-      name = "hermes-desktop-${unwrapped.version}";
-      paths = [ unwrapped ];
-      nativeBuildInputs = [ pkgs.makeWrapper ];
-      postBuild = ''
-        app="$out/Applications/Hermes.app"
-        mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-        ln -s "${unwrapped}/share/icons/hicolor/1024x1024/apps/hermes.png" "$app/Contents/Resources/icon.png"
-        makeWrapper "${unwrapped}/bin/hermes-desktop" "$app/Contents/MacOS/Hermes"
-        cat > "$app/Contents/Info.plist" <<EOF
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0">
-        <dict>
-          <key>CFBundleDevelopmentRegion</key>
-          <string>en</string>
-          <key>CFBundleExecutable</key>
-          <string>Hermes</string>
-          <key>CFBundleIconFile</key>
-          <string>icon.png</string>
-          <key>CFBundleIdentifier</key>
-          <string>com.nousresearch.hermes.desktop</string>
-          <key>CFBundleInfoDictionaryVersion</key>
-          <string>6.0</string>
-          <key>CFBundleName</key>
-          <string>Hermes</string>
-          <key>CFBundlePackageType</key>
-          <string>APPL</string>
-          <key>CFBundleShortVersionString</key>
-          <string>${unwrapped.version}</string>
-        </dict>
-        </plist>
-        EOF
-      '';
-    };
-in
 {
   environment.systemPackages = with pkgs; [
     container
     ghostty-bin
-    hermesDesktop
     zed-editor
   ];
 
@@ -77,16 +29,6 @@ in
         home.activation.claudeMenuBar = lib.hm.dag.entryAfter [ "linkGeneration" ] (
           mergeJson "${applicationSupport}/Claude/claude_desktop_config.json" {
             preferences.menuBarEnabled = false;
-          }
-        );
-
-        home.activation.hermesRemote = lib.hm.dag.entryAfter [ "linkGeneration" ] (
-          mergeJson "${applicationSupport}/Hermes/connection.json" {
-            mode = "remote";
-            remote = {
-              url = "https://hermes.teiss.org";
-              authMode = "oauth";
-            };
           }
         );
 
