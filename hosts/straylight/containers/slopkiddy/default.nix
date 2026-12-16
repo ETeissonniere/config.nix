@@ -1,19 +1,17 @@
-{ config, inputs, ... }:
+{ config, ... }:
 let
   models = "/data/models";
   owner = "${config.me.username} users";
 in
 {
   containers.slopkiddy = {
-    network.hostnames."openwebui.teiss.org" =
-      config.containers.slopkiddy.config.services.open-webui.port;
+    network.hostnames."slopkiddy.teiss.org" =
+      config.containers.slopkiddy.config.services.llama-swap.port;
     nvidia.enable = true;
     stateDirectory = "/data/slopkiddy";
     volumes = {
       "/var/lib/slopkiddy" = "/data/slopkiddy/var/lib/slopkiddy";
-      "/var/lib/open-webui" = "/data/slopkiddy/var/lib/open-webui";
     };
-    secrets.webui-environment = inputs.self.lib.secrets.straylight.webui-environment;
     bindMounts."/models" = {
       hostPath = models;
       isReadOnly = true;
