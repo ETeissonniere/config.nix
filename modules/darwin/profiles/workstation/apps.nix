@@ -33,6 +33,16 @@
           }
         );
 
+        home.activation.hermesRemote = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+          mergeJson "${applicationSupport}/Hermes/connection.json" {
+            mode = "remote";
+            remote = {
+              url = "https://hermes.teiss.org";
+              authMode = "token";
+            };
+          }
+        );
+
         home.activation.chromeLocalState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           # Chrome caches Local State and may overwrite changes when it quits.
           if /usr/bin/pgrep -qx -u "$UID" 'Google Chrome'; then
@@ -74,6 +84,7 @@
     "claude-duet"
     "google-chrome"
     "google-gemini"
+    "hermes-desktop"
     "steam"
     "t3-code"
   ];
