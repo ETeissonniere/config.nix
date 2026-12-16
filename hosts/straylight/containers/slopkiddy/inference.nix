@@ -74,7 +74,7 @@ in
 {
   services.llama-swap = {
     enable = true;
-    listenAddress = "127.0.0.1";
+    listenAddress = "0.0.0.0";
     port = 8082;
     settings = {
       healthCheckTimeout = 600;
