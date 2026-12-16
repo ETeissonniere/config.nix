@@ -34,6 +34,7 @@ in
 {
   imports = [
     ./backup.nix
+    ./devices.nix
     ./volumes.nix
     ./nvidia.nix
     ./secrets.nix
