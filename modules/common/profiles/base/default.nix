@@ -11,6 +11,7 @@
     pkgs.just
     pkgs.nh
   ];
+  environment.variables.DO_NOT_TRACK = "1";
 
   nix.settings.experimental-features = [
     "nix-command"

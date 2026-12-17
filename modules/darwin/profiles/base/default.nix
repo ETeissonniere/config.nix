@@ -43,6 +43,7 @@ in
     enable = true;
     autoMigrate = true;
     user = username;
+    extraEnv.HOMEBREW_NO_ANALYTICS = "1";
     taps = {
       "homebrew/homebrew-core" = inputs.homebrew-core;
       "homebrew/homebrew-cask" = inputs.homebrew-cask;

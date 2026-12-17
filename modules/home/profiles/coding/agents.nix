@@ -13,10 +13,17 @@
     programs.claude-code = {
       enable = true;
       mutableSettings = true;
-      settings.attribution = {
-        commit = "";
-        pr = "";
-        sessionUrl = false;
+      settings = {
+        attribution = {
+          commit = "";
+          pr = "";
+          sessionUrl = false;
+        };
+        env = {
+          CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
+          DISABLE_ERROR_REPORTING = "1";
+          DISABLE_TELEMETRY = "1";
+        };
       };
     };
 
@@ -24,10 +31,12 @@
       enable = true;
       mutableSettings = true;
       settings = {
+        analytics.enabled = false;
         approval_policy = lib.mkDefault "on-request";
         approvals_reviewer = lib.mkDefault "auto_review";
         commit_attribution = "";
         desktop.git-branch-prefix = "";
+        feedback.enabled = false;
         sandbox_mode = lib.mkDefault "workspace-write";
       };
     };
