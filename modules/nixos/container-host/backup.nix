@@ -9,6 +9,13 @@ let
   backedUpContainers = lib.filterAttrs (
     _: container: container.backup.paths != [ ]
   ) config.containers;
+  backedUpNames = lib.sort lib.lessThan (lib.attrNames backedUpContainers);
+  previousBackup = lib.listToAttrs (
+    lib.imap0 (
+      index: name:
+      lib.nameValuePair name (if index == 0 then null else builtins.elemAt backedUpNames (index - 1))
+    ) backedUpNames
+  );
   nasShare = config.services.nas-backups.nasShare;
   mountPoint = "/mnt/nas-backups";
 in
@@ -44,12 +51,6 @@ in
   };
 
   config = lib.mkIf (config.boot.enableContainers && backedUpContainers != { }) {
-    assertions = [
-      {
-        assertion = lib.length (lib.attrNames backedUpContainers) == 1;
-        message = "Backup jobs on one host share a restic repository and a start time; serialise them before backing up a second container.";
-      }
-    ];
     age.secrets = {
       nas-backup-creds.rekeyFile = inputs.self.lib.secrets.shared.nas-backup-creds;
       restic-password.rekeyFile = inputs.self.lib.secrets.shared.restic-password;
@@ -83,6 +84,9 @@ in
     systemd.services = lib.mapAttrs' (
       name: _:
       lib.nameValuePair "restic-backups-${name}" {
+        after = lib.optional (
+          previousBackup.${name} != null
+        ) "restic-backups-${previousBackup.${name}}.service";
         unitConfig.RequiresMountsFor = [ mountPoint ];
         serviceConfig = {
           UMask = "0077";
@@ -108,7 +112,6 @@ in
         initialize = true;
         timerConfig = {
           OnCalendar = "*-*-* 03:00:00";
-          RandomizedDelaySec = "15min";
           Persistent = true;
         };
         extraBackupArgs = [
