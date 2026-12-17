@@ -40,6 +40,7 @@
           else
             ${mergeJson "${applicationSupport}/Google/Chrome/Local State" {
               glic.launcher_enabled = false;
+              user_experience_metrics.reporting_enabled = false;
               # Automatic mode falls back to the system resolver when chiba is out of reach.
               dns_over_https = {
                 mode = "automatic";
