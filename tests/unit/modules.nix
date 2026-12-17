@@ -55,4 +55,20 @@ in
         skipsInitialCertTimeCheck = true;
       };
     };
+
+  testStraylightContainerBackupsSerialize =
+    let
+      services = inputs.self.nixosConfigurations.straylight.config.systemd.services;
+    in
+    {
+      expr = {
+        slopcannonWaitsForHermes = builtins.elem "restic-backups-hermes.service" services.restic-backups-slopcannon.after;
+        hermesHasNoCircularWait =
+          !builtins.elem "restic-backups-slopcannon.service" services.restic-backups-hermes.after;
+      };
+      expected = {
+        slopcannonWaitsForHermes = true;
+        hermesHasNoCircularWait = true;
+      };
+    };
 }
