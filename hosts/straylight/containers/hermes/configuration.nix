@@ -65,6 +65,15 @@ in
         api_key = "local";
         api_mode = "chat_completions";
       };
+      image_gen = {
+        provider = "openai";
+        model = "sd-cpp-local";
+        openai = {
+          provider = "slopkiddy";
+          base_url = "https://slopkiddy.teiss.org/upstream/images/v1";
+          model = "sd-cpp-local";
+        };
+      };
     };
   };
 
