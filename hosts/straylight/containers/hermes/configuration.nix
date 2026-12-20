@@ -1,4 +1,22 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  desktopDataPackages = with pkgs; [
+    adwaita-icon-theme
+    gnome-themes-extra
+    hicolor-icon-theme
+    xfce4-panel
+    xfce4-settings
+    xfce4-terminal
+    xfconf
+    xfdesktop
+    xfwm4
+  ];
+in
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
 
@@ -9,13 +27,27 @@
     extraPackages = with pkgs; [
       chromium
       curl
+      dbus
       imagemagick
       jq
       pandoc
       poppler-utils
       rsync
+      setxkbmap
+      tigervnc
       typst
       uv
+      xauth
+      xdpyinfo
+      xfce4-panel
+      xfce4-settings
+      xfce4-terminal
+      xfconf
+      xfdesktop
+      xfwm4
+      xprop
+      xset
+      xsetroot
     ];
     settings = {
       webapp = {
@@ -29,4 +61,7 @@
       };
     };
   };
+
+  systemd.services.hermes-agent.environment.XDG_DATA_DIRS =
+    lib.makeSearchPath "share" desktopDataPackages;
 }
