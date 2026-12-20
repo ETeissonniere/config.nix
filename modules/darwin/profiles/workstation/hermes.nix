@@ -4,7 +4,27 @@
   ...
 }:
 let
-  hermesDesktop = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop;
+  # Remote-only desktop: skip building the local hermes-agent Python venv (which
+  # also triggers uv2nix's __sandboxProfile under nix.settings.sandbox = true).
+  hermesDesktop = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop.override {
+    hermesAgent = pkgs.writeShellScriptBin "hermes" "exit 1";
+    generatedIcons = inputs.hermes-agent;
+    installStampFile = pkgs.writeText "hermes-install-stamp.json" (
+      builtins.toJSON {
+        schemaVersion = 2;
+        commit = inputs.hermes-agent.rev;
+        commitDate = inputs.hermes-agent.lastModified;
+        branch = "main";
+        dirty = false;
+        builtAt = null;
+        baseVersion = "0.0.0";
+        displayVersion = "0.0.0";
+        distance = 0;
+        source = "nix";
+        distribution = "nix";
+      }
+    );
+  };
   hermesDesktopApp = pkgs.symlinkJoin {
     name = "hermes-desktop-app";
     paths = [ hermesDesktop ];
