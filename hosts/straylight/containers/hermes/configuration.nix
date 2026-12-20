@@ -2,9 +2,12 @@
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
 
+  fonts.enableDefaultPackages = true;
+
   services.hermes-agent = {
     enable = true;
     extraPackages = with pkgs; [
+      chromium
       curl
       imagemagick
       jq
