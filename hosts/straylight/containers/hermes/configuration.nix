@@ -10,7 +10,10 @@
     };
     settings.dashboard = {
       public_url = "https://hermes.teiss.org";
-      oauth.self_hosted.issuer = "https://auth.teiss.org";
+      oauth.self_hosted = {
+        issuer = "https://auth.teiss.org";
+        client_id = "993a2502-00ed-4429-b6f0-a2e39296c07e";
+      };
     };
   };
 }
