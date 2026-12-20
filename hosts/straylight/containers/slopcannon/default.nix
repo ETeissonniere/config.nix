@@ -42,6 +42,7 @@ in
         "${home}/.codex"
         "${home}/.config"
         "${home}/.gemini"
+        "${home}/.pi"
         t3Root
       ];
       # Live backup: stopping slopcannon would kill long-lived agent sessions and T3 Code.
@@ -60,6 +61,7 @@ in
         "${home}/.codex/auth.json.lock"
         "${home}/.codex/auth.lock"
         "${home}/.config/gh/hosts.yml"
+        "${home}/.pi/agent/auth.json"
         "antigravity-oauth-token"
         "${t3Root}/secrets"
         "${home}/.codex/logs_*.sqlite*"
@@ -81,6 +83,7 @@ in
         "${home}/.gemini/antigravity-cli/cache"
         "${home}/.gemini/antigravity-cli/crashes"
         "${home}/.gemini/antigravity-cli/log"
+        "${home}/.pi/agent/tmp"
         "${t3Root}/antigravity-tmp"
         "${t3Root}/caches"
         "${t3Root}/logs"

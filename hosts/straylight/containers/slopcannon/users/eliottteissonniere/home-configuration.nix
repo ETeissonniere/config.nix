@@ -4,8 +4,17 @@
   pkgs,
   ...
 }:
+let
+  llamaBaseUrl = "https://slopkiddy.teiss.org/upstream/text";
+in
 {
   imports = [ inputs.self.homeModules.profiles.coding ];
+
+  programs.pi-coding-agent = {
+    enable = true;
+    context = inputs.self + "/modules/home/profiles/coding/agents/AGENTS.md";
+  };
+  home.sessionVariables.LLAMA_BASE_URL = llamaBaseUrl;
 
   # `t3 pair` prints the pairing token other devices need.
   home.packages = [ pkgs.t3code ];
@@ -20,6 +29,7 @@
       WorkingDirectory = "%h";
       Environment = [
         "PATH=%h/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin"
+        "LLAMA_BASE_URL=${llamaBaseUrl}"
       ];
       KillMode = "mixed";
       Restart = "on-failure";
