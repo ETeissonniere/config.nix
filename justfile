@@ -46,7 +46,7 @@ build target=host:
     fi
 
 # Build a NixOS host's system in its own store without activating, so a later deploy only switches
-remote-build target:
+build-remote target:
     {{ nix }} build "{{ flake }}#deploy.nodes.{{ target }}.profiles.system.path" --no-link --eval-store auto \
         --store "ssh-ng://$({{ nix }} eval --raw "{{ flake }}#deploy.nodes.{{ target }}" --apply 'n: "${n.sshUser}@${n.hostname}"')"
 
