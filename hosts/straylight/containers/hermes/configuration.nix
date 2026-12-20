@@ -59,15 +59,16 @@ in
         issuer = "https://auth.teiss.org";
         client_id = "993a2502-00ed-4429-b6f0-a2e39296c07e";
       };
+      model = {
+        provider = "slopkiddy";
+        default = "Qwen4-35B-A3B-128K";
+      };
       providers.slopkiddy = {
-        name = "Slopkiddy";
         base_url = "https://slopkiddy.teiss.org/upstream/text/v1";
         api_key = "local";
-        api_mode = "chat_completions";
       };
       image_gen = {
         provider = "openai";
-        model = "sd-cpp-local";
         openai = {
           provider = "slopkiddy";
           base_url = "https://slopkiddy.teiss.org/upstream/images/v1";
