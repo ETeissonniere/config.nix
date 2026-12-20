@@ -16,6 +16,18 @@ let
     xfdesktop
     xfwm4
   ];
+
+  slopkiddyModels = lib.concatMapAttrs (
+    name: spec:
+    builtins.listToAttrs (
+      map (preset: {
+        name = "${name}-${toString preset.context}K";
+        value = {
+          context_length = preset.context * 1024;
+        };
+      }) spec.presets
+    )
+  ) (import ../slopkiddy/models.nix);
 in
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
@@ -62,6 +74,7 @@ in
       providers.slopkiddy = {
         base_url = "https://slopkiddy.teiss.org/upstream/text/v1";
         api_key = "local";
+        models = slopkiddyModels;
       };
       image_gen = {
         provider = "openai";
