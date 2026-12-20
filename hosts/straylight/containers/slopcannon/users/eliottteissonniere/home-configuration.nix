@@ -19,7 +19,6 @@
       ExecStart = "${pkgs.t3code}/bin/t3 serve --host 127.0.0.1";
       WorkingDirectory = "%h";
       Environment = [
-        "DO_NOT_TRACK=1"
         "PATH=%h/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin"
       ];
       KillMode = "mixed";

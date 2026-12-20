@@ -1,6 +1,7 @@
 {
   config,
   inputs,
+  lib,
   pkgs,
   ...
 }:
@@ -12,6 +13,9 @@
     pkgs.nh
   ];
   environment.variables.DO_NOT_TRACK = "1";
+  environment.etc."environment.d/90-do-not-track.conf" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    text = "DO_NOT_TRACK=1\n";
+  };
 
   nix.settings.experimental-features = [
     "nix-command"
