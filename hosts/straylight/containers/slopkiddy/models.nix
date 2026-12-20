@@ -63,6 +63,49 @@ in
       }
     ];
   };
+  "NemoChonk-Nano-95B" = {
+    directory = "NemoChonk-Nano-95B-A7B-Preview-MXFP4";
+    model = "NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf";
+    mmproj = "mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf";
+    settings = ''
+      temp = 1.0
+      top-p = 1.0
+      top-k = 0
+      min-p = 0.005
+      flash-attn = on
+      no-mmproj-offload = true
+      load-mode = dio
+      fit-target = 1024
+      moe-cache-fit = true
+      moe-cache-cpu-share = 0.75
+    '';
+    presets = [
+      {
+        context = 128;
+        slots = 1;
+        settings = ''
+          cache-type-k = f16
+          cache-type-v = f16
+        '';
+      }
+      {
+        context = 512;
+        slots = 1;
+        settings = ''
+          cache-type-k = q8_0
+          cache-type-v = q8_0
+        '';
+      }
+      {
+        context = 1024;
+        slots = 1;
+        settings = ''
+          cache-type-k = q4_0
+          cache-type-v = q4_0
+        '';
+      }
+    ];
+  };
   "Nemotron-3.5-Bolt-74B" = {
     directory = "Nemotron-3.5-Bolt-74B-A9B";
     model = "NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf";

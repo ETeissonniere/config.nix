@@ -83,7 +83,7 @@ in
       models = {
         text = {
           unlisted = true;
-          cmd = command (lib.getExe' pkgs.pkgsCuda.llama-cpp "llama-server") llamaServer;
+          cmd = command (lib.getExe' pkgs.llama-cpp "llama-server") llamaServer;
           proxy = "http://127.0.0.1:${toString llamaServer.port}";
         };
         images = {
