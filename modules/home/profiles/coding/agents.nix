@@ -13,18 +13,12 @@
     programs.claude-code = {
       enable = true;
       mutableSettings = true;
-      settings = {
-        attribution = {
-          commit = "";
-          pr = "";
-          sessionUrl = false;
-        };
-        env = {
-          CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
-          DISABLE_ERROR_REPORTING = "1";
-          DISABLE_TELEMETRY = "1";
-        };
+      settings.attribution = {
+        commit = "";
+        pr = "";
+        sessionUrl = false;
       };
+      settings.env.DISABLE_TELEMETRY = "1";
     };
 
     programs.codex = {
@@ -36,7 +30,6 @@
         approvals_reviewer = lib.mkDefault "auto_review";
         commit_attribution = "";
         desktop.git-branch-prefix = "";
-        feedback.enabled = false;
         sandbox_mode = lib.mkDefault "workspace-write";
       };
     };
