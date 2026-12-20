@@ -9,13 +9,7 @@ let
   backedUpContainers = lib.filterAttrs (
     _: container: container.backup.paths != [ ]
   ) config.containers;
-  backedUpNames = lib.sort lib.lessThan (lib.attrNames backedUpContainers);
-  previousBackup = lib.listToAttrs (
-    lib.imap0 (
-      index: name:
-      lib.nameValuePair name (if index == 0 then null else builtins.elemAt backedUpNames (index - 1))
-    ) backedUpNames
-  );
+  backedUpServices = map (name: "restic-backups-${name}.service") (lib.attrNames backedUpContainers);
   nasShare = config.services.nas-backups.nasShare;
   mountPoint = "/mnt/nas-backups";
 in
@@ -81,12 +75,30 @@ in
         "x-systemd.mount-timeout=30s"
       ];
     };
-    systemd.services = lib.mapAttrs' (
+    systemd.timers.container-backups = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "*-*-* 03:00:00";
+        RandomizedDelaySec = "15min";
+        Persistent = true;
+      };
+    };
+
+    systemd.services = {
+      container-backups = {
+        wants = backedUpServices;
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${pkgs.coreutils}/bin/true";
+        };
+      };
+    }
+    // lib.mapAttrs' (
       name: _:
       lib.nameValuePair "restic-backups-${name}" {
-        after = lib.optional (
-          previousBackup.${name} != null
-        ) "restic-backups-${previousBackup.${name}}.service";
+        after = map (n: "restic-backups-${n}.service") (
+          lib.filter (n: n < name) (lib.attrNames backedUpContainers)
+        );
         unitConfig.RequiresMountsFor = [ mountPoint ];
         serviceConfig = {
           UMask = "0077";
@@ -110,10 +122,7 @@ in
         repository = "${mountPoint}/${config.networking.hostName}/restic";
         passwordFile = config.age.secrets.restic-password.path;
         initialize = true;
-        timerConfig = {
-          OnCalendar = "*-*-* 03:00:00";
-          Persistent = true;
-        };
+        timerConfig = null;
         extraBackupArgs = [
           "--retry-lock 30m"
           "--tag ${name}"

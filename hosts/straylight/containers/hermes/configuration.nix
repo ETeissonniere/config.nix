@@ -7,7 +7,6 @@
     backend = {
       mode = "dashboard";
       host = "0.0.0.0";
-      port = 9119;
     };
     settings.dashboard = {
       public_url = "https://hermes.teiss.org";

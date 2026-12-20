@@ -62,13 +62,15 @@ in
     in
     {
       expr = {
+        singleTriggerWants = lib.sort lib.lessThan services.container-backups.wants;
         slopcannonWaitsForHermes = builtins.elem "restic-backups-hermes.service" services.restic-backups-slopcannon.after;
-        hermesHasNoCircularWait =
-          !builtins.elem "restic-backups-slopcannon.service" services.restic-backups-hermes.after;
       };
       expected = {
+        singleTriggerWants = [
+          "restic-backups-hermes.service"
+          "restic-backups-slopcannon.service"
+        ];
         slopcannonWaitsForHermes = true;
-        hermesHasNoCircularWait = true;
       };
     };
 }

@@ -20,6 +20,7 @@ in
       ];
       sqlite = [
         "${hermesHome}/*.db"
+        "${hermesHome}/*/*.db"
       ];
       exclude = [
         "${hermesHome}/.env"
