@@ -97,7 +97,7 @@ in
           pattern: lib.concatStringsSep "*" (map lib.escapeShellArg (lib.splitString "*" pattern));
       in
       {
-        repository = "${mountPoint}/${config.networking.hostName}/restic";
+        repository = "${mountPoint}/${config.networking.hostName}/restic/${name}";
         passwordFile = config.age.secrets.restic-password.path;
         initialize = true;
         timerConfig = {
@@ -106,19 +106,14 @@ in
           Persistent = true;
         };
         extraBackupArgs = [
-          "--retry-lock 30m"
           "--tag ${name}"
         ];
         pruneOpts = [
-          "--retry-lock 30m"
-          "--group-by host,tags"
-          "--tag ${name}"
           "--keep-daily 14"
           "--keep-weekly 8"
           "--keep-monthly 12"
         ];
         checkOpts = [
-          "--retry-lock 30m"
           "--read-data-subset=5%"
         ];
         paths = container.backup.paths ++ lib.optional (databases != [ ]) stage;
