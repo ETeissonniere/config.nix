@@ -37,6 +37,7 @@ let
   sdServer = {
     listen-ip = "127.0.0.1";
     listen-port = 8189;
+    cors-origins = "https://slopkiddy.teiss.org";
     diffusion-model = "/models/images/diffusion_models/qwen-image-2.1-turbo.safetensors";
     vae = "/models/images/vae/qwen_image_2.1_vae_bf16.safetensors";
     llm = "/models/images/text_encoders/qwen-image-2.1-turbo-text.safetensors";
