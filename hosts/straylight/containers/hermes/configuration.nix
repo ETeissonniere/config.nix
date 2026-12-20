@@ -71,6 +71,10 @@ in
         issuer = "https://auth.teiss.org";
         client_id = "993a2502-00ed-4429-b6f0-a2e39296c07e";
       };
+      model = {
+        provider = "slopkiddy";
+        default = "Qwen4-35B-A3B-Heretic-128K";
+      };
       providers.slopkiddy = {
         base_url = "https://slopkiddy.teiss.org/upstream/text/v1";
         api_key = "local";
