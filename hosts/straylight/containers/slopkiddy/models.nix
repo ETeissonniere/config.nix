@@ -67,21 +67,17 @@ in
     directory = "NemoChonk-Nano-95B-A7B-Preview-MXFP4";
     model = "NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf";
     mmproj = "mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf";
-    draft = "mtp-NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf";
     settings = ''
       temp = 1.0
       top-p = 1.0
       top-k = 0
       min-p = 0.005
       flash-attn = on
+      no-mmproj-offload = true
+      load-mode = dio
+      fit-target = 1024
       moe-cache-fit = true
-      spec-type = draft-mtp
-      spec-draft-sampling = probabilistic
-      spec-draft-type-k = f16
-      spec-draft-type-v = f16
-      spec-draft-n-max = 1
-      spec-draft-n-ubatch = 128
-      spec-draft-cpu-moe = true
+      moe-cache-cpu-share = 0.75
     '';
     presets = [
       {
@@ -98,6 +94,14 @@ in
         settings = ''
           cache-type-k = q8_0
           cache-type-v = q8_0
+        '';
+      }
+      {
+        context = 1024;
+        slots = 1;
+        settings = ''
+          cache-type-k = q4_0
+          cache-type-v = q4_0
         '';
       }
     ];
