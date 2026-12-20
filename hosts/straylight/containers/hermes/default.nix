@@ -6,8 +6,7 @@ let
 in
 {
   containers.hermes = {
-    network.hostnames."hermes.teiss.org" =
-      config.containers.hermes.config.services.hermes-agent.backend.port;
+    network.hostnames."hermes.teiss.org" = 9120;
     stateDirectory = state;
     volumes = {
       "/var/lib/hermes" = varLib;
@@ -27,6 +26,7 @@ in
         "${hermesHome}/auth.json"
         "${hermesHome}/cache"
         "${hermesHome}/logs"
+        "${hermesHome}/webapp/session-token"
       ];
     };
     config.services.hermes-agent.settings.dashboard.trusted_proxies = [
