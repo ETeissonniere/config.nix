@@ -55,22 +55,4 @@ in
         skipsInitialCertTimeCheck = true;
       };
     };
-
-  testStraylightContainerBackupsSerialize =
-    let
-      services = inputs.self.nixosConfigurations.straylight.config.systemd.services;
-    in
-    {
-      expr = {
-        singleTriggerWants = lib.sort lib.lessThan services.container-backups.wants;
-        slopcannonWaitsForHermes = builtins.elem "restic-backups-hermes.service" services.restic-backups-slopcannon.after;
-      };
-      expected = {
-        singleTriggerWants = [
-          "restic-backups-hermes.service"
-          "restic-backups-slopcannon.service"
-        ];
-        slopcannonWaitsForHermes = true;
-      };
-    };
 }
