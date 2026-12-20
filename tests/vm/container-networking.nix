@@ -151,6 +151,7 @@ in
               f"nixos-container run other -- curl -sf --connect-timeout 1 --max-time 5 http://{app}:8081/",
               f"nixos-container run app -- curl -sf --connect-timeout 1 --max-time 5 http://{dev}:3000/",
           ])
+          assert in_guest("app", https("other.test", host_address)) == "other"
 
       with subtest("a LAN guest keeps its own address, but its proxied port is host-only"):
           dev_lan = in_guest("dev", "ip -4 -o addr show eth0").split()[3].split("/")[0]
