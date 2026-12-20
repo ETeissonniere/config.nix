@@ -1,9 +1,19 @@
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
 
   services.hermes-agent = {
     enable = true;
+    extraPackages = with pkgs; [
+      curl
+      imagemagick
+      jq
+      pandoc
+      poppler-utils
+      rsync
+      typst
+      uv
+    ];
     settings = {
       webapp = {
         enabled = true;
