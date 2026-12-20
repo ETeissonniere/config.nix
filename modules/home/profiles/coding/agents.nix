@@ -18,12 +18,14 @@
         pr = "";
         sessionUrl = false;
       };
+      settings.env.DISABLE_TELEMETRY = "1";
     };
 
     programs.codex = {
       enable = true;
       mutableSettings = true;
       settings = {
+        analytics.enabled = false;
         approval_policy = lib.mkDefault "on-request";
         approvals_reviewer = lib.mkDefault "auto_review";
         commit_attribution = "";
