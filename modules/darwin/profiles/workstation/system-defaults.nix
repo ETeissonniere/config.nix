@@ -7,6 +7,9 @@
 let
   user = lib.escapeShellArg config.system.primaryUser;
   asUser = ''/bin/launchctl asuser "$(id -u ${user})" sudo -H -u ${user}'';
+  safariPreferences = lib.escapeShellArg "${
+    config.users.users.${config.system.primaryUser}.home
+  }/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari";
   shift = 131072;
   command = 1048576;
   screenshotSelectionToClipboard = lib.generators.toPlist { escape = true; } {
@@ -85,6 +88,8 @@ in
     ${asUser} ${lib.getExe pkgs.defaultbrowser} chrome
     ${asUser} /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
       -dict-add 31 ${lib.escapeShellArg screenshotSelectionToClipboard}
+    ${asUser} /usr/bin/defaults write ${safariPreferences} WBSEnableGlobalPrivacyControl -bool true \
+      || echo >&2 "warning: grant Full Disk Access to this terminal to turn on Safari Global Privacy Control"
     echo >&2 "Setting up wallpaper..."
     ${asUser} ${lib.getExe pkgs.desktoppr} ${../../../../assets/wallpaper-robot.jpg}
   '';
