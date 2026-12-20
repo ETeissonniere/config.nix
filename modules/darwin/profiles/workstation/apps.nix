@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
@@ -50,12 +49,6 @@
           fi
         '';
 
-        home.activation.hexDockIcon = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          if [ -x /Applications/Hex.app/Contents/MacOS/hex ]; then
-            run /Applications/Hex.app/Contents/MacOS/hex settings apply - <<< '{"show_dock_icon":false}'
-          fi
-        '';
-
         programs.ghostty.package = null;
         programs.zed-editor.package = null;
       }
@@ -65,10 +58,7 @@
   system.defaults.CustomUserPreferences."com.google.GeminiMacOS.shareddata".statusBar_showInMenuBar =
     false;
 
-  nix-homebrew.taps."anomalyco/homebrew-tap" = inputs.homebrew-anomalyco;
-
   homebrew.casks = [
-    "anomalyco/tap/hex"
     "bambu-studio"
     "chatgpt"
     "claude"

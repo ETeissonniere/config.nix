@@ -268,22 +268,6 @@
         "type": "github"
       }
     },
-    "homebrew-anomalyco": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797231399,
-        "narHash": "sha256-V/uafvisUejDiOngzVMPfk1jM2Yw/AwH5/vhyp/S0ok=",
-        "owner": "anomalyco",
-        "repo": "homebrew-tap",
-        "rev": "c314bee153c402cb4c5d896fd7297186c62f4ff0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "anomalyco",
-        "repo": "homebrew-tap",
-        "type": "github"
-      }
-    },
     "homebrew-cask": {
       "flake": false,
       "locked": {
@@ -481,7 +465,6 @@
         "deploy-rs": "deploy-rs",
         "disko": "disko",
         "home-manager": "home-manager",
-        "homebrew-anomalyco": "homebrew-anomalyco",
         "homebrew-cask": "homebrew-cask",
         "homebrew-core": "homebrew-core",
         "lanzaboote": "lanzaboote",
