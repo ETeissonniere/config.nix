@@ -44,12 +44,6 @@ in
   };
 
   config = lib.mkIf (config.boot.enableContainers && backedUpContainers != { }) {
-    assertions = [
-      {
-        assertion = lib.length (lib.attrNames backedUpContainers) == 1;
-        message = "Backup jobs on one host share a restic repository and a start time; serialise them before backing up a second container.";
-      }
-    ];
     age.secrets = {
       nas-backup-creds.rekeyFile = inputs.self.lib.secrets.shared.nas-backup-creds;
       restic-password.rekeyFile = inputs.self.lib.secrets.shared.restic-password;
@@ -103,7 +97,7 @@ in
           pattern: lib.concatStringsSep "*" (map lib.escapeShellArg (lib.splitString "*" pattern));
       in
       {
-        repository = "${mountPoint}/${config.networking.hostName}/restic";
+        repository = "${mountPoint}/${config.networking.hostName}/restic/${name}";
         passwordFile = config.age.secrets.restic-password.path;
         initialize = true;
         timerConfig = {
@@ -112,19 +106,14 @@ in
           Persistent = true;
         };
         extraBackupArgs = [
-          "--retry-lock 30m"
           "--tag ${name}"
         ];
         pruneOpts = [
-          "--retry-lock 30m"
-          "--group-by host,tags"
-          "--tag ${name}"
           "--keep-daily 14"
           "--keep-weekly 8"
           "--keep-monthly 12"
         ];
         checkOpts = [
-          "--retry-lock 30m"
           "--read-data-subset=5%"
         ];
         paths = container.backup.paths ++ lib.optional (databases != [ ]) stage;

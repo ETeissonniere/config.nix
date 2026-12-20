@@ -30,6 +30,7 @@ in
         )
         [
           "auth.teiss.org chiba.local"
+          "hermes.teiss.org straylight.local"
           "openwebui.teiss.org straylight.local"
           "t3.teiss.org straylight.local"
         ];
