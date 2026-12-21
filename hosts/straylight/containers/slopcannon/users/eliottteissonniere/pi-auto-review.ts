@@ -24,6 +24,11 @@ function lastUserRequest(ctx: ExtensionContext): string {
   return text.slice(0, MAX_FIELD_CHARS);
 }
 
+function reviewSignal(ctx: ExtensionContext): AbortSignal {
+  const timeout = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
+  return ctx.signal === undefined ? timeout : AbortSignal.any([ctx.signal, timeout]);
+}
+
 async function reviewerApproves({ toolName, input, ctx }: AutoReviewRequest): Promise<boolean> {
   if (ctx.model === undefined) return false;
   const reviewer = ctx.modelRegistry.findOfType("classifier", ctx.model.provider, ctx.model.id);
@@ -36,7 +41,7 @@ async function reviewerApproves({ toolName, input, ctx }: AutoReviewRequest): Pr
       state: {
         userRequest: lastUserRequest(ctx),
         workingDirectory: ctx.cwd,
-        toolCall: { tool: toolName, input: inputJson },
+        toolCall: { tool: toolName, input },
       },
       questions: {
         safe: {
@@ -51,7 +56,7 @@ async function reviewerApproves({ toolName, input, ctx }: AutoReviewRequest): Pr
         },
       },
     },
-    { signal: ctx.signal, timeoutMs: REVIEW_TIMEOUT_MS },
+    { signal: reviewSignal(ctx), maxRetries: 0 },
   );
   const answer = result.answers.safe;
   return answer?.type === "bool" && answer.probability >= APPROVAL_THRESHOLD;
@@ -59,6 +64,7 @@ async function reviewerApproves({ toolName, input, ctx }: AutoReviewRequest): Pr
 
 export default function (pi: ExtensionAPI) {
   pi.events.on("t3:auto-review", (request: AutoReviewRequest) => {
-    request.review.approved = reviewerApproves(request);
+    if (request.toolName !== "bash") return;
+    request.review.approved = reviewerApproves(request).catch(() => false);
   });
 }
