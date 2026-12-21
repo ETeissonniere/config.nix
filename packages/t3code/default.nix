@@ -44,6 +44,8 @@ stdenv.mkDerivation (
       hash = "sha256-sR8dtnMN4GgSDIxpHf184n5LmclPPLGXsw+twSI/IlE=";
     };
 
+    patches = [ ./pi-auto-mode.patch ];
+
     postPatch = ''
       mkdir -p .generated/third-party-licenses/spdx/v3.28.0
       cp ${spdx-license-list-data.json}/json/details/*.json \

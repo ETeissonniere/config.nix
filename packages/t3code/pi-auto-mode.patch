@@ -1,0 +1,33 @@
+--- a/packages/provider-pi/src/server/mcpExtensionSource.ts
++++ b/packages/provider-pi/src/server/mcpExtensionSource.ts
+@@ -466,6 +466,7 @@
+   pi.on("tool_call", async (event, ctx) => {
+     const mode = runtimeMode();
+     if (mode === "full-access") return;
++    if (mode === "auto" && process.env.T3_PI_AUTO_REVIEWER === "1") return;
+     const { toolName, input } = event;
+     if (toolName === "tool_search" && hasBuiltinToolSearch()) return;
+     if (READ_ONLY_TOOLS.has(toolName) && isBuiltinTool(toolName)) return;
+--- a/packages/provider-pi/src/server/mcpInjection.ts
++++ b/packages/provider-pi/src/server/mcpInjection.ts
+@@ -311,8 +311,7 @@
+         : {}),
+       ...(hasT3Extension && input.runtimeMode !== undefined
+         ? {
+-            [T3_PI_RUNTIME_MODE_ENV]:
+-              input.runtimeMode === "auto" ? "approval-required" : input.runtimeMode,
++            [T3_PI_RUNTIME_MODE_ENV]: input.runtimeMode,
+           }
+         : {}),
+       ...(hasT3Mcp && input.mcpSession !== undefined
+--- a/packages/provider-pi/src/server/status.ts
++++ b/packages/provider-pi/src/server/status.ts
+@@ -59,7 +59,7 @@
+ const PI_PRESENTATION = {
+   displayName: "Pi",
+   showInteractionModeToggle: false,
+-  supportedRuntimeModes: ["approval-required", "auto-accept-edits", "full-access"],
++  supportedRuntimeModes: ["approval-required", "auto-accept-edits", "auto", "full-access"],
+   reportsContextWindow: true,
+ } as const;
+ 
