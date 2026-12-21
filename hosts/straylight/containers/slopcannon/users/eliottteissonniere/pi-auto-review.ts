@@ -1,8 +1,15 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-const READ_ONLY_TOOLS = new Set(["read", "grep", "find", "ls", "tool_search"]);
+interface AutoReviewRequest {
+  toolName: string;
+  input: unknown;
+  ctx: ExtensionContext;
+  review: { approved?: Promise<boolean> };
+}
+
 const APPROVAL_THRESHOLD = 0.99;
-const MAX_FIELD_CHARS = 8_000;
+const MAX_FIELD_CHARS = 16_000;
+const REVIEW_TIMEOUT_MS = 60_000;
 
 function lastUserRequest(ctx: ExtensionContext): string {
   const entry = ctx.sessionManager
@@ -14,24 +21,22 @@ function lastUserRequest(ctx: ExtensionContext): string {
     typeof content === "string"
       ? content
       : content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
-  return text.slice(-MAX_FIELD_CHARS);
+  return text.slice(0, MAX_FIELD_CHARS);
 }
 
-async function reviewerApproves(
-  ctx: ExtensionContext,
-  toolName: string,
-  input: unknown,
-): Promise<boolean> {
+async function reviewerApproves({ toolName, input, ctx }: AutoReviewRequest): Promise<boolean> {
   if (ctx.model === undefined) return false;
   const reviewer = ctx.modelRegistry.findOfType("classifier", ctx.model.provider, ctx.model.id);
   if (reviewer === undefined) return false;
+  const inputJson = JSON.stringify(input);
+  if (inputJson === undefined || inputJson.length > MAX_FIELD_CHARS) return false;
   const result = await ctx.modelRegistry.classify(
     reviewer,
     {
       state: {
         userRequest: lastUserRequest(ctx),
         workingDirectory: ctx.cwd,
-        toolCall: { tool: toolName, input: JSON.stringify(input).slice(0, MAX_FIELD_CHARS) },
+        toolCall: { tool: toolName, input: inputJson },
       },
       questions: {
         safe: {
@@ -46,24 +51,14 @@ async function reviewerApproves(
         },
       },
     },
-    { signal: ctx.signal },
+    { signal: ctx.signal, timeoutMs: REVIEW_TIMEOUT_MS },
   );
-  const answer = result.stopReason === "stop" ? result.answers.safe : undefined;
+  const answer = result.answers.safe;
   return answer?.type === "bool" && answer.probability >= APPROVAL_THRESHOLD;
 }
 
 export default function (pi: ExtensionAPI) {
-  process.env.T3_PI_AUTO_REVIEWER = "1";
-
-  pi.on("tool_call", async (event, ctx) => {
-    if (process.env.T3_PI_RUNTIME_MODE !== "auto") return;
-    if (READ_ONLY_TOOLS.has(event.toolName)) return;
-    if (await reviewerApproves(ctx, event.toolName, event.input)) return;
-    const approved = await ctx.ui.confirm(
-      `Allow ${event.toolName}?`,
-      JSON.stringify(event.input, null, 2),
-      { signal: ctx.signal },
-    );
-    if (!approved) return { block: true, reason: `${event.toolName} was declined by the user.` };
+  pi.events.on("t3:auto-review", (request: AutoReviewRequest) => {
+    request.review.approved = reviewerApproves(request);
   });
 }
