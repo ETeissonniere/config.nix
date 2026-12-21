@@ -65,6 +65,7 @@
     "claude-duet"
     "google-chrome"
     "google-gemini"
+    "readest"
     "steam"
     "t3-code"
   ];
