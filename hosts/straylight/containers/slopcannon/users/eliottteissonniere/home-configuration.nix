@@ -15,10 +15,7 @@
       baseUrl = "https://slopkiddy.teiss.org/v1";
       api = "openai-completions";
       apiKey = "local";
-      compat = {
-        supportsReasoningEffort = false;
-        thinkingFormat = "qwen-chat-template";
-      };
+      compat.thinkingFormat = "qwen-chat-template";
       models = lib.mapAttrsToList (id: model: {
         inherit id;
         inherit (model) contextWindow;

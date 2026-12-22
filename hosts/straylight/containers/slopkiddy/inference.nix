@@ -16,29 +16,18 @@ let
         explicitBool = false;
       }) settings
     );
-  llamaDefaults = {
-    host = "127.0.0.1";
-    port = "\${PORT}";
-    jinja = true;
-    # Keep preset context sizes fixed while auto-fitting GPU offloading.
-    fit = "on";
-    fit-ctx = 32768;
-    fit-target = 2048;
-    load-mode = "none";
-  };
   textModels = lib.mapAttrs (_: model: {
-    cmd = command (lib.getExe' pkgs.llama-cpp "llama-server") (llamaDefaults // model.settings);
-    capabilities = {
-      "in" = [
-        "text"
-        "image"
-      ];
-      out = [ "text" ];
-      context = model.contextWindow;
-    };
+    cmd = command (lib.getExe' pkgs.llama-cpp "llama-server") (
+      {
+        port = "\${PORT}";
+        fit-target = 2048;
+        load-mode = "none";
+      }
+      // model.settings
+    );
+    capabilities.context = model.contextWindow;
   }) (import ./models.nix { inherit lib; });
   sdServer = {
-    listen-ip = "127.0.0.1";
     listen-port = "\${PORT}";
     cors-origins = "https://slopkiddy.teiss.org";
     diffusion-model = "/models/images/diffusion_models/qwen-image-2.1-turbo.safetensors";
@@ -66,13 +55,7 @@ in
         "Qwen-Image-2.1-Turbo" = {
           cmd = command (lib.getExe' pkgs.pkgsCuda.stable-diffusion-cpp "sd-server") sdServer;
           checkEndpoint = "/v1/models";
-          capabilities = {
-            "in" = [
-              "text"
-              "image"
-            ];
-            out = [ "image" ];
-          };
+          capabilities.out = [ "image" ];
         };
       };
     };
@@ -85,17 +68,14 @@ in
   };
   systemd.services.llama-swap = {
     environment = {
-      HOME = dataDir;
       XDG_CACHE_HOME = lib.mkForce "${dataDir}/cache";
       LD_LIBRARY_PATH = "/run/opengl-driver/lib";
     };
     serviceConfig = {
       DynamicUser = lib.mkForce false;
       User = "slopkiddy";
-      Group = "slopkiddy";
       StateDirectory = stateDirectory;
       WorkingDirectory = lib.mkForce dataDir;
-      KillMode = "control-group";
       TimeoutStopSec = 60;
       # Spawned CUDA children need writable/executable mappings for NVIDIA driver/PTX JIT.
       MemoryDenyWriteExecute = lib.mkForce false;
