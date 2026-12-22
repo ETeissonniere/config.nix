@@ -8,6 +8,9 @@ let
       let
         contextWindow = lib.toInt size * 1024;
         flags = {
+          flash-attn = "on";
+          fit-target = 2048;
+          load-mode = "none";
           parallel = 1;
         }
         // settings
@@ -25,7 +28,6 @@ let
     top-p = 0.95;
     top-k = 20;
     min-p = 0.0;
-    flash-attn = "on";
     n-cpu-moe = 40;
     spec-type = "draft-mtp";
     spec-draft-sampling = "probabilistic";
@@ -42,7 +44,6 @@ lib.concatMapAttrs toModels {
       top-p = 1.0;
       top-k = 0;
       min-p = 0.0;
-      flash-attn = "on";
       cache-type-k = "q4_0";
       cache-type-v = "q4_0";
       moe-cache-cpu-share = 0.75;
@@ -72,7 +73,6 @@ lib.concatMapAttrs toModels {
       top-p = 1.0;
       top-k = 0;
       min-p = 0.005;
-      flash-attn = "on";
       no-mmproj-offload = true;
       load-mode = "dio";
       fit-target = 1024;
@@ -95,7 +95,6 @@ lib.concatMapAttrs toModels {
     settings = {
       model = "/models/text/Nemotron-3.5-Bolt-74B-A9B/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf";
       mmproj = "/models/text/Nemotron-3.5-Bolt-74B-A9B/mmproj-NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf";
-      flash-attn = "on";
       ubatch-size = 2048;
       override-tensor = "blk\\.(2[138]|3[02479]|4[1358]|5[046]|7[02469]|8[1357])\\.ffn_.*_exps=CPU";
     };
