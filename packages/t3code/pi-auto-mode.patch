@@ -1,6 +1,5 @@
-diff -ru a/packages/provider-pi/src/server/mcpExtensionSource.ts b/packages/provider-pi/src/server/mcpExtensionSource.ts
---- a/packages/provider-pi/src/server/mcpExtensionSource.ts	2026-12-21 01:08:02.254519939 -0800
-+++ b/packages/provider-pi/src/server/mcpExtensionSource.ts	2026-12-21 09:07:48.657962817 -0800
+--- a/packages/provider-pi/src/server/mcpExtensionSource.ts
++++ b/packages/provider-pi/src/server/mcpExtensionSource.ts
 @@ -471,9 +471,14 @@
      if (READ_ONLY_TOOLS.has(toolName) && isBuiltinTool(toolName)) return;
      if (isReadOnlyMcpTool(toolName)) return;
@@ -17,9 +16,8 @@ diff -ru a/packages/provider-pi/src/server/mcpExtensionSource.ts b/packages/prov
      const approved = await ctx.ui.confirm(
        \`Allow \${event.toolName}?\`,
        toolInputSummary(event.input),
-diff -ru a/packages/provider-pi/src/server/mcpInjection.ts b/packages/provider-pi/src/server/mcpInjection.ts
---- a/packages/provider-pi/src/server/mcpInjection.ts	2026-12-21 01:08:02.252259254 -0800
-+++ b/packages/provider-pi/src/server/mcpInjection.ts	2026-12-21 01:08:07.276798248 -0800
+--- a/packages/provider-pi/src/server/mcpInjection.ts
++++ b/packages/provider-pi/src/server/mcpInjection.ts
 @@ -311,8 +311,7 @@
          : {}),
        ...(hasT3Extension && input.runtimeMode !== undefined
@@ -30,9 +28,8 @@ diff -ru a/packages/provider-pi/src/server/mcpInjection.ts b/packages/provider-p
            }
          : {}),
        ...(hasT3Mcp && input.mcpSession !== undefined
-diff -ru a/packages/provider-pi/src/server/status.ts b/packages/provider-pi/src/server/status.ts
---- a/packages/provider-pi/src/server/status.ts	2026-12-21 01:08:02.249610185 -0800
-+++ b/packages/provider-pi/src/server/status.ts	2026-12-21 01:08:02.259266376 -0800
+--- a/packages/provider-pi/src/server/status.ts
++++ b/packages/provider-pi/src/server/status.ts
 @@ -59,7 +59,7 @@
  const PI_PRESENTATION = {
    displayName: "Pi",
