@@ -16,6 +16,13 @@
       { config, lib, ... }:
       let
         mergeJson = import ../../../../lib/merge-json.nix { inherit lib pkgs; };
+        addReadestCatalog = import ../../../../lib/merge-json.nix {
+          inherit lib pkgs;
+          jqOperation = ''
+            if any($dynamic.opdsCatalogs[]?; .url == $static.url) then $dynamic
+            else $dynamic | .opdsCatalogs += [$static] end
+          '';
+        };
         applicationSupport = "${config.home.homeDirectory}/Library/Application Support";
         dns = import ../../../../lib/dns.nix;
       in
@@ -45,6 +52,19 @@
                 mode = "automatic";
                 templates = "https://${dns.dotName}/dns-query";
               };
+            }}
+          fi
+        '';
+
+        home.activation.readestCatalog = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          if /usr/bin/pgrep -qx -u "$UID" readest; then
+            echo "Quit Readest and reapply the configuration to add its OPDS catalog."
+          else
+            ${addReadestCatalog "${applicationSupport}/com.bilingify.readest/settings.json" {
+              id = "grimmory";
+              name = "Grimmory";
+              url = "https://grimmory.teiss.org/api/v1/opds";
+              allowSelfSignedCert = false;
             }}
           fi
         '';

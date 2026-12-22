@@ -1,12 +1,15 @@
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  jqOperation ? "$dynamic * $static",
+}:
 path: settings:
 "(${
   lib.hm.generators.mkImpureConfigMerger {
-    inherit pkgs path;
+    inherit pkgs path jqOperation;
     format = "json";
     empty = "{}";
     staticSettings = "/dev/stdin";
-    jqOperation = "$dynamic * $static";
     mode = "600";
   }
 }) <<< ${lib.escapeShellArg (builtins.toJSON settings)}"
