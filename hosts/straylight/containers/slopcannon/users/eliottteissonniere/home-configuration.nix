@@ -13,7 +13,7 @@ in
   programs.pi-coding-agent = {
     enable = true;
     context = inputs.self + "/modules/home/profiles/coding/agents/AGENTS.md";
-    settings.extensions = [ "${./pi-auto-review.ts}" ];
+    settings.extensions = [ "${./pi-auto-review}/index.ts" ];
   };
   home.sessionVariables.LLAMA_BASE_URL = llamaBaseUrl;
 

@@ -34,6 +34,11 @@ unit-test *args:
 vm-test *args:
     {{ nix }} build "{{ flake }}#tests" --no-link -L {{ args }}
 
+# Score the Pi Auto reviewer on its calibration cases with a llama.cpp model, such as Qwen4-35B-A3B-Heretic-512K
+calibrate-pi-review model:
+    pi -p --no-session --model "llama.cpp/{{ model }}" \
+        -e "{{ justfile_directory() }}/hosts/straylight/containers/slopcannon/users/eliottteissonniere/pi-auto-review/calibrate.ts" calibrate < /dev/null
+
 # Run unit tests and VM tests
 test *args: unit-test (vm-test args)
 
