@@ -8,6 +8,7 @@ in
     network.hostnames."slopkiddy.teiss.org" =
       config.containers.slopkiddy.config.services.llama-swap.port;
     nvidia.enable = true;
+    config.systemd.services.llama-swap.path = [ config.hardware.nvidia.package.bin ];
     stateDirectory = "/data/slopkiddy";
     volumes = {
       "/var/lib/slopkiddy" = "/data/slopkiddy/var/lib/slopkiddy";
