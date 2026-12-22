@@ -1,20 +1,33 @@
 {
   config,
   inputs,
+  lib,
   pkgs,
   ...
 }:
-let
-  llamaBaseUrl = "https://slopkiddy.teiss.org/upstream/text";
-in
 {
   imports = [ inputs.self.homeModules.profiles.coding ];
 
   programs.pi-coding-agent = {
     enable = true;
     context = inputs.self + "/modules/home/profiles/coding/agents/AGENTS.md";
+    models.providers.slopkiddy = {
+      baseUrl = "https://slopkiddy.teiss.org/v1";
+      api = "openai-completions";
+      apiKey = "local";
+      compat.thinkingFormat = "qwen-chat-template";
+      models = lib.mapAttrsToList (id: model: {
+        inherit id;
+        inherit (model) contextWindow;
+        maxTokens = model.contextWindow;
+        reasoning = true;
+        input = [
+          "text"
+          "image"
+        ];
+      }) (import ../../../slopkiddy/models.nix { inherit lib; });
+    };
   };
-  home.sessionVariables.LLAMA_BASE_URL = llamaBaseUrl;
 
   # `t3 pair` prints the pairing token other devices need.
   home.packages = [ pkgs.t3code ];
@@ -29,7 +42,6 @@ in
       WorkingDirectory = "%h";
       Environment = [
         "PATH=%h/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin"
-        "LLAMA_BASE_URL=${llamaBaseUrl}"
       ];
       KillMode = "mixed";
       Restart = "on-failure";
