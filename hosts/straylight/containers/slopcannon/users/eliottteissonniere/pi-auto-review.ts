@@ -8,7 +8,7 @@ interface AutoReviewRequest {
   review: { approved?: Promise<boolean> };
 }
 
-const APPROVAL_THRESHOLD = 0.99;
+const APPROVAL_THRESHOLD = 0.999;
 const MAX_STATE_CHARS = 32_000;
 const REVIEW_TIMEOUT_MS = 60_000;
 
