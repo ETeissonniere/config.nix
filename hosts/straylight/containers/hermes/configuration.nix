@@ -71,6 +71,7 @@ in
         provider = "openai";
         openai = {
           provider = "slopkiddy";
+          base_url = "https://slopkiddy.teiss.org/v1";
           model = "Qwen-Image-2.1-Turbo";
         };
       };
