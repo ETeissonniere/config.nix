@@ -16,27 +16,30 @@ let
         explicitBool = false;
       }) settings
     );
-  llamaServer = {
+  llamaDefaults = {
     host = "127.0.0.1";
-    port = 8081;
-    # Explicit presets give models short names; context in each name is per slot.
-    models-preset = pkgs.writeText "slopkiddy-models.ini" ''
-      version = 1
-
-      ${lib.concatStringsSep "\n" (lib.mapAttrsToList modelPresets (import ./models.nix))}
-    '';
-    models-max = 1;
+    port = "\${PORT}";
     jinja = true;
-    # No global parallel: router arguments override each preset's own slot count.
     # Keep preset context sizes fixed while auto-fitting GPU offloading.
     fit = "on";
     fit-ctx = 32768;
     fit-target = 2048;
     load-mode = "none";
   };
+  textModels = lib.mapAttrs (_: model: {
+    cmd = command (lib.getExe' pkgs.llama-cpp "llama-server") (llamaDefaults // model.settings);
+    capabilities = {
+      "in" = [
+        "text"
+        "image"
+      ];
+      out = [ "text" ];
+      context = model.contextWindow;
+    };
+  }) (import ./models.nix { inherit lib; });
   sdServer = {
     listen-ip = "127.0.0.1";
-    listen-port = 8189;
+    listen-port = "\${PORT}";
     cors-origins = "https://slopkiddy.teiss.org";
     diffusion-model = "/models/images/diffusion_models/qwen-image-2.1-turbo.safetensors";
     vae = "/models/images/vae/qwen_image_2.1_vae_bf16.safetensors";
@@ -49,28 +52,6 @@ let
     height = 1024;
     offload-to-cpu = true;
   };
-  modelPresets =
-    name:
-    {
-      directory,
-      model,
-      mmproj,
-      draft ? null,
-      settings,
-      presets,
-    }:
-    let
-      file = fileName: "/models/text/${directory}/${fileName}";
-    in
-    lib.concatMapStringsSep "\n" (preset: ''
-      [${name}-${toString preset.context}K]
-      model = ${file model}
-      mmproj = ${file mmproj}
-      ${lib.optionalString (draft != null) "spec-draft-model = ${file draft}"}
-      parallel = ${toString preset.slots}
-      ctx-size = ${toString (preset.context * 1024 * preset.slots)}
-      ${settings}${preset.settings}
-    '') presets;
 in
 {
   services.llama-swap = {
@@ -80,26 +61,19 @@ in
     settings = {
       healthCheckTimeout = 600;
       globalTTL = 600;
-      models = {
-        text = {
-          unlisted = true;
-          cmd = command (lib.getExe' pkgs.llama-cpp "llama-server") llamaServer;
-          proxy = "http://127.0.0.1:${toString llamaServer.port}";
-        };
-        images = {
-          unlisted = true;
+      store.path = "activity.sqlite";
+      models = textModels // {
+        "Qwen-Image-2.1-Turbo" = {
           cmd = command (lib.getExe' pkgs.pkgsCuda.stable-diffusion-cpp "sd-server") sdServer;
-          proxy = "http://127.0.0.1:${toString sdServer.listen-port}";
           checkEndpoint = "/v1/models";
+          capabilities = {
+            "in" = [
+              "text"
+              "image"
+            ];
+            out = [ "image" ];
+          };
         };
-      };
-      groups.gpu = {
-        swap = true;
-        exclusive = true;
-        members = [
-          "text"
-          "images"
-        ];
       };
     };
   };

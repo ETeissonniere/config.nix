@@ -16,18 +16,6 @@ let
     xfdesktop
     xfwm4
   ];
-
-  slopkiddyModels = lib.concatMapAttrs (
-    name: spec:
-    builtins.listToAttrs (
-      map (preset: {
-        name = "${name}-${toString preset.context}K";
-        value = {
-          context_length = preset.context * 1024;
-        };
-      }) spec.presets
-    )
-  ) (import ../slopkiddy/models.nix);
 in
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
@@ -76,16 +64,14 @@ in
         default = "Qwen4-35B-A3B-Heretic-128K";
       };
       providers.slopkiddy = {
-        base_url = "https://slopkiddy.teiss.org/upstream/text/v1";
+        base_url = "https://slopkiddy.teiss.org/v1";
         api_key = "local";
-        models = slopkiddyModels;
       };
       image_gen = {
         provider = "openai";
         openai = {
           provider = "slopkiddy";
-          base_url = "https://slopkiddy.teiss.org/upstream/images/v1";
-          model = "sd-cpp-local";
+          model = "Qwen-Image-2.1-Turbo";
         };
       };
     };
