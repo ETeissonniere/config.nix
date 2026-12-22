@@ -14,12 +14,12 @@ lib.warnIf (lib.versionOlder "1.2.0" llama-cpp.version)
   (
     (llama-cpp.override { inherit cudaSupport; }).overrideAttrs (
       finalAttrs: old: {
-        version = "b13544";
+        version = "b13566";
         src = fetchFromGitHub {
           owner = "ggml-org";
           repo = "llama.cpp";
           rev = finalAttrs.version;
-          hash = "sha256-0fPBAebn5V8D954P4PUiwDVL8+VmlG0/DLkDwwspaUU=";
+          hash = "sha256-k41n1pXnKXmIOiZ0BRfmFkRBA/syYOglaHWio4WVIPo=";
         };
 
         npmDeps = null;
