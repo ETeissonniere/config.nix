@@ -50,6 +50,7 @@ in
       xsetroot
     ];
     settings = {
+      browser.executable_path = lib.getExe pkgs.chromium;
       webapp = {
         enabled = true;
         host = "0.0.0.0";
