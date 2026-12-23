@@ -50,7 +50,11 @@ in
       xsetroot
     ];
     settings = {
-      browser.executable_path = lib.getExe pkgs.chromium;
+      browser = {
+        executable_path = lib.getExe pkgs.chromium;
+        headed = true;
+      };
+      bot_desktop.auto_start = true;
       webapp = {
         enabled = true;
         host = "0.0.0.0";
