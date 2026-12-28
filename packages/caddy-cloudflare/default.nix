@@ -4,7 +4,7 @@
     "github.com/caddy-dns/cloudflare@v0.2.4"
     "github.com/mholt/caddy-l4@v0.1.3"
   ];
-  hash = "sha256-DbY9jOfnVTVrgvPvIeYkNwNJ+t6Oqbkgaxa3VoCHM8A=";
+  hash = "sha256-xx25HfD7R0atDmlCzDKx1R4GexAscnsP2Ny5i3dhoHs=";
 }).overrideAttrs
   (old: {
     # The plugin build's main package has no test files, so the check phase only compiles it a second time.
