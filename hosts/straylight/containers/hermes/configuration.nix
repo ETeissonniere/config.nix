@@ -16,6 +16,23 @@ let
     xfdesktop
     xfwm4
   ];
+  transcribe = pkgs.writeShellApplication {
+    name = "transcribe";
+    runtimeInputs = with pkgs; [
+      curl
+      ffmpeg-headless
+      jq
+    ];
+    text = ''
+      ffmpeg -nostdin -loglevel error -i "$1" -ac 1 -ar 16000 -f wav - |
+        curl --silent --show-error --fail-with-body \
+          --form 'file=@-;filename=audio.wav' \
+          --form model=Qwen3-ASR-1.7B \
+          --form response_format=json \
+          https://slopkiddy.teiss.org/v1/audio/transcriptions |
+        jq --exit-status --raw-output .text
+    '';
+  };
 in
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
@@ -74,6 +91,13 @@ in
           provider = "slopkiddy";
           base_url = "https://slopkiddy.teiss.org/v1";
           model = "Qwen-Image-2.1-Turbo";
+        };
+      };
+      stt = {
+        provider = "slopkiddy";
+        providers.slopkiddy = {
+          type = "command";
+          command = "${lib.getExe transcribe} {input_path}";
         };
       };
     };

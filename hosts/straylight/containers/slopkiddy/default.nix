@@ -21,6 +21,7 @@ in
 
   systemd.tmpfiles.rules = map (dir: "d ${models}${dir} 0755 ${owner} -") [
     ""
+    "/audio"
     "/text"
     "/images"
     "/images/diffusion_models"
