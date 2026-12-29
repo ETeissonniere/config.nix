@@ -50,7 +50,6 @@
     "bambu-studio"
     "claude-duet"
     "google-chrome"
-    "readest"
     "steam"
     "t3-code"
   ];
