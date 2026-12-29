@@ -46,14 +46,10 @@
     )
   ];
 
-  system.defaults.CustomUserPreferences."com.google.GeminiMacOS.shareddata".statusBar_showInMenuBar =
-    false;
-
   homebrew.casks = [
     "bambu-studio"
     "claude-duet"
     "google-chrome"
-    "google-gemini"
     "readest"
     "steam"
     "t3-code"
