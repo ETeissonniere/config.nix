@@ -49,6 +49,10 @@ in
       xset
       xsetroot
     ];
+    mcpServers.ynab = {
+      url = "https://api.ynab.com/mcp";
+      auth = "oauth";
+    };
     settings = {
       browser.executable_path = lib.getExe pkgs.chromium;
       webapp = {

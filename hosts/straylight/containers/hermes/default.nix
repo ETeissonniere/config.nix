@@ -26,6 +26,7 @@ in
         "${hermesHome}/auth.json"
         "${hermesHome}/cache"
         "${hermesHome}/logs"
+        "${hermesHome}/mcp-tokens"
         "${hermesHome}/webapp/session-token"
       ];
     };
