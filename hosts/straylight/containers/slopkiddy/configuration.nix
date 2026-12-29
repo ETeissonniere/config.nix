@@ -45,21 +45,7 @@ in
             checkEndpoint = "/v1/models";
             capabilities.out = [ "image" ];
           };
-          "Qwen3-ASR-1.7B".cmd = ''
-            ''${llama-server}
-            --model /models/audio/Qwen3-ASR-1.7B/Qwen3-ASR-1.7B-Q8_0.gguf
-            --mmproj /models/audio/Qwen3-ASR-1.7B/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf
-            --device none
-            --no-mmproj-offload
-            --ctx-size 16384
-            --parallel 1
-          '';
         };
-      routing.router.settings.groups.speech = {
-        members = [ "Qwen3-ASR-1.7B" ];
-        exclusive = false;
-        persistent = true;
-      };
     };
   };
 

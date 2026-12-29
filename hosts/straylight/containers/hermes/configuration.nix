@@ -16,22 +16,24 @@ let
     xfdesktop
     xfwm4
   ];
-  transcribe = pkgs.writeShellApplication {
-    name = "transcribe";
-    runtimeInputs = with pkgs; [
-      curl
-      ffmpeg-headless
-      jq
-    ];
-    text = ''
-      ffmpeg -nostdin -loglevel error -i "$1" -ac 1 -ar 16000 -f wav - |
-        curl --silent --show-error --fail-with-body \
-          --form 'file=@-;filename=audio.wav' \
-          --form model=Qwen3-ASR-1.7B \
-          --form response_format=json \
-          https://slopkiddy.teiss.org/v1/audio/transcriptions |
-        jq --exit-status --raw-output .text
-    '';
+  # parakeet-cli aborts while loading models with the ggml nixpkgs shares from llama-cpp.
+  whisper-cpp = (pkgs.whisper-cpp.override { withSDL = false; }).overrideAttrs (old: {
+    propagatedBuildInputs = [ ];
+    cmakeFlags =
+      old.cmakeFlags
+      ++ [ (lib.cmakeBool "WHISPER_USE_SYSTEM_LLAMA" false) ]
+      ++ map (feature: lib.cmakeBool "GGML_${feature}" true) [
+        "AVX2"
+        "AVX512"
+        "AVX512_VNNI"
+        "BMI2"
+        "F16C"
+        "FMA"
+      ];
+  });
+  parakeetUltra = pkgs.fetchurl {
+    url = "https://huggingface.co/adebimpe1/parakeet-ultra-ggml/resolve/59d8902bd4bf48af8d30608c45a3eba9d159c048/ggml-parakeet-ultra-0.6b-q8_0.bin";
+    sha256 = "fa28ec8c6afd9893da9829ec9f2fa908a60bc0fbebd37fd60bbd2f0953076fb2";
   };
 in
 {
@@ -94,10 +96,10 @@ in
         };
       };
       stt = {
-        provider = "slopkiddy";
-        providers.slopkiddy = {
+        provider = "parakeet";
+        providers.parakeet = {
           type = "command";
-          command = "${lib.getExe transcribe} {input_path}";
+          command = "${lib.getExe' whisper-cpp "parakeet-cli"} --threads 12 --model ${parakeetUltra} --file {input_path}";
         };
       };
     };
