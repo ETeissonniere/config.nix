@@ -15,7 +15,10 @@ in
     volumes."/var/lib/pocket-id" = data;
     backup = {
       paths = [ data ];
-      sqlite = [ "${data}/pocket-id.db" ];
+      sqlite = [
+        "${data}/pocket-id.db"
+        "${data}/francis.db"
+      ];
     };
     secrets.encryption-key = inputs.self.lib.secrets.chiba.pocket-id-encryption-key;
   };
