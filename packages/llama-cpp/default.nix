@@ -33,7 +33,6 @@ lib.warnIf (lib.versionOlder "1.2.0" llama-cpp.version)
             (lib.cmakeFeature "LLAMA_BUILD_COMMIT" finalAttrs.version)
           ]
           ++ lib.optional cudaSupport (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "89");
-        meta = old.meta // lib.optionalAttrs cudaSupport { hydraPlatforms = [ ]; };
 
         passthru = (old.passthru or { }) // {
           updateScript = nix-update-script {
