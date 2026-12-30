@@ -16,23 +16,26 @@ let
     xfdesktop
     xfwm4
   ];
-  # parakeet-cli aborts while loading models with the ggml nixpkgs shares from llama-cpp.
-  whisper-cpp = (pkgs.whisper-cpp.override { withSDL = false; }).overrideAttrs (old: {
-    propagatedBuildInputs = [ ];
-    cmakeFlags =
-      old.cmakeFlags
-      ++ [ (lib.cmakeBool "WHISPER_USE_SYSTEM_LLAMA" false) ]
-      ++ map (feature: lib.cmakeBool "GGML_${feature}" true) [
-        "AVX2"
-        "AVX512"
-        "AVX512_VNNI"
-        "BMI2"
-        "F16C"
-        "FMA"
-      ];
-  });
+  nixpkgs = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  whisper-cpp =
+    (nixpkgs.whisper-cpp.override {
+      # OpenBLAS makes parakeet-cli several times slower than ggml's own CPU backend.
+      llama-cpp = nixpkgs.llama-cpp.override { blasSupport = false; };
+    }).overrideAttrs
+      (old: {
+        patches = old.patches ++ [
+          # whisper.cpp 1.9.5 aborts when it runs a Parakeet model with a recent ggml.
+          (pkgs.fetchpatch2 {
+            url = "https://github.com/ggml-org/whisper.cpp/commit/b1535f5fb163f4443804888f7be980621226cb15.patch?full_index=1";
+            hash = "sha256-mMKZjZyuOcrUJI+XyxbG+7gEa3ryLw9z2lcrCpFDIKk=";
+          })
+        ];
+      });
   parakeetUltra = pkgs.fetchurl {
-    url = "https://huggingface.co/adebimpe1/parakeet-ultra-ggml/resolve/59d8902bd4bf48af8d30608c45a3eba9d159c048/ggml-parakeet-ultra-0.6b-q8_0.bin";
+    urls = [
+      "https://huggingface.co/adebimpe1/parakeet-ultra-ggml/resolve/59d8902bd4bf48af8d30608c45a3eba9d159c048/ggml-parakeet-ultra-0.6b-q8_0.bin"
+      "https://huggingface.co/LaToucheCarre/LaToucheCarre-Voix-L-Parakeet-Ultra-0.6B-Q8_0-GGML/resolve/7cf953064120cec988bbf1892587a6e37668108b/ggml-parakeet-ultra-0.6b-q8_0.bin"
+    ];
     sha256 = "fa28ec8c6afd9893da9829ec9f2fa908a60bc0fbebd37fd60bbd2f0953076fb2";
   };
 in
@@ -97,6 +100,7 @@ in
       };
       stt = {
         provider = "parakeet";
+        language = "";
         providers.parakeet = {
           type = "command";
           command = "${lib.getExe' whisper-cpp "parakeet-cli"} --threads 12 --model ${parakeetUltra} --file {input_path}";
