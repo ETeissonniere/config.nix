@@ -5,6 +5,14 @@
   ];
 
   homebrew.casks = [ "monitorcontrol" ];
+  system.defaults.CustomUserPreferences."app.monitorcontrol.MonitorControl" =
+    let
+      disabled = 3;
+    in
+    {
+      keyboardBrightness = disabled;
+      keyboardVolume = disabled;
+    };
 
   services.nas.enable = true;
   services.time-machine.enable = true;
