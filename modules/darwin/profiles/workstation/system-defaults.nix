@@ -7,19 +7,6 @@
 let
   user = lib.escapeShellArg config.system.primaryUser;
   asUser = ''/bin/launchctl asuser "$(id -u ${user})" sudo -H -u ${user}'';
-  safariPreferences = lib.escapeShellArg "${
-    config.users.users.${config.system.primaryUser}.home
-  }/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari";
-  safariWebsiteSettings = lib.escapeShellArg "file:${
-    config.users.users.${config.system.primaryUser}.home
-  }/Library/Safari/PerSitePreferences.db?mode=rw";
-  enableAdaptiveDarkMode = lib.escapeShellArg ''
-    UPDATE default_preferences SET default_value = 1
-      WHERE preference = 'PerSitePreferencesAutoDarkMode' AND default_value <> 1;
-    INSERT INTO default_preferences (preference, default_value)
-      SELECT 'PerSitePreferencesAutoDarkMode', 1
-      WHERE NOT EXISTS (SELECT 1 FROM default_preferences WHERE preference = 'PerSitePreferencesAutoDarkMode');
-  '';
   shift = 131072;
   command = 1048576;
   screenshotSelectionToClipboard = lib.generators.toPlist { escape = true; } {
@@ -95,15 +82,8 @@ in
   power.sleep.display = 10;
 
   system.activationScripts.postActivation.text = ''
-    ${asUser} ${lib.getExe pkgs.defaultbrowser} safari
     ${asUser} /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
       -dict-add 31 ${lib.escapeShellArg screenshotSelectionToClipboard}
-    ${asUser} /usr/bin/defaults write ${safariPreferences} WBSEnableGlobalPrivacyControl -bool true \
-      && ${asUser} /usr/bin/defaults write ${safariPreferences} TabClusteringPolicy -int 2 \
-      && ${asUser} /usr/bin/defaults write ${safariPreferences} AlwaysRestoreSessionAtLaunch -bool true \
-      || echo >&2 "warning: grant Full Disk Access to this terminal to set Safari Global Privacy Control, tab topics, and session restore"
-    ${asUser} /usr/bin/sqlite3 -bail ${safariWebsiteSettings} ${enableAdaptiveDarkMode} \
-      || echo >&2 "warning: open Safari once, quit it, and grant Full Disk Access to this terminal to turn on Safari Adaptive Dark Mode"
     echo >&2 "Setting up wallpaper..."
     ${asUser} ${lib.getExe pkgs.desktoppr} ${../../../../assets/wallpaper-robot.jpg}
   '';

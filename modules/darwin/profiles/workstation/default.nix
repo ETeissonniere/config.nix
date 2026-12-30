@@ -3,6 +3,7 @@
   imports = [
     ./apps.nix
     ./dock.nix
+    ./safari.nix
     ./system-defaults.nix
     inputs.self.darwinModules.nas
     inputs.self.darwinModules.time-machine
