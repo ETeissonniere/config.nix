@@ -37,8 +37,7 @@ in
       AppleMeasurementUnits = "Centimeters";
       AppleMetricUnits = 1;
       AppleTemperatureUnit = "Celsius";
-      AppleInterfaceStyle = "Dark";
-      AppleInterfaceStyleSwitchesAutomatically = false;
+      AppleInterfaceStyleSwitchesAutomatically = true;
       AppleShowScrollBars = "WhenScrolling";
       KeyRepeat = 2;
       InitialKeyRepeat = 30;
