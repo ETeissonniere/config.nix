@@ -99,7 +99,8 @@ in
     ${asUser} /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
       -dict-add 31 ${lib.escapeShellArg screenshotSelectionToClipboard}
     ${asUser} /usr/bin/defaults write ${safariPreferences} WBSEnableGlobalPrivacyControl -bool true \
-      || echo >&2 "warning: grant Full Disk Access to this terminal to turn on Safari Global Privacy Control"
+      && ${asUser} /usr/bin/defaults write ${safariPreferences} TabClusteringPolicy -int 2 \
+      || echo >&2 "warning: grant Full Disk Access to this terminal to set Safari Global Privacy Control and automatic tab topics"
     ${asUser} /usr/bin/sqlite3 -bail ${safariWebsiteSettings} ${enableAdaptiveDarkMode} \
       || echo >&2 "warning: open Safari once, quit it, and grant Full Disk Access to this terminal to turn on Safari Adaptive Dark Mode"
     echo >&2 "Setting up wallpaper..."
