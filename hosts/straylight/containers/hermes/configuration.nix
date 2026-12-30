@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -16,6 +17,17 @@ let
     xfdesktop
     xfwm4
   ];
+  financeSettings =
+    removeAttrs config.services.hermes-agent.settings [
+      "dashboard"
+      "webapp"
+    ]
+    // {
+      mcp_servers.ynab = {
+        url = "https://api.ynab.com/mcp";
+        auth = "oauth";
+      };
+    };
 in
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
@@ -49,10 +61,7 @@ in
       xset
       xsetroot
     ];
-    mcpServers.ynab = {
-      url = "https://api.ynab.com/mcp";
-      auth = "oauth";
-    };
+    hermesHomeFiles."profiles/finance/config.yaml" = builtins.toJSON financeSettings;
     settings = {
       browser.executable_path = lib.getExe pkgs.chromium;
       webapp = {
@@ -82,6 +91,15 @@ in
       };
     };
   };
+
+  systemd.tmpfiles.rules =
+    map (dir: "d /var/lib/hermes/.hermes/profiles/finance/${dir} 0700 hermes hermes -")
+      [
+        "cron"
+        "logs"
+        "memories"
+        "sessions"
+      ];
 
   systemd.services.hermes-agent.environment.XDG_DATA_DIRS =
     lib.makeSearchPath "share" desktopDataPackages;
