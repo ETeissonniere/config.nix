@@ -8,10 +8,6 @@ let
   user = lib.escapeShellArg config.system.primaryUser;
   shift = 131072;
   command = 1048576;
-  disabled.enabled = false;
-  previousInputSource = disabled;
-  nextInputSource = disabled;
-  dictation = disabled;
   screenshotSelectionToClipboard = {
     enabled = true;
     value = {
@@ -76,12 +72,7 @@ in
         AppleLocale = "en_US@currency=usd";
         AppleFirstWeekday.gregorian = 2;
       };
-      "com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
-        "31" = screenshotSelectionToClipboard;
-        "60" = previousInputSource;
-        "61" = nextInputSource;
-        "164" = dictation;
-      };
+      "com.apple.symbolichotkeys".AppleSymbolicHotKeys."31" = screenshotSelectionToClipboard;
       "com.apple.finder" = {
         ShowSidebar = true;
         ShowRecentTags = false;
