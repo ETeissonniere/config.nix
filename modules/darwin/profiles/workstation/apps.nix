@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   pkgs,
   ...
@@ -12,44 +11,18 @@
   ];
 
   home-manager.sharedModules = [
-    (
-      { config, lib, ... }:
-      let
-        mergeJson = import ../../../../lib/merge-json.nix { inherit lib pkgs; };
-        applicationSupport = "${config.home.homeDirectory}/Library/Application Support";
-        dns = import ../../../../lib/dns.nix;
-      in
-      {
-        # GUI launches can lack NIX_SSL_CERT_FILE, which the nixpkgs wrapper uses for system roots.
-        programs.claude-code.settings.env.CLAUDE_CODE_CERT_STORE = "bundled";
+    {
+      # GUI launches can lack NIX_SSL_CERT_FILE, which the nixpkgs wrapper uses for system roots.
+      programs.claude-code.settings.env.CLAUDE_CODE_CERT_STORE = "bundled";
 
-        home.activation.chromeLocalState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          # Chrome caches Local State and may overwrite changes when it quits.
-          if /usr/bin/pgrep -qx -u "$UID" 'Google Chrome'; then
-            echo "Quit Google Chrome and reapply the configuration to update its Local State settings."
-          else
-            ${mergeJson "${applicationSupport}/Google/Chrome/Local State" {
-              glic.launcher_enabled = false;
-              user_experience_metrics.reporting_enabled = false;
-              # Automatic mode falls back to the system resolver when chiba is out of reach.
-              dns_over_https = {
-                mode = "automatic";
-                templates = "https://${dns.dotName}/dns-query";
-              };
-            }}
-          fi
-        '';
-
-        programs.ghostty.package = null;
-        programs.zed-editor.package = null;
-      }
-    )
+      programs.ghostty.package = null;
+      programs.zed-editor.package = null;
+    }
   ];
 
   homebrew.casks = [
     "bambu-studio"
     "claude-duet"
-    "google-chrome"
     "steam"
     "t3-code"
   ];

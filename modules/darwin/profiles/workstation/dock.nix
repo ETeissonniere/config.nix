@@ -14,7 +14,7 @@
     wvous-br-corner = 1;
 
     persistent-apps = [
-      "/Applications/Google Chrome.app"
+      "/Applications/Safari.app"
       "/System/Applications/Mail.app"
       "/System/Applications/Messages.app"
       "/System/Applications/Notes.app"
