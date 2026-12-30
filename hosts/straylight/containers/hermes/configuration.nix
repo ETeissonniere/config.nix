@@ -1,5 +1,4 @@
 {
-  config,
   inputs,
   lib,
   pkgs,
@@ -17,17 +16,6 @@ let
     xfdesktop
     xfwm4
   ];
-  financeSettings =
-    removeAttrs config.services.hermes-agent.settings [
-      "dashboard"
-      "webapp"
-    ]
-    // {
-      mcp_servers.ynab = {
-        url = "https://api.ynab.com/mcp";
-        auth = "oauth";
-      };
-    };
   nixpkgs = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   whisper-cpp =
     (nixpkgs.whisper-cpp.override {
@@ -49,6 +37,33 @@ let
       "https://huggingface.co/LaToucheCarre/LaToucheCarre-Voix-L-Parakeet-Ultra-0.6B-Q8_0-GGML/resolve/7cf953064120cec988bbf1892587a6e37668108b/ggml-parakeet-ultra-0.6b-q8_0.bin"
     ];
     sha256 = "fa28ec8c6afd9893da9829ec9f2fa908a60bc0fbebd37fd60bbd2f0953076fb2";
+  };
+  sharedSettings = {
+    browser.executable_path = lib.getExe pkgs.chromium;
+    model = {
+      provider = "slopkiddy";
+      default = "Qwen4-35B-A3B-Heretic-128K";
+    };
+    providers.slopkiddy = {
+      base_url = "https://slopkiddy.teiss.org/v1";
+      api_key = "local";
+    };
+    image_gen = {
+      provider = "openai";
+      openai = {
+        provider = "slopkiddy";
+        base_url = "https://slopkiddy.teiss.org/v1";
+        model = "Qwen-Image-2.1-Turbo";
+      };
+    };
+    stt = {
+      provider = "parakeet";
+      language = "";
+      providers.parakeet = {
+        type = "command";
+        command = "${lib.getExe' whisper-cpp "parakeet-cli"} --threads 12 --model ${parakeetUltra} --file {input_path}";
+      };
+    };
   };
 in
 {
@@ -83,9 +98,7 @@ in
       xset
       xsetroot
     ];
-    hermesHomeFiles."profiles/finance/config.yaml" = builtins.toJSON financeSettings;
-    settings = {
-      browser.executable_path = lib.getExe pkgs.chromium;
+    settings = sharedSettings // {
       webapp = {
         enabled = true;
         host = "0.0.0.0";
@@ -95,31 +108,16 @@ in
         issuer = "https://auth.teiss.org";
         client_id = "993a2502-00ed-4429-b6f0-a2e39296c07e";
       };
-      model = {
-        provider = "slopkiddy";
-        default = "Qwen4-35B-A3B-Heretic-128K";
-      };
-      providers.slopkiddy = {
-        base_url = "https://slopkiddy.teiss.org/v1";
-        api_key = "local";
-      };
-      image_gen = {
-        provider = "openai";
-        openai = {
-          provider = "slopkiddy";
-          base_url = "https://slopkiddy.teiss.org/v1";
-          model = "Qwen-Image-2.1-Turbo";
-        };
-      };
-      stt = {
-        provider = "parakeet";
-        language = "";
-        providers.parakeet = {
-          type = "command";
-          command = "${lib.getExe' whisper-cpp "parakeet-cli"} --threads 12 --model ${parakeetUltra} --file {input_path}";
-        };
-      };
     };
+    hermesHomeFiles."profiles/finance/config.yaml" = builtins.toJSON (
+      sharedSettings
+      // {
+        mcp_servers.ynab = {
+          url = "https://api.ynab.com/mcp";
+          auth = "oauth";
+        };
+      }
+    );
   };
 
   systemd.tmpfiles.rules =
