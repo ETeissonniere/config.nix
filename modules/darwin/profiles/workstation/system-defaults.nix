@@ -46,7 +46,7 @@ in
       "com.apple.mouse.tapBehavior" = 1;
     };
 
-    ".GlobalPreferences"."com.apple.mouse.scaling" = 3.0;
+    ".GlobalPreferences"."com.apple.mouse.scaling" = 5.0;
     trackpad = {
       Clicking = true;
       TrackpadThreeFingerDrag = false;
