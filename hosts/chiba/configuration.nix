@@ -11,6 +11,7 @@
     inputs.self.nixosModules.ephemeral-root
     inputs.nixos-hardware.nixosModules.raspberry-pi-5
     ./backup.nix
+    ./confused-tcp.nix
     ./sd-image.nix
     ./time.nix
   ];
