@@ -85,7 +85,7 @@ in
   power.sleep.display = 10;
 
   system.activationScripts.postActivation.text = ''
-    ${asUser} ${lib.getExe pkgs.defaultbrowser} chrome
+    ${asUser} ${lib.getExe pkgs.defaultbrowser} safari
     ${asUser} /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
       -dict-add 31 ${lib.escapeShellArg screenshotSelectionToClipboard}
     ${asUser} /usr/bin/defaults write ${safariPreferences} WBSEnableGlobalPrivacyControl -bool true \
