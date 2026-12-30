@@ -2,8 +2,9 @@
 {
   imports = [
     inputs.self.darwinModules.profiles.workstation
-    inputs.self.darwinModules.profiles.desktop
   ];
+
+  homebrew.casks = [ "monitorcontrol" ];
 
   services.nas.enable = true;
   services.time-machine.enable = true;
