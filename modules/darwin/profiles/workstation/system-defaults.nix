@@ -6,10 +6,13 @@
 }:
 let
   user = lib.escapeShellArg config.system.primaryUser;
-  asUser = ''/bin/launchctl asuser "$(id -u ${user})" sudo -H -u ${user}'';
   shift = 131072;
   command = 1048576;
-  screenshotSelectionToClipboard = lib.generators.toPlist { escape = true; } {
+  disabled.enabled = false;
+  previousInputSource = disabled;
+  nextInputSource = disabled;
+  dictation = disabled;
+  screenshotSelectionToClipboard = {
     enabled = true;
     value = {
       type = "standard";
@@ -73,6 +76,12 @@ in
         AppleLocale = "en_US@currency=usd";
         AppleFirstWeekday.gregorian = 2;
       };
+      "com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
+        "31" = screenshotSelectionToClipboard;
+        "60" = previousInputSource;
+        "61" = nextInputSource;
+        "164" = dictation;
+      };
       "com.apple.finder" = {
         ShowSidebar = true;
         ShowRecentTags = false;
@@ -82,9 +91,7 @@ in
   power.sleep.display = 10;
 
   system.activationScripts.postActivation.text = ''
-    ${asUser} /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
-      -dict-add 31 ${lib.escapeShellArg screenshotSelectionToClipboard}
     echo >&2 "Setting up wallpaper..."
-    ${asUser} ${lib.getExe pkgs.desktoppr} ${../../../../assets/wallpaper-robot.jpg}
+    /bin/launchctl asuser "$(id -u ${user})" sudo -H -u ${user} ${lib.getExe pkgs.desktoppr} ${../../../../assets/wallpaper-robot.jpg}
   '';
 }
