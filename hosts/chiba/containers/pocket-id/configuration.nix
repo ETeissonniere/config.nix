@@ -8,7 +8,7 @@
       PORT = 1411;
       ACTORS_HOST = "127.0.0.1";
       TRUST_PROXY = true;
-      DB_CONNECTION_STRING = "/var/lib/pocket-id/pocket-id.db";
+      DB_CONNECTION_STRING = "/var/lib/pocket-id";
       UI_CONFIG_DISABLED = true;
       APP_NAME = "B&E Auth";
       HOME_PAGE_URL = "/settings/apps";
@@ -16,7 +16,7 @@
       EMAIL_VERIFICATION = "disabled";
       WEBAUTHN_USER_VERIFICATION = "required";
       WEBAUTHN_ALLOW_SYNCED_PASSKEYS = true;
-      AUTO_CREATE_OIDC_CLIENT_SECRET = true;
+      AUTO_CREATE_CLIENT_SECRET = true;
       ANALYTICS_DISABLED = true;
       VERSION_CHECK_DISABLED = true;
     };
