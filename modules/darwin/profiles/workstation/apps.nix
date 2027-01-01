@@ -25,6 +25,7 @@
     "claude-duet"
     "steam"
     "t3-code"
+    "whatsapp"
   ];
 
   homebrew.masApps = {
