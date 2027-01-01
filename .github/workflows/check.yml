@@ -41,6 +41,13 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download flake inputs
+        run: |
+          for delay in 15 30 60; do
+            nix flake archive && exit
+            sleep "$delay"
+          done
+          nix flake archive
       - name: Check all host configurations
         # One worker per host; four at 3.5 GB fit the 16 GB hosted runner.
         run: nix shell --inputs-from . nixpkgs#just --command just check-all 4 3500
