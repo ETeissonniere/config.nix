@@ -11,3 +11,5 @@ Raspberry Pi 5 (2Gb RAM only). As a result, we had to tune our configuration to 
 Following our `straylight` config, every service like CoreDNS or Tailscale are running within their own containers
 with limited persistence. Additionally, this host does follow our immutable configuration, with a `tmpfs` for the
 root partition, which has the nice benefit of helping preserve the SD Card.
+
+Chiba needs a battery on the Pi's RTC connector. Its root is a `tmpfs`, so without one it boots with no idea of the time, and its time sync rejects certificates that look not yet valid. On a fresh install, or after a dead battery, set the clock once with `sudo date -s`.
